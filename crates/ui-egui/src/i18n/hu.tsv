@@ -4243,3 +4243,5 @@ cameraRaw	Yellow	Sárga
 	No path selected	Nincs kijelölt görbe
 	Split baked text, foreground subject & clean background into editable layers	Beégetett szöveg, előtérobjektum és tiszta háttér szétválasztása szerkeszthető rétegekre
 	Sync Linked	Csatoltak szinkronizálása
+	Always Use CPU	Mindig CPU használata
+	Use CPU This Session	CPU használata ebben a munkamenetben

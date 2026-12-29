@@ -2936,3 +2936,5 @@ curves	Smooth	平滑
 	Split baked text, foreground subject & clean background into editable layers	將影像中的文字、前景主體與乾淨背景拆分為可編輯圖層
 	Sync Linked	同步連結
 	Taper	錐度
+	Always Use CPU	永遠使用 CPU
+	Use CPU This Session	僅本次工作階段使用 CPU

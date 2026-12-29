@@ -3507,3 +3507,5 @@ curves	Smooth	매끄럽게
 	No path selected	선택된 패스 없음
 	Split baked text, foreground subject & clean background into editable layers	이미지에 합쳐진 텍스트, 전경 피사체 및 깔끔한 배경을 편집 가능한 레이어로 분리
 	Sync Linked	연결 항목 동기화
+	Always Use CPU	항상 CPU 사용
+	Use CPU This Session	이번 세션만 CPU 사용

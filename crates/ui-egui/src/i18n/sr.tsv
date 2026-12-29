@@ -4397,3 +4397,5 @@ shape	Appearance	Izgled
 	No path selected	Није изабрана путања
 	Split baked text, foreground subject & clean background into editable layers	Раздели уграђени текст, објекат у предњем плану и чисту позадину у слојеве за уређивање
 	Sync Linked	Синхронизуј повезане
+	Always Use CPU	Увек користи CPU
+	Use CPU This Session	Користи CPU у овој сесији

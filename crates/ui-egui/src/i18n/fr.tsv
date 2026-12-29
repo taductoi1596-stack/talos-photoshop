@@ -3337,3 +3337,5 @@ curves	Smooth	Lisser
 	Split baked text, foreground subject & clean background into editable layers	Séparer le texte intégré, le sujet au premier plan et l'arrière-plan net en calques modifiables
 	Sync Linked	Synchroniser les liens
 	Taper	Effilement
+	Always Use CPU	Toujours utiliser le CPU
+	Use CPU This Session	Utiliser le CPU pour cette session

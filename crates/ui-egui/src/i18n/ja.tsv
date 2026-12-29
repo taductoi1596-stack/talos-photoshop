@@ -4002,3 +4002,5 @@ curves	Smooth	スムーズ
 	No path selected	パスが選択されていません
 	Split baked text, foreground subject & clean background into editable layers	焼き付けられたテキスト、前景の被写体、クリーンな背景を編集可能なレイヤーに分割
 	Sync Linked	リンクを同期
+	Always Use CPU	常にCPUを使用
+	Use CPU This Session	このセッションのみCPUを使用

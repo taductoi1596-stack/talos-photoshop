@@ -3803,3 +3803,7 @@ curves	Smooth	Làm mượt
 	No path selected	Chưa chọn đường dẫn
 	Split baked text, foreground subject & clean background into editable layers	Tách chữ dính ảnh, chủ thể tiền cảnh & nền sạch thành các lớp chỉnh sửa được
 	Sync Linked	Đồng bộ liên kết
+	Always Use CPU	Luôn dùng CPU
+	Running in CPU compatibility mode	Đang chạy ở chế độ tương thích CPU
+	Software rendering is active. Switch Rendering Mode back to Auto in Preferences › Performance if this PC has a GPU.	Trình kết xuất phần mềm đang bật. Hãy chuyển Chế độ kết xuất về Tự động trong Tùy chọn › Hiệu năng nếu máy này có GPU.
+	Use CPU This Session	Chỉ dùng CPU phiên này

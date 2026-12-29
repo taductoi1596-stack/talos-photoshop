@@ -3303,3 +3303,5 @@ curves	Smooth	Сгладить
 	Split baked text, foreground subject & clean background into editable layers	Разделить впечённый текст, передний план и чистый фон на редактируемые слои
 	Sync Linked	Синхронизировать связи
 	Taper	Сужение
+	Always Use CPU	Всегда использовать CPU
+	Use CPU This Session	Использовать CPU в этом сеансе

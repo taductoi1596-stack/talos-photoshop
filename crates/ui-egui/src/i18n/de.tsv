@@ -3330,3 +3330,5 @@ curves	Smooth	Glätten
 	No path selected	Kein Pfad ausgewählt
 	Split baked text, foreground subject & clean background into editable layers	Eingebetteten Text, Vordergrundmotiv und sauberen Hintergrund in bearbeitbare Ebenen aufteilen
 	Sync Linked	Verknüpfte synchronisieren
+	Always Use CPU	Immer CPU verwenden
+	Use CPU This Session	CPU nur in dieser Sitzung nutzen

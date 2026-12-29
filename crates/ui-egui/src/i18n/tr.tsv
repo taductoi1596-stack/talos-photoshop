@@ -4055,3 +4055,5 @@ cameraData	Lens	Lens
 	No path selected	Yol seçilmedi
 	Split baked text, foreground subject & clean background into editable layers	Gömülü metni, ön plan öznesini ve temiz arka planı düzenlenebilir katmanlara ayırın
 	Sync Linked	Bağlıları Eşitle
+	Always Use CPU	Her Zaman CPU Kullan
+	Use CPU This Session	Bu Oturumda CPU Kullan

@@ -461,6 +461,14 @@ fn main() -> eframe::Result {
                 });
                 if let Some(reason) = fallback_reason {
                     talos_photoshop_ui_egui::gpu_status::queue_fallback_notice(&mut app, &reason);
+                } else if app.perf.gpu_info.device_type == "cpu" && mode == talos_photoshop_engine::prefs::RenderingMode::Cpu {
+                    talos_photoshop_ui_egui::notices::post(
+                        &mut app,
+                        "Running in CPU compatibility mode",
+                        vec!["Software rendering is active. Switch Rendering Mode back to Auto in Preferences › Performance if this PC has a GPU.".into()],
+                        false,
+                        None,
+                    );
                 }
                 app.perf.span("gpuSentinel", sentinel_ms);
                 // CPU rendering after a failed GPU start is temporary. Only the

@@ -136,14 +136,27 @@ pub fn show_fallback(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
             });
             ui.label(tl!("Retry GPU requires a restart. Save your work first."));
             ui.add_space(8.0);
+            let mut stay_session_only = false;
             ui.horizontal(|ui| {
                 use crate::widgets::{ButtonRole, DialogButton};
-                let buttons =
-                    [DialogButton::new(ButtonRole::Default, tl!("Keep Using CPU"), 150.0), DialogButton::new(ButtonRole::Alternate, tl!("Retry GPU"), 120.0)];
+                let buttons = [
+                    DialogButton::new(ButtonRole::Default, tl!("Retry GPU"), 130.0),
+                    DialogButton::new(ButtonRole::Alternate, tl!("Use CPU This Session"), 175.0),
+                ];
                 if let Some(role) = crate::widgets::dialog_buttons(ui, &buttons) {
-                    choice = Some(role == ButtonRole::Alternate);
+                    if role == ButtonRole::Default {
+                        choice = Some(true);
+                    } else {
+                        stay_session_only = true;
+                    }
+                }
+                if ui.button(tl!("Always Use CPU")).clicked() {
+                    choice = Some(false);
                 }
             });
+            if stay_session_only {
+                app.ui.gpu_fallback_notice = None;
+            }
         });
     if let Some(retry) = choice
         && let Err(error) = choose_recovery(app, retry)
