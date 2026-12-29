@@ -5,16 +5,16 @@
   <id>ai.storyteller.photocraft</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT OR Apache-2.0</project_license>
-  <name>PhotoCraft</name>
+  <name>Talos Photoshop</name>
   <summary>Edit photos and layered PSD documents</summary>
-  <developer id="ai.storyteller">
-    <name>Learning Machines LLC</name>
+  <developer id="com.talos.photoshop">
+    <name>Talos-photoshop</name>
   </developer>
   <description>
     <p>
-      PhotoCraft is an open-source, native image editor with the familiar menus,
+      Talos Photoshop is a native image editor with the familiar menus,
       shortcuts, panels and tools professionals expect: layers, masks, adjustment
-      layers, layer styles, type and brushes.
+      layers, layer styles, type and brushes (based on open-source PhotoCraft).
     </p>
     <ul>
       <li>Open, edit and save layered PSD and PSB files</li>
@@ -26,10 +26,9 @@
   <launchable type="desktop-id">ai.storyteller.photocraft.desktop</launchable>
   <icon type="stock">ai.storyteller.photocraft</icon>
   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
-  <url type="homepage">https://getartcraft.com/apps/photocraft</url>
-  <url type="bugtracker">https://github.com/storytold/photocraft/issues</url>
-  <url type="help">https://github.com/storytold/photocraft</url>
-  <url type="contact">https://discord.gg/artcraft</url>
+  <url type="homepage">https://talos.giize.com/</url>
+  <url type="help">https://talos.giize.com/</url>
+  <url type="contact">https://talos.giize.com/</url>
   <categories>
     <category>Graphics</category>
     <category>RasterGraphics</category>
@@ -41,12 +40,6 @@
     <keyword>psd</keyword>
     <keyword>layers</keyword>
   </keywords>
-  <screenshots>
-    <screenshot type="default">
-      <caption>Editing The Great Wave off Kanagawa with type layers and adjustment layers</caption>
-      <image>https://raw.githubusercontent.com/storytold/photocraft/main/docs/images/photocraft-demo.jpg</image>
-    </screenshot>
-  </screenshots>
   <branding>
     <color type="primary" scheme_preference="light">#9fd0ff</color>
     <color type="primary" scheme_preference="dark">#1f64ba</color>

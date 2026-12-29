@@ -1,14 +1,12 @@
 # Security Policy
 
-PhotoCraft processes complex document and image formats and exposes CLI, JSON control, and MCP automation. Treat files, paths, metadata, automation requests, and command parameters as potentially malicious.
+Talos Photoshop (built on the PhotoCraft engine) processes complex document and image formats and exposes CLI, JSON control, and MCP automation. Treat files, paths, metadata, automation requests, and command parameters as potentially malicious.
 
 ## Reporting a vulnerability
 
-Please give the repository maintainers a reasonable opportunity to investigate and coordinate a fix before publishing exploitable details, proof-of-concept code, or weaponized files.
+Please give **Talos-photoshop** a reasonable opportunity to investigate and coordinate a fix before publishing exploitable details, proof-of-concept code, or weaponized files.
 
-This repository does not currently document a dedicated private security email or private reporting channel. Contact the repository maintainers through the repository owner/maintainer channels already listed in the project, provide only a minimal non-exploitable summary in public, and ask for an appropriate private transfer method before sharing sensitive details. Do not open a public issue containing a working exploit, secret, sensitive crash dump, or malicious attachment.
-
-If no private channel can be established, withhold weaponized material and report the smallest safe description that allows maintainers to make contact.
+Report security vulnerabilities privately via email to **ducoi1596@gmail.com** (or contact via [https://talos.giize.com/](https://talos.giize.com/)). Provide a clear non-exploitable summary and wait for confirmation before sharing sensitive test files or weaponized inputs. Do not open a public issue or forum post containing a working exploit, secret, sensitive crash dump, or malicious attachment.
 
 ## What to include
 

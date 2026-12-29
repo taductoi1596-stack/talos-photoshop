@@ -5,12 +5,13 @@ use serde_json::{Value, json};
 use crate::PhotocraftApp;
 
 pub const COMMAND: &str = "help.reportBug";
-pub const ISSUES_NEW_URL: &str = "https://github.com/storytold/photocraft/issues/new";
+pub const SUPPORT_EMAIL: &str = crate::links::SUPPORT_EMAIL;
+pub const SUPPORT_MAILTO: &str = crate::links::SUPPORT_MAILTO;
 
 /// Format system and document diagnostics in Markdown for user review.
 pub fn diagnostics(app: &PhotocraftApp) -> String {
     let mut lines = Vec::new();
-    lines.push("### PhotoCraft Diagnostics".to_string());
+    lines.push("### Talos Photoshop Diagnostics".to_string());
     lines.push(format!("- **Version:** {}", photocraft_engine::build_info::long_version()));
     lines.push(format!("- **Platform:** {} {}", std::env::consts::OS, std::env::consts::ARCH));
     for line in crate::gpu_status::system_info(app) {
@@ -48,21 +49,22 @@ pub fn url_encode(input: &str) -> String {
     out
 }
 
-/// Construct the prefilled GitHub issue URL.
+/// Construct the prefilled support email link.
 pub fn build_issue_url(title: &str, description: &str, diag: &str) -> String {
     let desc_part = if description.trim().is_empty() {
         "<!-- Please describe what happened, steps to reproduce, and expected behavior -->"
     } else {
         description.trim()
     };
+    let subject = if title.trim().is_empty() { "Talos Photoshop Bug Report" } else { title.trim() };
     let body = format!("### Description / Steps to Reproduce\n{desc_part}\n\n{diag}");
-    format!("{ISSUES_NEW_URL}?title={}&body={}", url_encode(title.trim()), url_encode(&body))
+    format!("{SUPPORT_MAILTO}?subject={}&body={}", url_encode(subject), url_encode(&body))
 }
 
 /// Render the bug report dialog body.
 pub fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, fields: &mut serde_json::Map<String, Value>) {
     let diag = diagnostics(app);
-    ui.label(tl!("Report an issue or bug with PhotoCraft. Review the diagnostic details below before submitting."));
+    ui.label(tl!("Report an issue or bug with Talos Photoshop to ducoi1596@gmail.com. Review the diagnostic details below before submitting."));
     ui.add_space(8.0);
 
     let mut title = fields.get("title").and_then(Value::as_str).unwrap_or("").to_string();
@@ -102,7 +104,7 @@ pub fn confirm(app: &mut PhotocraftApp, fields: &serde_json::Map<String, Value>)
     if let Some(open) = app.services.open_url.as_ref() {
         let _ = open(&url);
     }
-    app.ui.status = "Opened GitHub Issue in browser".into();
+    app.ui.status = "Opened support email draft in browser".into();
     Ok(json!({
         "url": url,
         "diagnostics": diag,
@@ -124,8 +126,8 @@ mod tests {
     #[test]
     fn build_issue_url_contains_encoded_title_and_diagnostics() {
         let url = build_issue_url("crash on blur", "step 1", "diag info");
-        assert!(url.starts_with(ISSUES_NEW_URL));
-        assert!(url.contains("title=crash+on+blur"));
+        assert!(url.starts_with(SUPPORT_MAILTO));
+        assert!(url.contains("subject=crash+on+blur"));
         assert!(url.contains("step+1"));
         assert!(url.contains("diag+info"));
     }

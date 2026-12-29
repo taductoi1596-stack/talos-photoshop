@@ -774,8 +774,8 @@
 	Timeline	Timeline
 	Tool Presets	Preset Alat
 	Tools	Alat
-	About PhotoCraft	Tentang PhotoCraft
-	PhotoCraft Website	Situs Web PhotoCraft
+	About Talos Photoshop	Tentang Talos Photoshop
+	Talos Photoshop Website	Situs Web Talos Photoshop
 	PhotoCraft on GitHub	PhotoCraft di GitHub
 	ArtCraft Website	Situs Web ArtCraft
 	Join the ArtCraft Discord…	Gabung ke Discord ArtCraft…
@@ -1739,7 +1739,7 @@
 	Pen Tool	Alat Pen
 	Convert Point Tool	Alat Convert Point
 	Photo	Foto
-	PhotoCraft website	Situs web PhotoCraft
+	Talos Photoshop website	Situs web Talos Photoshop
 	Picas	Pica
 	Pillow Emboss	Pillow Emboss
 	Pixel Replacement	Penggantian Piksel
@@ -2683,7 +2683,7 @@ cameraRaw	Blending	Pembauran
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	Mode otomatis memakai akselerasi GPU bila tersedia dan beralih ke rendering CPU jika terjadi galat.
 	Switched to CPU rendering	Beralih ke rendering CPU
 	GPU acceleration could not continue. Your documents are unchanged.	Akselerasi GPU tidak dapat dilanjutkan. Dokumen Anda tidak berubah.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft menggunakan kompositor gambar CPU. Jendela mungkin masih menggunakan adaptor grafis Anda.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop menggunakan kompositor gambar CPU. Jendela mungkin masih menggunakan adaptor grafis Anda.
 	Retry GPU requires a restart. Save your work first.	Mencoba GPU lagi memerlukan mulai ulang. Simpan pekerjaan Anda terlebih dahulu.
 	Keep Using CPU	Tetap Gunakan CPU
 	Retry GPU	Coba GPU Lagi
@@ -3244,7 +3244,7 @@ curves	Smooth	Haluskan
 	Style Strength	Kekuatan Gaya
 	Try now	Coba sekarang
 	Variations	Variasi
-	Welcome to PhotoCraft	Selamat datang di PhotoCraft
+	Welcome to Talos Photoshop	Selamat datang di Talos Photoshop
 	Zoom Tool (Z)	Alat Zoom (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Rekomposisi generatif cerdas yang menjaga subjek sesuai rasio aktif
 # Complete-coverage UI strings sync (2026-12-29)

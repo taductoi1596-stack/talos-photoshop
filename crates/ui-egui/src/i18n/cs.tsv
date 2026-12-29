@@ -796,8 +796,8 @@
 	Timeline	Časová osa
 	Tool Presets	Přednastavení nástrojů
 	Tools	Nástroje
-	About PhotoCraft	O aplikaci PhotoCraft
-	PhotoCraft Website	Web PhotoCraft
+	About Talos Photoshop	O aplikaci Talos Photoshop
+	Talos Photoshop Website	Web Talos Photoshop
 	PhotoCraft on GitHub	PhotoCraft na GitHubu
 	ArtCraft Website	Web ArtCraft
 	Join the ArtCraft Discord…	Připojit se k Discordu ArtCraft…
@@ -1782,7 +1782,7 @@
 	Pen Tool	Nástroj pero
 	Convert Point Tool	Nástroj převést bod
 	Photo	Fotografie
-	PhotoCraft website	Web PhotoCraft
+	Talos Photoshop website	Web Talos Photoshop
 	Picas	Pica
 	Pillow Emboss	Polštářový reliéf
 	Pixel Replacement	Nahrazení pixelů
@@ -2245,7 +2245,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	Automatický režim používá dostupnou GPU a při chybě přejde na CPU.
 	Switched to CPU rendering	Přepnuto na vykreslování CPU
 	GPU acceleration could not continue. Your documents are unchanged.	Akcelerace GPU nemohla pokračovat. Dokumenty zůstaly nezměněny.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft skládá obraz pomocí CPU. Okno může nadále používat grafický adaptér.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop skládá obraz pomocí CPU. Okno může nadále používat grafický adaptér.
 	Retry GPU requires a restart. Save your work first.	Opakování GPU vyžaduje restart. Nejprve uložte práci.
 	Keep Using CPU	Pokračovat s CPU
 	Retry GPU	Zkusit GPU znovu
@@ -3857,7 +3857,7 @@ navigator	Zoom	Zvětšení
 	Style Strength	Síla stylu
 	Try now	Vyzkoušet
 	Variations	Varianty
-	Welcome to PhotoCraft	Vítejte v PhotoCraft
+	Welcome to Talos Photoshop	Vítejte v Talos Photoshop
 	Zoom Tool (Z)	Nástroj lupa (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Chytré generativní překomponování zachovávající objekt podle aktivního poměru
 # Complete-coverage UI strings sync (2026-12-29)

@@ -430,7 +430,7 @@
 	32-bit Preview Options…	32 bites előnézet beállításai…
 	4-up	4 nézet
 	6-up	6 nézet
-	About PhotoCraft	A PhotoCraft névjegye
+	About Talos Photoshop	A Talos Photoshop névjegye
 	About {app}	Névjegy: {app}
 	Actions	Műveletsorok
 	Activate Panel	Panel aktiválása
@@ -713,7 +713,7 @@
 	Pattern Preview	Mintázat előnézete
 	PhotoCraft	PhotoCraft
 	PhotoCraft on GitHub	PhotoCraft a GitHubon
-	PhotoCraft Website	PhotoCraft-weboldal
+	Talos Photoshop Website	Talos Photoshop-weboldal
 	Photography	Fotózás
 	Picture Frame…	Képkeret…
 	Pinch…	Becsípés…
@@ -3432,8 +3432,8 @@ cameraRaw	Yellow	Sárga
 	Performance	Teljesítmény
 	Perimeter	Kerület
 	Perspective Crop Tool	Perspektivikus körbevágás
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	A PhotoCraft a CPU-s képösszeállítót használja. Az ablak megjelenítése ettől még használhatja a grafikus adaptert.
-	PhotoCraft website	PhotoCraft-weboldal
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	A Talos Photoshop a CPU-s képösszeállítót használja. Az ablak megjelenítése ettől még használhatja a grafikus adaptert.
+	Talos Photoshop website	Talos Photoshop-weboldal
 	PhotoCraft — Screen Color Picker	PhotoCraft — Képernyő-színválasztó
 	Photomerge	Fotóegyesítés
 	Pick a screen pixel or press Esc to cancel	Válassz egy pixelt a képernyőn, vagy nyomd meg az Esc billentyűt a megszakításhoz
@@ -4167,7 +4167,7 @@ cameraRaw	Yellow	Sárga
 	Style Strength	Stílus erőssége
 	Try now	Próbálja ki
 	Variations	Változatok
-	Welcome to PhotoCraft	Üdvözli a PhotoCraft
+	Welcome to Talos Photoshop	Üdvözli a Talos Photoshop
 	Zoom Tool (Z)	Nagyító eszköz (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Intelligens, tárgyat megőrző generatív újrakomponálás az aktív képarányhoz
 # Complete-coverage UI strings sync (2026-12-29)

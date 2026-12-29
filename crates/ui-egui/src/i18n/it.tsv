@@ -787,8 +787,8 @@
 	Timeline	Timeline
 	Tool Presets	Predefiniti strumento
 	Tools	Strumenti
-	About PhotoCraft	Informazioni su PhotoCraft
-	PhotoCraft Website	Sito web PhotoCraft
+	About Talos Photoshop	Informazioni su Talos Photoshop
+	Talos Photoshop Website	Sito web Talos Photoshop
 	PhotoCraft on GitHub	PhotoCraft su GitHub
 	ArtCraft Website	Sito web ArtCraft
 	Join the ArtCraft Discord…	Unisciti al Discord di ArtCraft…
@@ -1764,7 +1764,7 @@
 	Pen Tool	Strumento Penna
 	Convert Point Tool	Strumento Converti punto
 	Photo	Foto
-	PhotoCraft website	Sito web PhotoCraft
+	Talos Photoshop website	Sito web Talos Photoshop
 	Picas	Pica
 	Pillow Emboss	Rilievo cuscino
 	Pixel Replacement	Sostituzione pixel
@@ -2317,7 +2317,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	Automatico usa accelerazione GPU quando disponibile e ripiega su CPU in caso di errori.
 	Switched to CPU rendering	Passato a rendering CPU
 	GPU acceleration could not continue. Your documents are unchanged.	Accelerazione GPU non ha potuto continuare. I documenti sono invariati.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft sta componendo immagini su CPU. La finestra può ancora usare adattatore grafico.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop sta componendo immagini su CPU. La finestra può ancora usare adattatore grafico.
 	Retry GPU requires a restart. Save your work first.	Riprovare GPU richiede riavvio. Salva prima il lavoro.
 	Keep Using CPU	Continua su CPU
 	Retry GPU	Riprova GPU
@@ -4371,7 +4371,7 @@ shape	Appearance	Aspetto
 	Style Strength	Intensità stile
 	Try now	Prova ora
 	Variations	Variazioni
-	Welcome to PhotoCraft	Benvenuto in PhotoCraft
+	Welcome to Talos Photoshop	Benvenuto in Talos Photoshop
 	Zoom Tool (Z)	Strumento Zoom (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Ricomposizione generativa intelligente che preserva il soggetto per il rapporto attivo
 # Complete-coverage UI strings sync (2026-12-29)

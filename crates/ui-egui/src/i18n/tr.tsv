@@ -760,8 +760,8 @@
 	Timeline	Zaman çizelgesi
 	Tool Presets	Araç Ön Ayarları
 	Tools	Araçlar
-	About PhotoCraft	PhotoCraft Hakkında
-	PhotoCraft Website	PhotoCraft Web Sitesi
+	About Talos Photoshop	Talos Photoshop Hakkında
+	Talos Photoshop Website	Talos Photoshop Web Sitesi
 	PhotoCraft on GitHub	GitHub'da PhotoCraft
 	ArtCraft Website	ArtCraft Web Sitesi
 	Join the ArtCraft Discord…	ArtCraft Discord'una katılın…
@@ -1718,7 +1718,7 @@
 	Pen Tool	Kalem Aracı
 	Convert Point Tool	Nokta Dönüştürme Aracı
 	Photo	Fotoğraf
-	PhotoCraft website	PhotoCraft web sitesi
+	Talos Photoshop website	Talos Photoshop web sitesi
 	Picas	Pikalar
 	Pillow Emboss	Yastık Kabartma
 	Pixel Replacement	Piksel Değiştirme
@@ -2244,7 +2244,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	Otomatik, mümkün olduğunda GPU hızlandırmayı kullanır ve hatalarda CPU oluşturmaya geri döner.
 	Switched to CPU rendering	CPU oluşturmaya geçildi
 	GPU acceleration could not continue. Your documents are unchanged.	GPU hızlandırması devam edemedi. Belgeleriniz değişmedi.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft, CPU görüntü düzenleyicisini kullanıyor. Pencere hala grafik bağdaştırıcınızı kullanıyor olabilir.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop, CPU görüntü düzenleyicisini kullanıyor. Pencere hala grafik bağdaştırıcınızı kullanıyor olabilir.
 	Retry GPU requires a restart. Save your work first.	GPU'yu yeniden dene, yeniden başlatma gerektirir. Öncelikle çalışmanızı kaydedin.
 	Keep Using CPU	CPU'yu Kullanmaya Devam Edin
 	Retry GPU	GPU'yu yeniden dene
@@ -3978,7 +3978,7 @@ cameraData	Lens	Lens
 	Style Strength	Stil Gücü
 	Try now	Şimdi dene
 	Variations	Varyasyonlar
-	Welcome to PhotoCraft	PhotoCraft'a Hoş Geldiniz
+	Welcome to Talos Photoshop	Talos Photoshop'a Hoş Geldiniz
 	Zoom Tool (Z)	Yakınlaştırma Aracı (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Etkin orana göre özneyi koruyan akıllı üretken yeniden kompozisyon
 # Complete-coverage UI strings sync (2026-12-29)

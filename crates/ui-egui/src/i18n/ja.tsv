@@ -790,8 +790,8 @@
 	Timeline	タイムライン
 	Tool Presets	ツールプリセット
 	Tools	ツール
-	About PhotoCraft	PhotoCraft について
-	PhotoCraft Website	PhotoCraft の Web サイト
+	About Talos Photoshop	Talos Photoshop について
+	Talos Photoshop Website	Talos Photoshop の Web サイト
 	PhotoCraft on GitHub	GitHub 上の PhotoCraft
 	ArtCraft Website	ArtCraft の Web サイト
 	Join the ArtCraft Discord…	ArtCraft の Discord に参加…
@@ -1766,7 +1766,7 @@
 	Pen Tool	ペンツール
 	Convert Point Tool	アンカーポイントの変換ツール
 	Photo	写真
-	PhotoCraft website	PhotoCraft の Web サイト
+	Talos Photoshop website	Talos Photoshop の Web サイト
 	Picas	パイカ
 	Pillow Emboss	ピローエンボス
 	Pixel Replacement	ピクセルの置き換え
@@ -2226,7 +2226,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	自動モードは利用可能な場合にGPUを使用し、エラー時はCPU描画に切り替えます。
 	Switched to CPU rendering	CPU 描画に切り替えました
 	GPU acceleration could not continue. Your documents are unchanged.	GPU アクセラレーションを継続できませんでした。ドキュメントは変更されていません。
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft は CPU で画像を合成しています。ウィンドウは引き続きグラフィックスアダプターを使用する場合があります。
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop は CPU で画像を合成しています。ウィンドウは引き続きグラフィックスアダプターを使用する場合があります。
 	Retry GPU requires a restart. Save your work first.	GPU の再試行には再起動が必要です。先に作業を保存してください。
 	Keep Using CPU	CPU を使い続ける
 	Retry GPU	GPU を再試行
@@ -3925,7 +3925,7 @@ curves	Smooth	スムーズ
 	Style Strength	スタイルの強さ
 	Try now	今すぐ試す
 	Variations	バリエーション
-	Welcome to PhotoCraft	PhotoCraftへようこそ
+	Welcome to Talos Photoshop	Talos Photoshopへようこそ
 	Zoom Tool (Z)	ズームツール (Z)
 	Smart subject-preserving Generative Recompose to active ratio	被写体を保持して現在の縦横比にスマート再構成します
 # Complete-coverage UI strings sync (2026-12-29)

@@ -769,8 +769,8 @@
 	Timeline	Vremenska linija
 	Tool Presets	Šabloni alatki
 	Tools	Alatke
-	About PhotoCraft	O programu PhotoCraft
-	PhotoCraft Website	Veb-sajt PhotoCraft-a
+	About Talos Photoshop	O programu Talos Photoshop
+	Talos Photoshop Website	Veb-sajt Talos Photoshop-a
 	PhotoCraft on GitHub	PhotoCraft na GitHub-u
 	ArtCraft Website	Veb-sajt ArtCraft-a
 	Join the ArtCraft Discord…	Pridružite se ArtCraft Discord zajednici…
@@ -1723,7 +1723,7 @@
 	Pen Tool	Alatka pero
 	Convert Point Tool	Alatka za pretvaranje tačke
 	Photo	Fotografija
-	PhotoCraft website	Veb-sajt PhotoCraft-a
+	Talos Photoshop website	Veb-sajt Talos Photoshop-a
 	Picas	Pike
 	Pillow Emboss	Jastučasti reljef
 	Pixel Replacement	Zamena piksela
@@ -2648,7 +2648,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	Automatski režim koristi GPU ubrzanje kada je dostupno, a u slučaju grešaka prelazi na renderovanje procesorom.
 	Switched to CPU rendering	Prebačeno na renderovanje procesorom
 	GPU acceleration could not continue. Your documents are unchanged.	GPU ubrzanje nije moglo da se nastavi. Vaši dokumenti su nepromenjeni.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft koristi CPU kompozitor slike. Prozor i dalje može da koristi vaš grafički adapter.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop koristi CPU kompozitor slike. Prozor i dalje može da koristi vaš grafički adapter.
 	Retry GPU requires a restart. Save your work first.	Ponovni pokušaj sa GPU-om zahteva ponovno pokretanje. Prvo sačuvajte svoj rad.
 	Keep Using CPU	Nastavi sa CPU-om
 	Retry GPU	Ponovo pokušaj sa GPU-om
@@ -4321,7 +4321,7 @@ shape	Appearance	Izgled
 	Style Strength	Jačina stila
 	Try now	Probaj sada
 	Variations	Varijacije
-	Welcome to PhotoCraft	Dobrodošli u PhotoCraft
+	Welcome to Talos Photoshop	Dobrodošli u Talos Photoshop
 	Zoom Tool (Z)	Alatka zum (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Pametno generativno prekomponovanje koje čuva subjekat prema aktivnom odnosu
 # Complete-coverage UI strings sync (2026-12-29)

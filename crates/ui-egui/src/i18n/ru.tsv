@@ -529,8 +529,8 @@
 	Hide All	Скрыть все
 
 # Help
-	About PhotoCraft	О программе PhotoCraft
-	PhotoCraft Website	Сайт PhotoCraft
+	About Talos Photoshop	О программе Talos Photoshop
+	Talos Photoshop Website	Сайт Talos Photoshop
 	PhotoCraft on GitHub	PhotoCraft на GitHub
 	Report an Issue…	Сообщить о проблеме…
 	ArtCraft Website	Сайт ArtCraft
@@ -1671,7 +1671,7 @@
 	Reverse	Обратить
 	Align with layer	По слою
 	Join us on Discord	Мы в Discord
-	PhotoCraft website	Сайт PhotoCraft
+	Talos Photoshop website	Сайт Talos Photoshop
 	ArtCraft	ArtCraft
 	GitHub	GitHub
 	No character style	Нет стиля символов
@@ -2509,7 +2509,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	Автоматический режим использует GPU, когда он доступен, и переходит на CPU при ошибках.
 	Switched to CPU rendering	Включена отрисовка на CPU
 	GPU acceleration could not continue. Your documents are unchanged.	Ускорение GPU остановлено. Документы не изменены.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft обрабатывает изображения на CPU. Окно может продолжать использовать графический адаптер.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop обрабатывает изображения на CPU. Окно может продолжать использовать графический адаптер.
 	Retry GPU requires a restart. Save your work first.	Для повтора GPU нужен перезапуск. Сначала сохраните работу.
 	Keep Using CPU	Продолжить с CPU
 	Retry GPU	Повторить GPU
@@ -3223,7 +3223,7 @@ curves	Smooth	Сгладить
 	Style Strength	Сила стиля
 	Try now	Попробовать
 	Variations	Варианты
-	Welcome to PhotoCraft	Добро пожаловать в PhotoCraft
+	Welcome to Talos Photoshop	Добро пожаловать в Talos Photoshop
 	Zoom Tool (Z)	Масштаб (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Умная генеративная перекомпоновка с сохранением объекта под текущее соотношение
 # Complete-coverage UI strings sync (2026-12-29)

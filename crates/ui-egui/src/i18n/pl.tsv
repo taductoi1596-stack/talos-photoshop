@@ -789,8 +789,8 @@
 	Timeline	Oś czasu
 	Tool Presets	Ustawienia wstępne narzędzi
 	Tools	Narzędzia
-	About PhotoCraft	O programie PhotoCraft
-	PhotoCraft Website	Strona internetowa PhotoCraft
+	About Talos Photoshop	O programie Talos Photoshop
+	Talos Photoshop Website	Strona internetowa Talos Photoshop
 	PhotoCraft on GitHub	PhotoCraft na GitHubie
 	ArtCraft Website	Strona internetowa ArtCraft
 	Join the ArtCraft Discord…	Dołącz do Discorda ArtCraft…
@@ -1760,7 +1760,7 @@
 	Pen Tool	Narzędzie Pióro
 	Convert Point Tool	Narzędzie Konwertuj punkt
 	Photo	Zdjęcie
-	PhotoCraft website	Strona internetowa PhotoCraft
+	Talos Photoshop website	Strona internetowa Talos Photoshop
 	Picas	Pikasy
 	Pillow Emboss	Płaskorzeźba poduszkowa
 	Pixel Replacement	Zamiana pikseli
@@ -2671,7 +2671,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	Tryb automatyczny używa akceleracji GPU, gdy jest dostępna, a w razie błędów przełącza się na renderowanie CPU.
 	Switched to CPU rendering	Przełączono na renderowanie CPU
 	GPU acceleration could not continue. Your documents are unchanged.	Akceleracja GPU nie mogła być kontynuowana. Twoje dokumenty nie zostały zmienione.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft używa kompozytora obrazu CPU. Okno może nadal korzystać z karty graficznej.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop używa kompozytora obrazu CPU. Okno może nadal korzystać z karty graficznej.
 	Retry GPU requires a restart. Save your work first.	Ponowna próba z GPU wymaga restartu. Najpierw zapisz swoją pracę.
 	Keep Using CPU	Nadal używaj CPU
 	Retry GPU	Spróbuj ponownie z GPU
@@ -3846,7 +3846,7 @@ curves	Smooth	Wygładź
 	Style Strength	Siła stylu
 	Try now	Wypróbuj
 	Variations	Warianty
-	Welcome to PhotoCraft	Witamy w PhotoCraft
+	Welcome to Talos Photoshop	Witamy w Talos Photoshop
 	Zoom Tool (Z)	Lupka (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Inteligentna generatywna rekompozycja zachowująca obiekt do aktywnych proporcji
 # Complete-coverage UI strings sync (2026-12-29)

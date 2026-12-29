@@ -3269,7 +3269,7 @@ fn start_screen(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                         egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
                         |ui| {
                             ui.label(
-                                egui::RichText::new(tl!("Welcome to PhotoCraft"))
+                                egui::RichText::new(tl!("Welcome to Talos Photoshop"))
                                     .font(crate::theme::semibold(21.0))
                                     .color(hp.text_primary),
                             );
@@ -3277,7 +3277,7 @@ fn start_screen(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                     );
                 } else {
                     ui.label(
-                        egui::RichText::new(tl!("Welcome to PhotoCraft"))
+                        egui::RichText::new(tl!("Welcome to Talos Photoshop"))
                             .font(crate::theme::semibold(19.0))
                             .color(hp.text_primary),
                     );
@@ -3569,7 +3569,7 @@ fn start_screen(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                     ui.spacing_mut().item_spacing.x = 12.0;
                     let card_w = ((content_w - 24.0) / 3.0).clamp(150.0, 280.0);
                     let featured: &[(&str, &str, &str)] = &[
-                        ("QUICK SKILL GUIDE", "Explore the best of PhotoCraft", "explore"),
+                        ("QUICK SKILL GUIDE", "Explore Talos Photoshop", "explore"),
                         ("WHAT'S NEW", "Relight", "relight"),
                         ("WHAT'S NEW", "Generative Restyle", "restyle"),
                     ];

@@ -774,8 +774,8 @@
 	Timeline	Linha do tempo
 	Tool Presets	Predefinições de ferramentas
 	Tools	Ferramentas
-	About PhotoCraft	Sobre o PhotoCraft
-	PhotoCraft Website	Site do PhotoCraft
+	About Talos Photoshop	Sobre o Talos Photoshop
+	Talos Photoshop Website	Site do Talos Photoshop
 	PhotoCraft on GitHub	PhotoCraft no GitHub
 	ArtCraft Website	Site do ArtCraft
 	Join the ArtCraft Discord…	Participe do Discord do ArtCraft…
@@ -1739,7 +1739,7 @@
 	Pen Tool	Ferramenta Caneta
 	Convert Point Tool	Ferramenta Converter ponto
 	Photo	Foto
-	PhotoCraft website	Site do PhotoCraft
+	Talos Photoshop website	Site do Talos Photoshop
 	Picas	Paicas
 	Pillow Emboss	Entalhe almofadado
 	Pixel Replacement	Substituição de pixels
@@ -2662,7 +2662,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	O modo automático usa a aceleração por GPU quando disponível e volta para a renderização por CPU em caso de erros.
 	Switched to CPU rendering	Renderização alterada para CPU
 	GPU acceleration could not continue. Your documents are unchanged.	A aceleração por GPU não pôde continuar. Seus documentos não foram alterados.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	O PhotoCraft está usando o compositor de imagens da CPU. A janela ainda pode usar seu adaptador gráfico.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	O Talos Photoshop está usando o compositor de imagens da CPU. A janela ainda pode usar seu adaptador gráfico.
 	Retry GPU requires a restart. Save your work first.	Tentar a GPU novamente exige reiniciar. Salve seu trabalho primeiro.
 	Keep Using CPU	Continuar usando a CPU
 	Retry GPU	Tentar a GPU novamente
@@ -4038,7 +4038,7 @@ layerLabel	No Color	Sem cor
 	Style Strength	Força do estilo
 	Try now	Experimentar
 	Variations	Variações
-	Welcome to PhotoCraft	Bem-vindo ao PhotoCraft
+	Welcome to Talos Photoshop	Bem-vindo ao Talos Photoshop
 	Zoom Tool (Z)	Ferramenta Zoom (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Recomposição generativa inteligente que preserva o assunto na proporção ativa
 # Complete-coverage UI strings sync (2026-12-29)

@@ -506,8 +506,8 @@
 	Hide All	Приховати все
 
 # Help
-	About PhotoCraft	Про PhotoCraft
-	PhotoCraft Website	Вебсайт PhotoCraft
+	About Talos Photoshop	Про Talos Photoshop
+	Talos Photoshop Website	Вебсайт Talos Photoshop
 	PhotoCraft on GitHub	PhotoCraft на GitHub
 	Report an Issue…	Повідомити про проблему…
 	ArtCraft Website	Вебсайт ArtCraft
@@ -1649,7 +1649,7 @@
 	Reverse	Зворотний
 	Align with layer	Вирівняти за шаром
 	Join us on Discord	Приєднуйтеся до нас у Discord
-	PhotoCraft website	Вебсайт PhotoCraft
+	Talos Photoshop website	Вебсайт Talos Photoshop
 	ArtCraft	ArtCraft
 	GitHub	GitHub
 	No character style	Без стилю символів
@@ -2479,7 +2479,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	Автоматичний режим використовує прискорення GPU, коли воно доступне, та переходить на рендеринг CPU в разі помилок.
 	Switched to CPU rendering	Перехід на рендеринг CPU
 	GPU acceleration could not continue. Your documents are unchanged.	Прискорення GPU не може продовжувати роботу. Ваші документи не змінено.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft використовує компонувальник зображень CPU. Вікно може й далі використовувати ваш графічний адаптер.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop використовує компонувальник зображень CPU. Вікно може й далі використовувати ваш графічний адаптер.
 	Retry GPU requires a restart. Save your work first.	Повторна спроба використати GPU потребує перезапуску. Спочатку збережіть роботу.
 	Keep Using CPU	Продовжити з CPU
 	Retry GPU	Повторити спробу з GPU
@@ -3947,7 +3947,7 @@ curves	Smooth	Згладити
 	Style Strength	Сила стилю
 	Try now	Спробувати
 	Variations	Варіанти
-	Welcome to PhotoCraft	Ласкаво просимо до PhotoCraft
+	Welcome to Talos Photoshop	Ласкаво просимо до Talos Photoshop
 	Zoom Tool (Z)	Масштаб (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Розумне генеративне перекомпонування зі збереженням об'єкта за активним співвідношенням
 # Complete-coverage UI strings sync (2026-12-29)

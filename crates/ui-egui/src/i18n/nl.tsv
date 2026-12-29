@@ -772,8 +772,8 @@
 	Timeline	Tijdlijn
 	Tool Presets	Gereedschapsvoorinstellingen
 	Tools	Gereedschappen
-	About PhotoCraft	Over PhotoCraft
-	PhotoCraft Website	Website van PhotoCraft
+	About Talos Photoshop	Over Talos Photoshop
+	Talos Photoshop Website	Website van Talos Photoshop
 	PhotoCraft on GitHub	PhotoCraft op GitHub
 	ArtCraft Website	Website van ArtCraft
 	Join the ArtCraft Discord…	Deelnemen aan de ArtCraft-Discord…
@@ -1742,7 +1742,7 @@
 	Pen Tool	Pengereedschap
 	Convert Point Tool	Punt-converteergereedschap
 	Photo	Foto
-	PhotoCraft website	Website van PhotoCraft
+	Talos Photoshop website	Website van Talos Photoshop
 	Picas	Pica's
 	Pillow Emboss	Kussenreliëf
 	Pixel Replacement	Pixelvervanging
@@ -2272,7 +2272,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	Automatisch gebruikt GPU-versnelling indien beschikbaar en valt bij fouten terug op CPU-rendering.
 	Switched to CPU rendering	Overgeschakeld naar CPU-rendering
 	GPU acceleration could not continue. Your documents are unchanged.	GPU-versnelling kon niet doorgaan. Je documenten zijn ongewijzigd.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft gebruikt de CPU-beeldcompositor. Het venster kan nog steeds je grafische adapter gebruiken.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop gebruikt de CPU-beeldcompositor. Het venster kan nog steeds je grafische adapter gebruiken.
 	Retry GPU requires a restart. Save your work first.	GPU opnieuw proberen vereist een herstart. Sla eerst je werk op.
 	Keep Using CPU	CPU blijven gebruiken
 	Retry GPU	GPU opnieuw proberen
@@ -4008,7 +4008,7 @@ curves	Smooth	Vloeiend maken
 	Style Strength	Stijlsterkte
 	Try now	Nu proberen
 	Variations	Variaties
-	Welcome to PhotoCraft	Welkom bij PhotoCraft
+	Welcome to Talos Photoshop	Welkom bij Talos Photoshop
 	Zoom Tool (Z)	Zoom (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Slimme onderwerpbehoudende generatieve hercompositie naar de actieve verhouding
 # Complete-coverage UI strings sync (2026-12-29)

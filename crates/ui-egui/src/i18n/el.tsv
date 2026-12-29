@@ -207,7 +207,7 @@
 	Distort	Παραμόρφωση
 	Pixelate	Εικονοστοιχείωση
 	Render	Απόδοση
-	About PhotoCraft	Πληροφορίες για το PhotoCraft
+	About Talos Photoshop	Πληροφορίες για το Talos Photoshop
 
 # Consolidated Greek localization additions
 	Content-Aware Fill…	Γέμισμα βάσει περιεχομένου…
@@ -825,7 +825,7 @@
 	Quick Export As PNG	Γρήγορη εξαγωγή ως PNG
 	Radial Gradient	Ακτινική διαβάθμιση
 	Paints from the document's opening state	Ζωγραφίζει χρησιμοποιώντας την αρχική κατάσταση του εγγράφου
-	PhotoCraft website	Ιστότοπος PhotoCraft
+	Talos Photoshop website	Ιστότοπος Talos Photoshop
 	Pen Pressure	Πίεση γραφίδας
 	Pen Tilt	Κλίση γραφίδας
 	Portrait, 4 x 6	Κατακόρυφο, 4 × 6
@@ -1104,7 +1104,7 @@
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	Η αυτόματη λειτουργία χρησιμοποιεί επιτάχυνση GPU όταν είναι διαθέσιμη και επιστρέφει στην CPU σε περίπτωση σφάλματος.
 	Switched to CPU rendering	Έγινε μετάβαση σε απόδοση μέσω CPU
 	GPU acceleration could not continue. Your documents are unchanged.	Η επιτάχυνση GPU δεν μπόρεσε να συνεχιστεί. Τα έγγραφά σας δεν έχουν αλλάξει.
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	Το PhotoCraft χρησιμοποιεί σύνθεση εικόνας μέσω CPU. Το παράθυρο μπορεί να εξακολουθεί να χρησιμοποιεί την κάρτα γραφικών.
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Το Talos Photoshop χρησιμοποιεί σύνθεση εικόνας μέσω CPU. Το παράθυρο μπορεί να εξακολουθεί να χρησιμοποιεί την κάρτα γραφικών.
 	Retry GPU requires a restart. Save your work first.	Η νέα προσπάθεια χρήσης GPU απαιτεί επανεκκίνηση. Αποθηκεύστε πρώτα την εργασία σας.
 	Keep Using CPU	Συνέχεια με CPU
 	Retry GPU	Νέα προσπάθεια χρήσης GPU
@@ -2811,7 +2811,7 @@
 	Performance	Επιδόσεις
 	Perspective Warp	Παραμόρφωση προοπτικής
 	Photo	Φωτογραφία
-	PhotoCraft Website	Ιστότοπος PhotoCraft
+	Talos Photoshop Website	Ιστότοπος Talos Photoshop
 	PhotoCraft on GitHub	PhotoCraft στο GitHub
 	Photocopy	Φωτοαντίγραφο
 	Photography	Φωτογραφία
@@ -3948,7 +3948,7 @@ curves	Smooth	Εξομάλυνση
 	Style Strength	Ένταση στυλ
 	Try now	Δοκιμή τώρα
 	Variations	Παραλλαγές
-	Welcome to PhotoCraft	Καλώς ήρθατε στο PhotoCraft
+	Welcome to Talos Photoshop	Καλώς ήρθατε στο Talos Photoshop
 	Zoom Tool (Z)	Εργαλείο ζουμ (Z)
 	Smart subject-preserving Generative Recompose to active ratio	Έξυπνη παραγωγική ανασύνθεση με διατήρηση θέματος στην ενεργή αναλογία
 # Complete-coverage UI strings sync (2026-12-29)

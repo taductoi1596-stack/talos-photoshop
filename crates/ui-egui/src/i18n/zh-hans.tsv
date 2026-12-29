@@ -796,8 +796,8 @@
 	Timeline	时间轴
 	Tool Presets	工具预设
 	Tools	工具
-	About PhotoCraft	关于 PhotoCraft
-	PhotoCraft Website	PhotoCraft 网站
+	About Talos Photoshop	关于 Talos Photoshop
+	Talos Photoshop Website	Talos Photoshop 网站
 	PhotoCraft on GitHub	PhotoCraft 的 GitHub 页面
 	ArtCraft Website	ArtCraft 网站
 	Join the ArtCraft Discord…	加入 ArtCraft 的 Discord 社区…
@@ -1784,7 +1784,7 @@
 	Pen Tool	钢笔工具
 	Convert Point Tool	转换点工具
 	Photo	照片
-	PhotoCraft website	PhotoCraft 网站
+	Talos Photoshop website	Talos Photoshop 网站
 	Picas	派卡
 	Pillow Emboss	枕状浮雕
 	Pixel Replacement	像素替换
@@ -2289,7 +2289,7 @@ cameraRaw	Blending	混合
 	Automatic uses GPU acceleration when available and falls back to CPU rendering on errors.	自动模式会在可用时使用 GPU 加速，出错时改用 CPU 渲染。
 	Switched to CPU rendering	已切换到 CPU 渲染
 	GPU acceleration could not continue. Your documents are unchanged.	GPU 加速无法继续。您的文档未更改。
-	PhotoCraft is using the CPU image compositor. The window may still use your graphics adapter.	PhotoCraft 正在使用 CPU 合成图像。窗口仍可能使用您的显卡。
+	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop 正在使用 CPU 合成图像。窗口仍可能使用您的显卡。
 	Retry GPU requires a restart. Save your work first.	重试 GPU 需要重新启动。请先保存您的工作。
 	Keep Using CPU	继续使用 CPU
 	Retry GPU	重试 GPU
@@ -2869,7 +2869,7 @@ curves	Smooth	平滑
 	Style Strength	风格强度
 	Try now	立即试用
 	Variations	变体
-	Welcome to PhotoCraft	欢迎使用 PhotoCraft
+	Welcome to Talos Photoshop	欢迎使用 Talos Photoshop
 	Zoom Tool (Z)	缩放工具 (Z)
 	Smart subject-preserving Generative Recompose to active ratio	智能保留主体并按当前比例进行创成式重构图
 # Complete-coverage UI strings sync (2026-12-29)

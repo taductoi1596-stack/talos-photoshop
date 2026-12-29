@@ -379,7 +379,10 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
                 // (larger) size, so a dialog whose body gets shorter would never shrink back.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                     ui.spacing_mut().item_spacing.x = 10.0;
-                    if matches!(d.kind, DialogKind::About | DialogKind::Error) {
+                    let about_action_dialog = d.kind == DialogKind::About
+                        && (d.fields.get("bugReport").and_then(Value::as_bool) == Some(true)
+                            || d.fields.get("updateCheck").and_then(Value::as_bool) == Some(true));
+                    if matches!(d.kind, DialogKind::About | DialogKind::Error) && !about_action_dialog {
                         // ↩ is OK too, as on every other dialog (#4872), from the frame after the
                         // alert appeared: the ↩ that raised it (committing a locked layer's Free
                         // Transform, say) must not close it again at once.
@@ -400,9 +403,9 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
                         } else if d.fields.contains_key("__export") {
                             tl!("Export")
                         } else if d.fields.get("bugReport").and_then(Value::as_bool) == Some(true) {
-                            tl!("Open GitHub Issue")
+                            tl!("Send Support Email")
                         } else if d.fields.get("updateCheck").and_then(Value::as_bool) == Some(true) {
-                            tl!("Download Update")
+                            tl!("Visit Website")
                         } else {
                             crate::file_ui::ok_label(&d.fields).unwrap_or(tl!("OK"))
                         };
@@ -415,7 +418,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
                         let reset = ui.input(|i| i.modifiers.alt) && crate::dialog_alt_reset::supported(&fields);
                         let cancel_label = if reset {
                             tl!("Reset")
-                        } else if d.kind == DialogKind::NewDocument || d.kind == DialogKind::About {
+                        } else if d.kind == DialogKind::NewDocument || (d.kind == DialogKind::About && !about_action_dialog) {
                             tl!("Close")
                         } else {
                             tl!("Cancel")
@@ -540,16 +543,14 @@ fn about_tab_body(app: &mut PhotocraftApp, ui: &mut egui::Ui, tab: &str) {
         "contributors" => crate::credits::contributors_ui(app, ui),
         "models" => crate::credits::models_ui(ui),
         _ => {
-            ui.label(tl!("PhotoCraft — an open-source, native image editor written in Rust."));
+            ui.label(tl!("Talos Photoshop — image editor by Talos-photoshop (based on PhotoCraft)."));
             ui.label(crate::i18n::fmt(tl!("Version {version}"), &[("version", &photocraft_engine::build_info::long_version())]));
             ui.add_space(12.0);
             ui.vertical_centered(|ui| {
-                crate::links::discord_button(app, ui, 220.0);
-                ui.add_space(8.0);
                 crate::links::link_row(app, ui);
             });
             ui.add_space(10.0);
-            ui.weak("egui · wgpu · photocraft-engine");
+            ui.weak("© 2026 Talos-photoshop · egui · wgpu · photocraft-engine");
         }
     }
 }
@@ -577,7 +578,7 @@ pub fn title(d: &Dialog) -> String {
         DialogKind::About if d.fields.get("systemInfo").and_then(Value::as_bool) == Some(true) => "System Info".into(),
         DialogKind::About if d.fields.get("bugReport").and_then(Value::as_bool) == Some(true) => "Report a Bug".into(),
         DialogKind::About if d.fields.get("updateCheck").and_then(Value::as_bool) == Some(true) => "Check for Updates".into(),
-        DialogKind::About => "About PhotoCraft".into(),
+        DialogKind::About => "About Talos Photoshop".into(),
         DialogKind::LayerStyle => "Layer Style".into(),
         DialogKind::Command => d.fields.get("__label").and_then(Value::as_str).unwrap_or("Command").trim_end_matches('…').to_string(),
         DialogKind::Error => "Error".into(),
@@ -1081,11 +1082,11 @@ mod preference_resize_tests {
         let ctx = egui::Context::default();
         let result = crate::menus::invoke(&mut app, &ctx, "help.reportBug", json!({})).unwrap();
         let did = result["dialog"].as_u64().unwrap();
-        assert!(result["diagnostics"].as_str().unwrap().contains("PhotoCraft Diagnostics"));
+        assert!(result["diagnostics"].as_str().unwrap().contains("Talos Photoshop Diagnostics"));
 
         let confirmed = confirm(&mut app, did).unwrap();
         let url = confirmed["url"].as_str().unwrap();
-        assert!(url.contains("github.com/storytold/photocraft/issues/new"));
+        assert!(url.starts_with("mailto:ducoi1596@gmail.com"));
         assert_eq!(opened_urls.lock().unwrap().last().map(String::as_str), Some(url));
     }
 
