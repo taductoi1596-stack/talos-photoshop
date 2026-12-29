@@ -16,7 +16,7 @@ fn main() {
         .set("ProductName", "Talos Photoshop")
         .set("FileDescription", "Talos Photoshop image editor")
         .set("CompanyName", "Talos-photoshop")
-        .set("LegalCopyright", "Copyright (c) Talos-photoshop & PhotoCraft contributors. MIT OR Apache-2.0.")
+        .set("LegalCopyright", "Copyright (c) Talos-photoshop. MIT OR Apache-2.0.")
         .set("OriginalFilename", "photocraft.exe")
         .set("InternalName", "photocraft");
     if let Err(e) = res.compile() {

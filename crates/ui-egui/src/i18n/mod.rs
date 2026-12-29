@@ -1176,7 +1176,7 @@ mod tests {
             "Stylistic Sets",
             "Tabular Lining",
             "Tabular Oldstyle",
-            "Talos Photoshop — image editor by Talos-photoshop (based on PhotoCraft).",
+            "Talos Photoshop — image editor by Talos-photoshop.",
             "Tear Off",
             "Tight Curl",
             "Tight Curl Long",

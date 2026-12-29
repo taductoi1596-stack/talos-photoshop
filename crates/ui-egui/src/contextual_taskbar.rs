@@ -144,16 +144,16 @@ pub const AI_MODELS: &[AiModelSpec] = &[
     AiModelSpec {
         id: "auto",
         partner: false,
-        badge: "PC",
+        badge: "TL",
         short_label: "Local Auto",
-        title: "PhotoCraft Local Auto",
+        title: "Talos Photoshop Local Auto",
         subtitle: "Auto-selects FLUX / Z-Image / SD on ComfyUI (:8188) or SD WebUI (:7860)",
         engine: "auto",
     },
     AiModelSpec {
         id: "local",
         partner: false,
-        badge: "PC",
+        badge: "TL",
         short_label: "Offline Local",
         title: "Offline Content-Aware & ONNX",
         subtitle: "100% offline algorithms & Moebius ONNX (no server required)",
@@ -1187,7 +1187,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
                                 let caption = if want_server {
                                     "Local FLUX, Qwen & Z-Image (via ComfyUI / SD WebUI)"
                                 } else {
-                                    "PhotoCraft native offline & auto local engines"
+                                    "Talos Photoshop native offline & auto local engines"
                                 };
                                 ui.label(egui::RichText::new(caption).size(11.0).color(Color32::from_rgb(104, 172, 255)).underline());
                                 ui.add_space(6.0);

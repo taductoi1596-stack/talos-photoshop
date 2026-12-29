@@ -12,7 +12,7 @@ Report security vulnerabilities privately via email to **ducoi1596@gmail.com** (
 
 A useful report includes:
 
-- affected PhotoCraft version, commit, or release artifact;
+- affected Talos Photoshop version, commit, or release artifact;
 - operating system, architecture, build profile, and relevant feature flags;
 - the affected component or path;
 - security impact and required attacker access;

@@ -123,7 +123,7 @@ pub fn valid_local_url(raw: &str) -> std::result::Result<String, String> {
 
     if !matches!(host, "127.0.0.1" | "localhost" | "::1") {
         return Err(
-            "only loopback local hosts (127.0.0.1, localhost, or ::1) are allowed; PhotoCraft runs locally without external APIs"
+            "only loopback local hosts (127.0.0.1, localhost, or ::1) are allowed; Talos Photoshop runs locally without external APIs"
                 .into(),
         );
     }

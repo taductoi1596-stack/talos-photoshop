@@ -20,7 +20,7 @@ fn main() -> std::io::Result<()> {
         .set("ProductName", "Talos Photoshop")
         .set("FileDescription", "Talos Photoshop command-line interface")
         .set("CompanyName", "Talos-photoshop")
-        .set("LegalCopyright", "Copyright (c) Talos-photoshop & PhotoCraft contributors. MIT OR Apache-2.0.")
+        .set("LegalCopyright", "Copyright (c) Talos-photoshop. MIT OR Apache-2.0.")
         .set("OriginalFilename", "photocraft-cli.exe")
         .set("InternalName", "photocraft-cli");
     if let Err(err) = res.compile() {

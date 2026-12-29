@@ -776,7 +776,7 @@
 	Tools	Alat
 	About Talos Photoshop	Tentang Talos Photoshop
 	Talos Photoshop Website	Situs Web Talos Photoshop
-	PhotoCraft on GitHub	PhotoCraft di GitHub
+	Talos Photoshop on GitHub	Talos Photoshop di GitHub
 	ArtCraft Website	Situs Web ArtCraft
 	Join the ArtCraft Discord…	Gabung ke Discord ArtCraft…
 	Report an Issue…	Laporkan Masalah…
@@ -829,7 +829,7 @@
 	All Caps	Huruf Kapital Semua
 	All Slices	Semua Slice
 	All User Slices	Semua Slice Pengguna
-	All shortcuts reset to PhotoCraft defaults.	Semua pintasan direset ke default PhotoCraft.
+	All shortcuts reset to Talos Photoshop defaults.	Semua pintasan direset ke default Talos Photoshop.
 	Alt	Alt
 	Alt-click to define a source point to clone from	Alt-klik untuk menentukan titik sumber yang mau di-clone
 	Always use pressure for opacity	Selalu pakai tekanan untuk opasitas
@@ -1324,9 +1324,9 @@
 	Perspective Warp is not active	Perspective Warp tidak aktif
 	Perspective Warp: draw planes along the image's perspective, then switch to Warp	Perspective Warp: gambar bidang mengikuti perspektif gambar, lalu pindah ke Warp
 	Photo Filter	Filter Foto
-	PhotoCraft	PhotoCraft
-	PhotoCraft Manages Colors	PhotoCraft Mengelola Warna
-	PhotoCraft — an open-source, native image editor written in Rust.	PhotoCraft — editor gambar native open-source yang ditulis dengan Rust.
+	Talos Photoshop	Talos Photoshop
+	Talos Photoshop Manages Colors	Talos Photoshop Mengelola Warna
+	Talos Photoshop — an open-source, native image editor written in Rust.	Talos Photoshop — editor gambar native open-source yang ditulis dengan Rust.
 	Pin Depth:	Kedalaman Pin:
 	Pixel Length:	Panjang Piksel:
 	Pixels/Centimeter	Piksel/Sentimeter
@@ -1402,11 +1402,11 @@
 	Import Shortcuts…	Impor Pintasan…
 	Load a keyboard shortcut set saved as .kys	Muat set pintasan keyboard yang disimpan sebagai .kys
 	Imported {n} shortcuts from {file}. Click OK to keep them.	{n} pintasan diimpor dari {file}. Klik OK untuk menyimpannya.
-	{n} commands are not in PhotoCraft.	{n} perintah tidak ada di PhotoCraft.
+	{n} commands are not in Talos Photoshop.	{n} perintah tidak ada di Talos Photoshop.
 	Keyboard shortcuts imported	Pintasan keyboard diimpor
 	Your keyboard shortcut set {set} is in use here: {n} shortcuts differ from the defaults. Edit › Keyboard Shortcuts shows them; Reset All to Defaults undoes this.	Set pintasan keyboard Anda {set} dipakai di sini: {n} pintasan berbeda dari bawaan. Edit › Pintasan Keyboard menampilkannya; Setel Ulang Semua ke Bawaan membatalkannya.
 	Import keyboard shortcuts?	Impor pintasan keyboard?
-	PhotoCraft found your keyboard shortcut set {set} from another image editor on this computer: {n} of its shortcuts differ from PhotoCraft's. Import it?	PhotoCraft menemukan set pintasan keyboard Anda {set} dari editor gambar lain di komputer ini: {n} pintasannya berbeda dari PhotoCraft. Impor?
+	Talos Photoshop found your keyboard shortcut set {set} from another image editor on this computer: {n} of its shortcuts differ from Talos Photoshop's. Import it?	Talos Photoshop menemukan set pintasan keyboard Anda {set} dari editor gambar lain di komputer ini: {n} pintasannya berbeda dari Talos Photoshop. Impor?
 	Edit › Keyboard Shortcuts › Reset All to Defaults undoes an import.	Edit › Pintasan Keyboard › Setel Ulang Semua ke Bawaan membatalkan impor.
 	Don't Import	Jangan Impor
 	The keyboard shortcut set was not imported: {error}	Set pintasan keyboard tidak diimpor: {error}
@@ -1628,7 +1628,7 @@
 	Current Tool	Alat Saat Ini
 	Custom Shape Tool	Alat Bentuk Kustom
 	Cyans	Cyan
-	Default PhotoCraft Size	Ukuran Default PhotoCraft
+	Default Talos Photoshop Size	Ukuran Default Talos Photoshop
 	Delete Workspace	Hapus Ruang Kerja
 	Diamond	Diamond
 	Dimensions:	Dimensi:
@@ -2066,7 +2066,7 @@
 	System Info	Info Sistem
 	More panels	Panel lainnya
 	More documents	Dokumen lainnya
-	These settings aren't available in PhotoCraft yet.	Pengaturan ini belum tersedia di PhotoCraft.
+	These settings aren't available in Talos Photoshop yet.	Pengaturan ini belum tersedia di Talos Photoshop.
 	Graphics	Grafis
 	Reset GPU Backend	Reset Backend GPU
 	Applies at next launch.	Berlaku saat dibuka berikutnya.
@@ -2642,8 +2642,8 @@
 	Use Global Light	Gunakan Cahaya Global
 	Native file drag-and-drop is unavailable	Seret dan lepas berkas native tidak tersedia
 	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or copy the image in your file manager and paste it with {paste}.	Seret dan lepas berkas native belum didukung di Wayland. Gunakan Berkas › Buka, atau salin gambar di pengelola berkas lalu tempel dengan {paste}.
-	To drop files, start PhotoCraft under XWayland: `{command}`	Untuk menjatuhkan berkas, jalankan PhotoCraft di XWayland: `{command}`
-	Or set Preferences › Performance › Linux display server to X11: PhotoCraft then always starts under XWayland.	Atau atur Preferensi › Performa › Server tampilan Linux ke X11: PhotoCraft lalu selalu berjalan di XWayland.
+	To drop files, start Talos Photoshop under XWayland: `{command}`	Untuk menjatuhkan berkas, jalankan Talos Photoshop di XWayland: `{command}`
+	Or set Preferences › Performance › Linux display server to X11: Talos Photoshop then always starts under XWayland.	Atau atur Preferensi › Performa › Server tampilan Linux ke X11: Talos Photoshop lalu selalu berjalan di XWayland.
 	Edit › Paste	Edit › Tempel
 	Use File › Open, or paste a copied image with {paste}.	Gunakan Berkas › Buka, atau tempel gambar yang disalin dengan {paste}.
 	Mixer Brush Tool	Alat Kuas Pencampur
@@ -2893,7 +2893,7 @@ fontWeight	Italic	Miring
 	Color to Alpha…	Warna ke Alpha…
 	Transparency Threshold	Ambang transparansi
 	Opacity Threshold	Ambang opasitas
-	PhotoCraft — Screen Color Picker	PhotoCraft — Pemilih Warna Layar
+	Talos Photoshop — Screen Color Picker	Talos Photoshop — Pemilih Warna Layar
 
 	Rasterize svg groups deeper than	Rasterisasi grup SVG yang lebih dalam dari ini
 	0 turns this threshold off; SVG groups nested deeper than 100 levels are always rasterized.	0 menonaktifkan ambang ini; grup SVG yang bersarang lebih dari 100 tingkat selalu dirasterisasi.
@@ -3117,7 +3117,7 @@ curves	Smooth	Haluskan
 	{name} (Photoshop)	{name} (Photoshop)
 	{message} ({note})	{message} ({note})
 @plural	Loaded {n} action from {file}|Loaded {n} actions from {file}	{n} tindakan dimuat dari {file}
-@plural	{n} step has no PhotoCraft equivalent yet|{n} steps have no PhotoCraft equivalent yet	{n} langkah belum memiliki padanan di PhotoCraft
+@plural	{n} step has no Talos Photoshop equivalent yet|{n} steps have no Talos Photoshop equivalent yet	{n} langkah belum memiliki padanan di Talos Photoshop
 @plural	Saved {n} action to {file}|Saved {n} actions to {file}	{n} tindakan disimpan ke {file}
 @plural	{n} step with no Photoshop equivalent left out|{n} steps with no Photoshop equivalent left out	{n} langkah tanpa padanan Photoshop dilewati
 
@@ -3287,7 +3287,7 @@ curves	Smooth	Haluskan
 	Quality:	Kualitas:
 	Release channel: GitHub Releases (storytold/photocraft)	Saluran rilis: GitHub Releases (storytold/photocraft)
 	Replace…	Ganti…
-	Report an issue or bug with PhotoCraft. Review the diagnostic details below before submitting.	Laporkan masalah atau bug pada PhotoCraft. Tinjau detail diagnostik di bawah sebelum mengirim.
+	Report an issue or bug with Talos Photoshop. Review the diagnostic details below before submitting.	Laporkan masalah atau bug pada Talos Photoshop. Tinjau detail diagnostik di bawah sebelum mengirim.
 	Right-to-Left paragraph direction	Arah paragraf kanan ke kiri
 	Scans:	Pemindaian:
 	Show dot pattern for active theme	Tampilkan pola titik untuk tema aktif

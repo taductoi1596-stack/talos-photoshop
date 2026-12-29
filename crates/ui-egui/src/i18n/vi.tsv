@@ -695,7 +695,7 @@
 	Paragraph Styles	Kiểu đoạn văn
 	Paths	Đường dẫn
 	Patterns	Họa tiết
-	PhotoCraft on GitHub	PhotoCraft trên GitHub
+	Talos Photoshop on GitHub	Talos Photoshop trên GitHub
 	Talos Photoshop Website	Trang web Talos Photoshop
 	Photography	Nhiếp ảnh
 	Pixel Art	Pixel Art
@@ -1520,7 +1520,7 @@ cameraRaw	Shadows	Vùng tối
 	Subdivisions	Phân chia
 	System title bar	Thanh tiêu đề hệ thống
 	Text file	Tệp văn bản
-	These settings aren't available in PhotoCraft yet.	Các thiết lập này chưa có trong PhotoCraft.
+	These settings aren't available in Talos Photoshop yet.	Các thiết lập này chưa có trong Talos Photoshop.
 	Tiny	Rất nhỏ
 	Traditional (72.27 points/inch)	Truyền thống (72,27 point/inch)
 	Transparency & Gamut	Độ trong suốt & gam màu
@@ -1581,7 +1581,7 @@ cameraRaw	Shadows	Vùng tối
 	Leave as is (don't color manage)	Giữ nguyên (không quản lý màu)
 	Discard the embedded profile (don't color manage)	Bỏ hồ sơ nhúng (không quản lý màu)
 	Native file drag-and-drop is unavailable	Kéo thả tệp gốc không khả dụng
-	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run PhotoCraft under XWayland with `WAYLAND_DISPLAY= photocraft`.	Kéo thả tệp gốc chưa được hỗ trợ trên Wayland. Dùng Tệp › Mở, hoặc chạy PhotoCraft dưới XWayland với `WAYLAND_DISPLAY= photocraft`.
+	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= photocraft`.	Kéo thả tệp gốc chưa được hỗ trợ trên Wayland. Dùng Tệp › Mở, hoặc chạy Talos Photoshop dưới XWayland với `WAYLAND_DISPLAY= photocraft`.
 	Switched to CPU rendering	Đã chuyển sang kết xuất CPU
 	GPU acceleration could not continue. Your documents are unchanged.	Không thể tiếp tục tăng tốc GPU. Tài liệu của bạn không đổi.
 	Talos Photoshop is using the CPU image compositor. The window may still use your graphics adapter.	Talos Photoshop đang dùng bộ kết hợp ảnh CPU. Cửa sổ vẫn có thể dùng bộ điều hợp đồ họa của bạn.
@@ -2118,7 +2118,7 @@ layers	Fill:	Độ tô:
 	A save to {name} is still running; try again when it finishes	Đang lưu {name}; thử lại khi hoàn tất
 	Adwaita Dark Theme	Chủ đề Adwaita tối
 	Adwaita Light Theme	Chủ đề Adwaita sáng
-	All shortcuts reset to PhotoCraft defaults.	Đã đặt lại mọi phím tắt về mặc định PhotoCraft.
+	All shortcuts reset to Talos Photoshop defaults.	Đã đặt lại mọi phím tắt về mặc định Talos Photoshop.
 	Appearance Mode	Chế độ giao diện
 	Auto Hide	Tự động ẩn
 	Click to add a point, right-click to remove	Nhấp để thêm điểm, nhấp chuột phải để xóa
@@ -2201,7 +2201,7 @@ layers	Fill:	Độ tô:
 	Vector Mask from Current Path	Mặt nạ vector từ đường dẫn hiện tại
 	{label} is writing the file and can no longer be cancelled	{label} đang ghi tệp và không thể hủy nữa
 	{name} options	Tùy chọn {name}
-	{n} commands are not in PhotoCraft.	{n} lệnh không có trong PhotoCraft.
+	{n} commands are not in Talos Photoshop.	{n} lệnh không có trong Talos Photoshop.
 	{size} (was {old})	{size} (trước là {old})
 	{w} px x {h} px ({ppi} ppi)	{w} px x {h} px ({ppi} ppi)
 	…and {n} more	…và {n} nữa
@@ -2216,7 +2216,7 @@ layers	Fill:	Độ tô:
 	Corner Crop Marks	Dấu cắt góc
 	Default printer	Máy in mặc định
 	No Color Management	Không quản lý màu
-	PhotoCraft Manages Colors	PhotoCraft quản lý màu
+	Talos Photoshop Manages Colors	Talos Photoshop quản lý màu
 	Printer	Máy in
 	Printer Manages Colors	Máy in quản lý màu
 	Printer Setup	Thiết lập máy in
@@ -2338,7 +2338,7 @@ shape	Appearance	Diện mạo
 	Inverse	Đảo vùng chọn
 	Lighten	Làm sáng
 	Missing delete command	Thiếu lệnh xóa
-	PhotoCraft	PhotoCraft
+	Talos Photoshop	Talos Photoshop
 	Reset	Đặt lại
 	Tetrahedral	Tetrahedral
 	Top	Trên
@@ -2347,7 +2347,7 @@ shape	Appearance	Diện mạo
 # Phase 5.6 — upstream kys first-launch import prompt
 	Show channels in color	Hiện kênh bằng màu
 	Import keyboard shortcuts?	Nhập phím tắt?
-	PhotoCraft found your keyboard shortcut set {set} from another image editor on this computer: {n} of its shortcuts differ from PhotoCraft's. Import it?	PhotoCraft tìm thấy bộ phím tắt {set} từ trình chỉnh sửa ảnh khác trên máy này: {n} phím tắt khác với PhotoCraft. Nhập vào?
+	Talos Photoshop found your keyboard shortcut set {set} from another image editor on this computer: {n} of its shortcuts differ from Talos Photoshop's. Import it?	Talos Photoshop tìm thấy bộ phím tắt {set} từ trình chỉnh sửa ảnh khác trên máy này: {n} phím tắt khác với Talos Photoshop. Nhập vào?
 	Edit › Keyboard Shortcuts › Reset All to Defaults undoes an import.	Chỉnh sửa › Phím tắt › Đặt lại tất cả về mặc định sẽ hoàn tác lần nhập.
 	Don't Import	Không nhập
 	The keyboard shortcut set was not imported: {error}	Không nhập được bộ phím tắt: {error}
@@ -2360,7 +2360,7 @@ shape	Appearance	Diện mạo
 	Next Document	Tài liệu tiếp theo
 	Open EXR Parts…	Mở các phần EXR…
 	Pencil	Bút chì
-	PhotoCraft — Screen Color Picker	PhotoCraft — Bộ chọn màu màn hình
+	Talos Photoshop — Screen Color Picker	Talos Photoshop — Bộ chọn màu màn hình
 	Previous Document	Tài liệu trước
 	Refine	Tinh chỉnh
 	Remove from Recent	Xóa khỏi Gần đây
@@ -2548,8 +2548,8 @@ shape	Appearance	Diện mạo
 	Basic	Cơ bản
 	Brush Preset picker	Bộ chọn cài đặt cọ
 	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or copy the image in your file manager and paste it with {paste}.	Chưa hỗ trợ kéo-thả tệp gốc trên Wayland. Hãy dùng Tệp › Mở, hoặc sao chép ảnh trong trình quản lý tệp và dán bằng {paste}.
-	To drop files, start PhotoCraft under XWayland: `{command}`	Để thả tệp, hãy khởi chạy PhotoCraft dưới XWayland: `{command}`
-	Or set Preferences › Performance › Linux display server to X11: PhotoCraft then always starts under XWayland.	Hoặc đặt Tùy chọn › Hiệu năng › Máy chủ hiển thị Linux thành X11: PhotoCraft sẽ luôn khởi chạy dưới XWayland.
+	To drop files, start Talos Photoshop under XWayland: `{command}`	Để thả tệp, hãy khởi chạy Talos Photoshop dưới XWayland: `{command}`
+	Or set Preferences › Performance › Linux display server to X11: Talos Photoshop then always starts under XWayland.	Hoặc đặt Tùy chọn › Hiệu năng › Máy chủ hiển thị Linux thành X11: Talos Photoshop sẽ luôn khởi chạy dưới XWayland.
 	Kerning	Điều chỉnh khoảng cách chữ
 	Layout	Bố cục
 	Metrics	Số đo
@@ -2578,7 +2578,7 @@ shape	Appearance	Diện mạo
 	Could not use Puppet Warp: the layer is empty	Không thể dùng Uốn búp bê: lớp rỗng
 	Crosswise	Ngang
 	Current Tool	Công cụ hiện tại
-	Default PhotoCraft Size	Kích thước mặc định của PhotoCraft
+	Default Talos Photoshop Size	Kích thước mặc định của Talos Photoshop
 	Delete Workspace	Xoá không gian làm việc
 	Document Dimensions	Kích thước tài liệu
 	Document Profile	Hồ sơ tài liệu
@@ -3605,7 +3605,7 @@ curves	Smooth	Làm mượt
 	{name} (Photoshop)	{name} (Photoshop)
 	{message} ({note})	{message} ({note})
 @plural	Loaded {n} action from {file}|Loaded {n} actions from {file}	Đã nạp {n} hành động từ {file}
-@plural	{n} step has no PhotoCraft equivalent yet|{n} steps have no PhotoCraft equivalent yet	{n} bước chưa có chức năng tương ứng trong PhotoCraft
+@plural	{n} step has no Talos Photoshop equivalent yet|{n} steps have no Talos Photoshop equivalent yet	{n} bước chưa có chức năng tương ứng trong Talos Photoshop
 @plural	Saved {n} action to {file}|Saved {n} actions to {file}	Đã lưu {n} hành động vào {file}
 @plural	{n} step with no Photoshop equivalent left out|{n} steps with no Photoshop equivalent left out	Đã bỏ qua {n} bước không có chức năng tương ứng trong Photoshop
 
@@ -3785,7 +3785,7 @@ curves	Smooth	Làm mượt
 	Tight Medium	Khít vừa
 	Tight Short	Khít ngắn
 	Title:	Tiêu đề:
-	Talos Photoshop — image editor by Talos-photoshop (based on PhotoCraft).	Talos Photoshop — trình chỉnh sửa ảnh của Talos-photoshop (phát triển trên nền PhotoCraft).
+	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — trình chỉnh sửa ảnh của Talos-photoshop.
 	Official website: https://talos.giize.com/	Website chính thức: https://talos.giize.com/
 	Visit Website	Mở Website
 	Send Support Email	Gửi email hỗ trợ

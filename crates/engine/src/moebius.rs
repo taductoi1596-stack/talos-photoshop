@@ -584,7 +584,7 @@ fn load(dir: &Path, runtime: &Path, progress: &mut dyn FnMut(f32, &str), cancell
     }
     st.loaded = None;
     match &st.env {
-        Some((p, _)) if p != runtime => return failed("ONNX Runtime is already loaded from another file in this session; restart PhotoCraft to switch"),
+        Some((p, _)) if p != runtime => return failed("ONNX Runtime is already loaded from another file in this session; restart Talos Photoshop to switch"),
         Some(_) => {}
         None => {
             let builder = ort::init_from(runtime).map_err(|e| RunError::Failed(ort_err("couldn't load ONNX Runtime", e)))?;

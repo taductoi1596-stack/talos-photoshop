@@ -2930,7 +2930,7 @@ fn prepare_gen_fill(
     if engine_req == "cloud" {
         return Err(EngineError::Disabled(
             "edit.generativeFill".into(),
-            "Cloud AI (cần API key) đã được gỡ bỏ; PhotoCraft hiện chỉ chạy 100% Local.".into(),
+            "Cloud AI (cần API key) đã được gỡ bỏ; Talos Photoshop hiện chỉ chạy 100% Local.".into(),
         ));
     }
     if !matches!(engine_req.as_str(), "auto" | "local") {
@@ -3717,7 +3717,7 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
     if engine_req == "cloud" {
         return Err(EngineError::Disabled(
             CMD.into(),
-            "Cloud AI (cần API key) đã được gỡ bỏ; PhotoCraft hiện chỉ chạy 100% Local.".into(),
+            "Cloud AI (cần API key) đã được gỡ bỏ; Talos Photoshop hiện chỉ chạy 100% Local.".into(),
         ));
     }
     if !matches!(engine_req, "auto" | "local") {
@@ -4222,7 +4222,7 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
     if engine_req == "cloud" {
         return Err(EngineError::Disabled(
             CMD.into(),
-            "Cloud AI (cần API key) đã được gỡ bỏ; PhotoCraft hiện chỉ chạy 100% Local.".into(),
+            "Cloud AI (cần API key) đã được gỡ bỏ; Talos Photoshop hiện chỉ chạy 100% Local.".into(),
         ));
     }
     if !matches!(engine_req, "auto" | "local") {

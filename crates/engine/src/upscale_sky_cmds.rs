@@ -337,7 +337,7 @@ fn generative_upscale(s: &mut Session, p: &Value) -> Result<Value> {
             "cloud" => {
                 return Err(EngineError::Disabled(
                     CMD.into(),
-                    "Cloud AI has been removed; PhotoCraft runs locally only".into(),
+                    "Cloud AI has been removed; Talos Photoshop runs locally only".into(),
                 ));
             }
             _ => return Err(bad(CMD, "`engine` must be `auto` or `local`")),

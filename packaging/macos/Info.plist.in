@@ -69,7 +69,7 @@
   <key>NSRequiresAquaSystemAppearance</key>
   <false/>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © Talos-photoshop &amp; PhotoCraft contributors. MIT OR Apache-2.0.</string>
+  <string>Copyright © Talos-photoshop. MIT OR Apache-2.0.</string>
 
   <!-- Photocraft's own format. -->
   <key>UTExportedTypeDeclarations</key>
@@ -78,7 +78,7 @@
       <key>UTTypeIdentifier</key>
       <string>ai.storyteller.photocraft.document</string>
       <key>UTTypeDescription</key>
-      <string>PhotoCraft Document</string>
+      <string>Talos Photoshop Document</string>
       <key>UTTypeConformsTo</key>
       <array>
         <string>public.data</string>
@@ -181,7 +181,7 @@
   <array>
     <dict>
       <key>CFBundleTypeName</key>
-      <string>PhotoCraft Document</string>
+      <string>Talos Photoshop Document</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>LSHandlerRank</key>

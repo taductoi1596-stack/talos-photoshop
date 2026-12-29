@@ -335,7 +335,7 @@ fn run_neural_filters(s: &mut Session, p: &Value) -> Result<Value> {
             "cloud" => {
                 return Err(EngineError::Disabled(
                     COMMAND.into(),
-                    "Cloud AI has been removed; PhotoCraft runs locally only".into(),
+                    "Cloud AI has been removed; Talos Photoshop runs locally only".into(),
                 ));
             }
             _ => return Err(bad("`engine` must be `local` or `auto`")),

@@ -83,15 +83,15 @@ impl Builtin {
         match self {
             Builtin::Srgb => "sRGB IEC61966-2.1",
             Builtin::DisplayP3 => "Display P3",
-            Builtin::AdobeRgbCompat => "Adobe RGB (1998)-compatible (PhotoCraft)",
-            Builtin::ProPhotoCompat => "ProPhoto RGB-compatible (ROMM primaries, PhotoCraft)",
-            Builtin::LinearSrgb => "Linear sRGB (PhotoCraft)",
-            Builtin::AcesCg => "ACEScg (AP1, linear, PhotoCraft)",
-            Builtin::Rec2020 => "Rec. ITU-R BT.2020 (PhotoCraft)",
-            Builtin::GrayGamma22 => "Gray Gamma 2.2 (PhotoCraft)",
-            Builtin::SGray => "sGray (sRGB tone curve, PhotoCraft)",
-            Builtin::DotGain20Compat => "Dot Gain 20%-compatible (gamma 1.732, PhotoCraft)",
-            Builtin::LabD50 => "Lab D50 identity (PhotoCraft)",
+            Builtin::AdobeRgbCompat => "Adobe RGB (1998)-compatible (Talos Photoshop)",
+            Builtin::ProPhotoCompat => "ProPhoto RGB-compatible (ROMM primaries, Talos Photoshop)",
+            Builtin::LinearSrgb => "Linear sRGB (Talos Photoshop)",
+            Builtin::AcesCg => "ACEScg (AP1, linear, Talos Photoshop)",
+            Builtin::Rec2020 => "Rec. ITU-R BT.2020 (Talos Photoshop)",
+            Builtin::GrayGamma22 => "Gray Gamma 2.2 (Talos Photoshop)",
+            Builtin::SGray => "sGray (sRGB tone curve, Talos Photoshop)",
+            Builtin::DotGain20Compat => "Dot Gain 20%-compatible (gamma 1.732, Talos Photoshop)",
+            Builtin::LabD50 => "Lab D50 identity (Talos Photoshop)",
             Builtin::CoatedCmyk => crate::synth::DESCRIPTION,
         }
     }
@@ -111,7 +111,7 @@ impl Builtin {
             "dotgain20" | "dotgain20compat" | "dotgain" => Some(Builtin::DotGain20Compat),
             "aces-cg" | "acescg" => Some(Builtin::AcesCg),
             "lab" | "labd50" | "cielab" => Some(Builtin::LabD50),
-            "cmyk" | "coatedcmyk" | "defaultcmyk" | "photocraftcoatedcmyk" => Some(Builtin::CoatedCmyk),
+            "cmyk" | "coatedcmyk" | "defaultcmyk" | "photocraftcoatedcmyk" | "talosphotoshopcoatedcmyk" => Some(Builtin::CoatedCmyk),
             _ => None,
         };
         alias.or_else(|| Builtin::ALL.into_iter().find(|b| b.description().eq_ignore_ascii_case(s)))
@@ -146,7 +146,7 @@ pub fn srgb() -> &'static Profile {
 /// only assigned to such files, never offered as a working space.
 pub fn linear_gray() -> &'static Profile {
     static PROFILE: OnceLock<Profile> = OnceLock::new();
-    PROFILE.get_or_init(|| gray("Linear Gray (PhotoCraft)", Curve::Gamma(1.0)))
+    PROFILE.get_or_init(|| gray("Linear Gray (Talos Photoshop)", Curve::Gamma(1.0)))
 }
 
 /// The ICC D65 used for the RGB spaces (chromaticity 0.3127, 0.3290).

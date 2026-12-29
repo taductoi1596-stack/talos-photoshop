@@ -352,7 +352,7 @@ pub fn download_verified(url: &str, dir: &Path, name: &str, bytes: u64, sha256: 
     match fetch_to(url, &part, bytes, sha256, https_only, ctl) {
         Ok(()) => std::fs::rename(&part, &dest).map(|()| dest).map_err(|e| {
             let _ = std::fs::remove_file(&part);
-            failed(format!("can't replace {name} ({e}); the previous file was kept. If PhotoCraft or another program is using it, close that and try again"))
+            failed(format!("can't replace {name} ({e}); the previous file was kept. If Talos Photoshop or another program is using it, close that and try again"))
         }),
         Err(e) => {
             let _ = std::fs::remove_file(&part);
@@ -491,7 +491,7 @@ fn extract_entry(archive: &Path, asset: &RuntimeAsset<'_>, lib: &Path, ctl: &Dow
                 .map_err(|e| failed(format!("can't record the runtime hash: {e}")))
                 .and_then(|()| {
                     std::fs::rename(&part, lib).map_err(|e| {
-                        failed(format!("can't replace the runtime library ({e}); the previous one was kept. If PhotoCraft has used it in this session, restart PhotoCraft and try again"))
+                        failed(format!("can't replace the runtime library ({e}); the previous one was kept. If Talos Photoshop has used it in this session, restart Talos Photoshop and try again"))
                     })
                 })
                 .and_then(|()| std::fs::rename(&side_part, &side).map_err(|e| failed(format!("can't record the runtime hash: {e}; reinstall the runtime"))));
