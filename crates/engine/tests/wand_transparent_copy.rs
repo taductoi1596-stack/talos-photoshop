@@ -1,9 +1,9 @@
 //! #2260: copying an irregular selection retains RGB under zero alpha. The Magic Wand
 //! must select the visible transparent area, independently of those hidden colours.
 
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use talos_photoshop_doc::LayerId;
+use talos_photoshop_engine::Session;
+use talos_photoshop_geom::Rect;
 use serde_json::json;
 
 #[test]

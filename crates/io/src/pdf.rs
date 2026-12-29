@@ -9,11 +9,11 @@
 
 use std::io::{Read, Write};
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Fill, FillRule, Layer, LayerContent, ShapeLayer, TextLayer};
-use photocraft_geom::{Rect, Size};
-use photocraft_psd::PsdFile;
-use photocraft_raster::{Interrupt, Surface};
+use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
+use talos_photoshop_doc::{Document, Fill, FillRule, Layer, LayerContent, ShapeLayer, TextLayer};
+use talos_photoshop_geom::{Rect, Size};
+use talos_photoshop_psd::PsdFile;
+use talos_photoshop_raster::{Interrupt, Surface};
 
 use crate::psd_export::PsdExportOptions;
 use crate::{ExportOptions, ExportResult, ImportResult, IoError};
@@ -182,7 +182,7 @@ pub fn export(doc: &Document, name_or_ext: &str, opts: &ExportOptions, ctl: &Int
     let ph = f64::from(doc.size.height) * pt_scale;
 
     // Render the merged composite
-    let flat_buf = photocraft_compose::flatten(doc).over_background([1.0, 1.0, 1.0]);
+    let flat_buf = talos_photoshop_compose::flatten(doc).over_background([1.0, 1.0, 1.0]);
     ctl.check().map_err(|_| IoError::Cancelled)?;
     ctl.progress(0.4);
 
@@ -407,7 +407,7 @@ fn parse_pdf_raster(name: &str, bytes: &[u8], ctl: &Interrupt) -> Result<ImportR
                 let raw_bytes = if dict_str.contains("/FlateDecode") {
                     inflate(stream_bytes).ok()
                 } else if dict_str.contains("/DCTDecode") {
-                    photocraft_codecs::decode(stream_bytes).ok().map(|img| img.to_rgba8())
+                    talos_photoshop_codecs::decode(stream_bytes).ok().map(|img| img.to_rgba8())
                 } else {
                     Some(stream_bytes.to_vec())
                 };

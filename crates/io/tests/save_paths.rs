@@ -13,14 +13,14 @@
 
 use std::sync::Arc;
 
-use photocraft_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::vector::{Path, ShapeLayer, ShapeStroke, Subpath};
-use photocraft_doc::{Document, Fill, Layer, LayerContent, SmartFilter, SmartObject, SmartSource, Surface, TextLayer};
-use photocraft_geom::Size;
-use photocraft_io::{ExportOptions, export, import, is_pdf};
-use photocraft_psd::aco::{self, AcoColor, AcoSwatch};
-use photocraft_psd::ase::{self, AseColor, AseEntry, AseFile, AseKind, AseSwatch};
-use photocraft_psd::shc::{self, ShcContour, ShcPoint};
+use talos_photoshop_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
+use talos_photoshop_doc::vector::{Path, ShapeLayer, ShapeStroke, Subpath};
+use talos_photoshop_doc::{Document, Fill, Layer, LayerContent, SmartFilter, SmartObject, SmartSource, Surface, TextLayer};
+use talos_photoshop_geom::Size;
+use talos_photoshop_io::{ExportOptions, export, import, is_pdf};
+use talos_photoshop_psd::aco::{self, AcoColor, AcoSwatch};
+use talos_photoshop_psd::ase::{self, AseColor, AseEntry, AseFile, AseKind, AseSwatch};
+use talos_photoshop_psd::shc::{self, ShcContour, ShcPoint};
 use serde_json::json;
 
 #[test]
@@ -41,7 +41,7 @@ fn save_path_layered_tiff_preserves_layers() {
     let exported = export(&doc, "output.tif", &ExportOptions { tiff_layers: true, ..Default::default() }).expect("export layered TIFF");
     assert!(!exported.bytes.is_empty());
 
-    let (res, layers) = photocraft_codecs::tiff_photoshop_tags(&exported.bytes);
+    let (res, layers) = talos_photoshop_codecs::tiff_photoshop_tags(&exported.bytes);
     assert!(res.is_some(), "TIFF must contain Photoshop resources tag");
     assert!(layers.is_some(), "TIFF must contain Photoshop layer data tag 37724");
 
@@ -208,7 +208,7 @@ fn save_path_contour_curves_shc() {
 fn save_path_smart_filters_via_psd_descriptor() {
     let mut doc = Document::new("smart_test", Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
     let inner_doc = Document::new("inner", Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
-    let inner_bytes = photocraft_format::save_to_bytes(&inner_doc, &Default::default()).unwrap();
+    let inner_bytes = talos_photoshop_format::save_to_bytes(&inner_doc, &Default::default()).unwrap();
 
     let mut sm = SmartObject::new(SmartSource::Embedded { file_name: "inner.pcraft".into(), bytes: Arc::new(inner_bytes) }, Default::default(), None);
     sm.smart_filters = vec![
@@ -247,7 +247,7 @@ fn save_path_smart_filters_via_psd_descriptor() {
 
 #[test]
 fn save_path_atomic_failure_protects_original_file() {
-    let dir = std::env::temp_dir().join(format!("photocraft-atomic-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("talos-photoshop-atomic-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let target = dir.join("important_user_work.pcraft");
 
@@ -256,12 +256,12 @@ fn save_path_atomic_failure_protects_original_file() {
 
     // Verify atomic replace mechanics: writing new data atomically succeeds
     let new_payload = b"VALID NEW DOCUMENT DATA";
-    photocraft_format::atomic::atomic_write(&target, new_payload).unwrap();
+    talos_photoshop_format::atomic::atomic_write(&target, new_payload).unwrap();
     assert_eq!(std::fs::read(&target).unwrap(), new_payload);
 
     // Now test failure safety using injected I/O failure (failure seam)
     struct FailingFs;
-    impl photocraft_format::atomic::AtomicFs for FailingFs {
+    impl talos_photoshop_format::atomic::AtomicFs for FailingFs {
         fn write_new(&self, _tmp: &std::path::Path, _bytes: &[u8]) -> std::io::Result<()> {
             Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "simulated write failure"))
         }
@@ -279,8 +279,8 @@ fn save_path_atomic_failure_protects_original_file() {
         }
     }
 
-    let retry = photocraft_format::atomic::RenameRetry { attempts: 0, first_delay_ms: 0 };
-    let err = photocraft_format::atomic::atomic_write_with(&FailingFs, retry, &target, b"THIS DATA MUST FAIL AND NOT OVERWRITE");
+    let retry = talos_photoshop_format::atomic::RenameRetry { attempts: 0, first_delay_ms: 0 };
+    let err = talos_photoshop_format::atomic::atomic_write_with(&FailingFs, retry, &target, b"THIS DATA MUST FAIL AND NOT OVERWRITE");
     assert!(err.is_err(), "injected atomic write failure must return error");
 
     // The original target file is completely untouched and intact
@@ -288,16 +288,16 @@ fn save_path_atomic_failure_protects_original_file() {
 
     // Also verify invalid path failure
     let invalid_path = std::path::Path::new("");
-    assert!(photocraft_format::atomic::atomic_write(invalid_path, b"FAIL").is_err());
+    assert!(talos_photoshop_format::atomic::atomic_write(invalid_path, b"FAIL").is_err());
 
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn save_path_generative_layers_roundtrip_psd_and_psb() {
-    use photocraft_doc::GenerativeData;
-    use photocraft_geom::Rect;
-    use photocraft_psd::{PsdFile, TaggedBlock};
+    use talos_photoshop_doc::GenerativeData;
+    use talos_photoshop_geom::Rect;
+    use talos_photoshop_psd::{PsdFile, TaggedBlock};
 
     let mut doc = Document::new("Gen 2027", Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
 
@@ -357,7 +357,7 @@ fn save_path_generative_layers_roundtrip_psd_and_psb() {
 
 #[test]
 fn save_path_many_layers_16bit_psb_and_psd_roundtrip() {
-    use photocraft_geom::Rect;
+    use talos_photoshop_geom::Rect;
     let mut doc = Document::new("Many 160 Layers", Size::new(64, 64), ColorMode::Rgb, SampleType::U16);
     for i in 0..160u32 {
         let mut s = Surface::new(PixelFormat::RGBA16);

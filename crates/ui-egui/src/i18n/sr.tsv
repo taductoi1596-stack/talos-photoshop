@@ -3795,7 +3795,7 @@ layerLabel	No Color	Bez boje
 	Mezzotint	Mecotinta
 	Mosaic	Mozaik
 	Motion Blur	Zamućenje pokreta
-	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= photocraft`.	Izvorno prevlačenje i otpuštanje datoteka još nije podržano na Wayland-u. Koristite Datoteka › Otvori ili pokrenite Talos Photoshop pod XWayland-om pomoću `WAYLAND_DISPLAY= photocraft`.
+	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= talos-photoshop`.	Izvorno prevlačenje i otpuštanje datoteka još nije podržano na Wayland-u. Koristite Datoteka › Otvori ili pokrenite Talos Photoshop pod XWayland-om pomoću `WAYLAND_DISPLAY= talos-photoshop`.
 	Neon Glow	Neonski sjaj
 	New Guide Layout	Novi raspored vodilja
 	New Video Layer from File	Novi video sloj iz datoteke
@@ -4380,3 +4380,8 @@ shape	Appearance	Izgled
 	Tight Short	Čvrsto kratko
 	Title:	Naslov:
 	View Release Notes	Prikaži beleške izdanja
+	Official website: https://talos.giize.com/	Zvanični veb-sajt: https://talos.giize.com/
+	Report an issue or bug with Talos Photoshop to ducoi1596@gmail.com. Review the diagnostic details below before submitting.	Prijavite problem ili grešku u programu Talos Photoshop na ducoi1596@gmail.com. Pregledajte dijagnostičke detalje ispod pre slanja.
+	Send Support Email	Pošalji e-poštu podršci
+	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — uređivač slika od Talos-photoshop.
+	Visit Website	Poseti veb-sajt

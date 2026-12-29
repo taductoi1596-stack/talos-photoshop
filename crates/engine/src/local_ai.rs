@@ -21,9 +21,9 @@ use sha2::{Digest, Sha256};
 
 /// Overrides the directory the Moebius model files are read from and installed into (each file is
 /// still checked against its pinned size and SHA-256).
-pub const MODELS_DIR_ENV: &str = "PHOTOCRAFT_MOEBIUS_DIR";
+pub const MODELS_DIR_ENV: &str = "TALOS_PHOTOSHOP_MOEBIUS_DIR";
 /// Overrides the directory the models and runtime are installed into.
-pub const DATA_DIR_ENV: &str = "PHOTOCRAFT_AI_DIR";
+pub const DATA_DIR_ENV: &str = "TALOS_PHOTOSHOP_AI_DIR";
 /// The one ONNX Runtime version the pinned `ort` release targets.
 pub const RUNTIME_VERSION: &str = "1.31.0";
 /// Largest runtime library copied out of an archive.
@@ -157,11 +157,11 @@ pub fn data_dir() -> Result<PathBuf, String> {
     }
     let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     #[cfg(target_os = "windows")]
-    let base = var("LOCALAPPDATA").map(|p| p.join("PhotoCraft"));
+    let base = var("LOCALAPPDATA").map(|p| p.join("TalosPhotoshop"));
     #[cfg(target_os = "macos")]
-    let base = var("HOME").map(|p| p.join("Library").join("Application Support").join("PhotoCraft"));
+    let base = var("HOME").map(|p| p.join("Library").join("Application Support").join("TalosPhotoshop"));
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    let base = var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local").join("share"))).map(|p| p.join("photocraft"));
+    let base = var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local").join("share"))).map(|p| p.join("talos-photoshop"));
     base.map(|b| b.join("ai")).ok_or_else(|| format!("no data directory; set {DATA_DIR_ENV}"))
 }
 
@@ -703,7 +703,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         static N: AtomicUsize = AtomicUsize::new(0);
-        let d = std::env::temp_dir().join(format!("photocraft-lama-{}-{name}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let d = std::env::temp_dir().join(format!("talos-photoshop-lama-{}-{name}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         let _ = std::fs::remove_dir_all(&d);
         d
     }

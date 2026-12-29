@@ -4,13 +4,13 @@
 //! the first point of that stroke. Impressionist jitters each dab's phase with a seeded RNG so a
 //! replay of the same points is identical.
 
-use photocraft_color::{BlendMode, PixelFormat};
-use photocraft_compose::pattern::{Placement, Tile, render};
-use photocraft_doc::Pattern;
-use photocraft_geom::Rect;
-use photocraft_paint::retouch::{Footprint, Region, apply_coverage, apply_dab_stroke, over_native, stroke_coverage};
-use photocraft_paint::{Stroke, StrokePoint};
-use photocraft_raster::{Surface, from_rgba_into, to_rgba};
+use talos_photoshop_color::{BlendMode, PixelFormat};
+use talos_photoshop_compose::pattern::{Placement, Tile, render};
+use talos_photoshop_doc::Pattern;
+use talos_photoshop_geom::Rect;
+use talos_photoshop_paint::retouch::{Footprint, Region, apply_coverage, apply_dab_stroke, over_native, stroke_coverage};
+use talos_photoshop_paint::{Stroke, StrokePoint};
+use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
 use serde_json::{Value, json};
 
 use super::{bad, blend_param, damage_json, flag, has_pixel_layer, parse_brush};
@@ -50,7 +50,7 @@ pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
 
     let seed = p.get("seed").and_then(Value::as_u64).unwrap_or_else(|| {
         let bytes = p.get("points").map(std::string::ToString::to_string).unwrap_or_default();
-        photocraft_paint::rng::seed_from_bytes(bytes.as_bytes())
+        talos_photoshop_paint::rng::seed_from_bytes(bytes.as_bytes())
     });
     stroke.brush.seed = seed;
 
@@ -78,12 +78,12 @@ pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// A Pattern Stamp preview, recomputed with the exact release command parameters and seed.
 pub struct LivePatternStamp {
-    pub doc: std::sync::Arc<photocraft_doc::Document>,
-    pre: std::sync::Arc<photocraft_doc::Document>,
+    pub doc: std::sync::Arc<talos_photoshop_doc::Document>,
+    pre: std::sync::Arc<talos_photoshop_doc::Document>,
     params: Value,
     points: Vec<StrokePoint>,
-    brush: photocraft_paint::BrushSettings,
-    id: Option<photocraft_doc::LayerId>,
+    brush: talos_photoshop_paint::BrushSettings,
+    id: Option<talos_photoshop_doc::LayerId>,
     pat: Pattern,
     tile: Tile,
     phase: (f32, f32),
@@ -114,7 +114,7 @@ impl LivePatternStamp {
         let seed = p
             .get("seed")
             .and_then(Value::as_u64)
-            .unwrap_or_else(|| photocraft_paint::rng::seed_from_bytes(p.get("points").map(std::string::ToString::to_string).unwrap_or_default().as_bytes()));
+            .unwrap_or_else(|| talos_photoshop_paint::rng::seed_from_bytes(p.get("points").map(std::string::ToString::to_string).unwrap_or_default().as_bytes()));
         let pre = s.active().ok_or(crate::EngineError::NoDocument)?.doc.clone();
         let mut live = Self {
             doc: pre.clone(),
@@ -155,7 +155,7 @@ impl LivePatternStamp {
         if self.seed_override.is_none() {
             self.seed = self.params.get("seed").and_then(Value::as_u64).unwrap_or_else(|| {
                 let encoded = json!(points.iter().map(|p| [p.x, p.y, f64::from(p.pressure)]).collect::<Vec<_>>()).to_string();
-                photocraft_paint::rng::seed_from_bytes(encoded.as_bytes())
+                talos_photoshop_paint::rng::seed_from_bytes(encoded.as_bytes())
             });
         }
         reject_huge_stroke("paint.patternStamp", &stroke)?;
@@ -357,8 +357,8 @@ fn stamp_dab(
         return;
     }
     let i = fp.index as u64;
-    let jx = photocraft_paint::rng::rand_signed(seed, i, STREAM_PHASE_X) * tw;
-    let jy = photocraft_paint::rng::rand_signed(seed, i, STREAM_PHASE_Y) * th;
+    let jx = talos_photoshop_paint::rng::rand_signed(seed, i, STREAM_PHASE_X) * tw;
+    let jy = talos_photoshop_paint::rng::rand_signed(seed, i, STREAM_PHASE_Y) * th;
     let place = placement((phase.0 + jx, phase.1 + jy), scale, angle);
     let rgba = render(tile, &place, r);
     let rw = r.width() as usize;
@@ -381,7 +381,7 @@ fn stamp_dab(
                 }
             } else {
                 let d = to_rgba(fmt, dst);
-                let o = photocraft_color::blend::composite(mode, d, *px, k);
+                let o = talos_photoshop_color::blend::composite(mode, d, *px, k);
                 from_rgba_into(fmt, o, &mut enc);
                 if let Some(src) = enc.get(..n) {
                     dst.copy_from_slice(src);
@@ -396,7 +396,7 @@ mod tests {
     use super::*;
 
     fn stroke(points: &[(f64, f64)], size: f32) -> Stroke {
-        let brush = photocraft_paint::BrushSettings { size, ..Default::default() };
+        let brush = talos_photoshop_paint::BrushSettings { size, ..Default::default() };
         Stroke { brush, points: points.iter().map(|&(x, y)| StrokePoint::new(x, y, 1.0)).collect() }
     }
 

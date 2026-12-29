@@ -1,16 +1,16 @@
 //! Video layer frames and timeline round-trip through PSD export and import.
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, Timeline, VideoData, VideoSource};
-use photocraft_geom::Rect;
-use photocraft_io::{document_to_psd, psd_to_document};
-use photocraft_psd::TaggedBlock;
-use photocraft_psd::descriptor::{Descriptor, UnicodeString, Value, VersionedDescriptor};
-use photocraft_raster::Surface;
+use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
+use talos_photoshop_doc::{Document, Layer, Timeline, VideoData, VideoSource};
+use talos_photoshop_geom::Rect;
+use talos_photoshop_io::{document_to_psd, psd_to_document};
+use talos_photoshop_psd::TaggedBlock;
+use talos_photoshop_psd::descriptor::{Descriptor, UnicodeString, Value, VersionedDescriptor};
+use talos_photoshop_raster::Surface;
 
 #[test]
 fn timeline_alone_roundtrips_through_psd() {
-    let mut doc = Document::new("TimelineTest", photocraft_geom::Size { width: 16, height: 16 }, ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("TimelineTest", talos_photoshop_geom::Size { width: 16, height: 16 }, ColorMode::Rgb, SampleType::U8);
     let mut t = Timeline::new(5, 25.0);
     t.current = 2;
     t.work_start = 1;
@@ -30,7 +30,7 @@ fn timeline_alone_roundtrips_through_psd() {
 
 #[test]
 fn video_layer_frames_roundtrip_through_psd() {
-    let mut doc = Document::new("VideoDoc", photocraft_geom::Size { width: 8, height: 8 }, ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("VideoDoc", talos_photoshop_geom::Size { width: 8, height: 8 }, ColorMode::Rgb, SampleType::U8);
     doc.timeline = Some(Timeline::new(3, 24.0));
     let fmt = doc.pixel_format();
 
@@ -79,7 +79,7 @@ fn video_layer_frames_roundtrip_through_psd() {
 
 #[test]
 fn blank_video_layer_roundtrips_through_psd() {
-    let mut doc = Document::new("BlankVid", photocraft_geom::Size { width: 4, height: 4 }, ColorMode::Rgb, SampleType::U8);
+    let mut doc = Document::new("BlankVid", talos_photoshop_geom::Size { width: 4, height: 4 }, ColorMode::Rgb, SampleType::U8);
     doc.timeline = Some(Timeline::new(2, 30.0));
     let fmt = doc.pixel_format();
 
@@ -117,13 +117,13 @@ fn photoshop_authored_vmls_fallback() {
     }
     let block = TaggedBlock::new(*b"vmls", data);
 
-    let mut rec = photocraft_psd::LayerRecord::default();
+    let mut rec = talos_photoshop_psd::LayerRecord::default();
     rec.blocks.push(block);
 
     let base = Surface::new(PixelFormat::RGBA8);
     let t = Timeline::new(4, 12.0);
 
-    let v = photocraft_io::video_map::import_video_layer(&rec, &base, Some(&t)).expect("imported from Photoshop vmls");
+    let v = talos_photoshop_io::video_map::import_video_layer(&rec, &base, Some(&t)).expect("imported from Photoshop vmls");
     assert_eq!(v.frames.len(), 4);
     assert_eq!(v.fps, 12.0);
     assert_eq!(v.source, VideoSource::Blank);
@@ -134,27 +134,27 @@ fn malformed_vmls_fails_gracefully_without_panic() {
     let base = Surface::new(PixelFormat::RGBA8);
 
     // 1. Empty data
-    let rec = photocraft_psd::LayerRecord {
+    let rec = talos_photoshop_psd::LayerRecord {
         blocks: vec![TaggedBlock::new(*b"vmls", Vec::new())],
         ..Default::default()
     };
-    assert!(photocraft_io::video_map::import_video_layer(&rec, &base, None).is_none());
+    assert!(talos_photoshop_io::video_map::import_video_layer(&rec, &base, None).is_none());
 
     // 2. Truncated descriptor
-    let rec = photocraft_psd::LayerRecord {
+    let rec = talos_photoshop_psd::LayerRecord {
         blocks: vec![TaggedBlock::new(*b"vmls", vec![0, 0, 0, 16, 0, 0])],
         ..Default::default()
     };
-    assert!(photocraft_io::video_map::import_video_layer(&rec, &base, None).is_none());
+    assert!(talos_photoshop_io::video_map::import_video_layer(&rec, &base, None).is_none());
 
     // 3. Corrupt payload header
     let mut bad_payload = vec![0; 40];
     bad_payload.extend_from_slice(b"VMLS");
     bad_payload.extend_from_slice(&[0, 0, 0, 1, 0, 0, 0, 99]); // claim 99 frames but no bytes
-    let rec = photocraft_psd::LayerRecord {
+    let rec = talos_photoshop_psd::LayerRecord {
         blocks: vec![TaggedBlock::new(*b"vmls", bad_payload)],
         ..Default::default()
     };
     // Must not panic!
-    let _ = photocraft_io::video_map::import_video_layer(&rec, &base, None);
+    let _ = talos_photoshop_io::video_map::import_video_layer(&rec, &base, None);
 }

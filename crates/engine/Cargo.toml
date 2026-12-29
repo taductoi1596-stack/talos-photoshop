@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-engine"
+name = "talos-photoshop-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,32 +12,32 @@ workspace = true
 corpus = []
 
 [dependencies]
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
-photocraft-cms = { workspace = true }
-photocraft-raster = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-ops = { workspace = true }
-photocraft-compose = { workspace = true }
+talos-photoshop-geom = { workspace = true }
+talos-photoshop-color = { workspace = true }
+talos-photoshop-cms = { workspace = true }
+talos-photoshop-raster = { workspace = true }
+talos-photoshop-doc = { workspace = true }
+talos-photoshop-ops = { workspace = true }
+talos-photoshop-compose = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 rayon = { workspace = true }
-photocraft-paint = { workspace = true }
-photocraft-algo = { workspace = true }
-photocraft-text = { workspace = true }
-photocraft-vector = { workspace = true }
-photocraft-io = { workspace = true }
-photocraft-psd = { workspace = true }
-photocraft-format = { workspace = true }
-photocraft-plugins = { workspace = true }
+talos-photoshop-paint = { workspace = true }
+talos-photoshop-algo = { workspace = true }
+talos-photoshop-text = { workspace = true }
+talos-photoshop-vector = { workspace = true }
+talos-photoshop-io = { workspace = true }
+talos-photoshop-psd = { workspace = true }
+talos-photoshop-format = { workspace = true }
+talos-photoshop-plugins = { workspace = true }
 blake3 = { version = "1.8", default-features = false, features = ["pure"] }
-photocraft-codecs = { workspace = true }
+talos-photoshop-codecs = { workspace = true }
 flate2 = { workspace = true }
 craft-print = { workspace = true }
 
 # Photoshop `.kys` shortcut sets (`edit.keyboardShortcuts` `importKys`); already in the tree
-# through photocraft-ui-egui and usvg.
+# through talos-photoshop-ui-egui and usvg.
 roxmltree = "0.20"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
@@ -53,9 +53,9 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 tar = { version = "0.4", default-features = false }
 
 [dev-dependencies]
-photocraft-affinity = { workspace = true, features = ["synth"] }
+talos-photoshop-affinity = { workspace = true, features = ["synth"] }
 # Synthetic camera raw files for the open tests.
-photocraft-raw = { workspace = true, features = ["testgen"] }
+talos-photoshop-raw = { workspace = true, features = ["testgen"] }
 # WebAssembly text -> binary for plug-in test modules (Apache-2.0 WITH LLVM-exception).
 wat = "1.228"
 # Synthetic multi-part EXR fixtures for the parts-commands tests.

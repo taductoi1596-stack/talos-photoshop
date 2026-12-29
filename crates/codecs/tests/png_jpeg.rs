@@ -3,7 +3,7 @@
 
 mod common;
 use common::*;
-use photocraft_codecs::*;
+use talos_photoshop_codecs::*;
 
 // ---------------------------------------------------------------------------
 // PNG Adam7

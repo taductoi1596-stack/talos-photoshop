@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-automation"
+name = "talos-photoshop-automation"
 description = "MCP server (rmcp) over the Photocraft engine, plus a bridge to a running GUI"
 version.workspace = true
 edition.workspace = true
@@ -10,13 +10,13 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-photocraft-geom = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-compose = { workspace = true }
-photocraft-codecs = { workspace = true }
-photocraft-io = { workspace = true }
-photocraft-format = { path = "../format" }
-photocraft-engine = { workspace = true }
+talos-photoshop-geom = { workspace = true }
+talos-photoshop-doc = { workspace = true }
+talos-photoshop-compose = { workspace = true }
+talos-photoshop-codecs = { workspace = true }
+talos-photoshop-io = { workspace = true }
+talos-photoshop-format = { path = "../format" }
+talos-photoshop-engine = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

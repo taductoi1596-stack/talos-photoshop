@@ -1,7 +1,7 @@
 //! Layer tree reconstruction.
 
-use photocraft_psd::testgen;
-use photocraft_psd::*;
+use talos_photoshop_psd::testgen;
+use talos_photoshop_psd::*;
 
 fn rec(name: &str, kind: Option<SectionType>) -> LayerRecord {
     let mut r = LayerRecord { name: name.as_bytes().to_vec(), ..Default::default() };

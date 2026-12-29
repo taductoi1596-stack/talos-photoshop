@@ -1,9 +1,9 @@
 //! Filters refuse a pixel-locked (or fully locked) layer and leave it unchanged, as painting
 //! does (#1102).
 
-use photocraft_doc::LayerId;
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
+use talos_photoshop_doc::LayerId;
+use talos_photoshop_engine::Session;
+use talos_photoshop_geom::Rect;
 use serde_json::json;
 
 fn layered() -> Session {

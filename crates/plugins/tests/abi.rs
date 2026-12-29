@@ -3,10 +3,10 @@
 
 use std::time::{Duration, Instant};
 
-use photocraft_color::{PixelFormat, SampleType};
-use photocraft_geom::Rect;
-use photocraft_plugins::{Error, Limits, Plugin};
-use photocraft_raster::Surface;
+use talos_photoshop_color::{PixelFormat, SampleType};
+use talos_photoshop_geom::Rect;
+use talos_photoshop_plugins::{Error, Limits, Plugin};
+use talos_photoshop_raster::Surface;
 use serde_json::json;
 
 const INVERT: &[u8] = include_bytes!("fixtures/invert.wasm");
@@ -70,7 +70,7 @@ fn example_invert_loads_and_reports_its_manifest() {
     let m = p.manifest();
     assert_eq!(m.id, "org.photocraft.example.invert");
     assert_eq!(m.name, "Invert (WebAssembly)");
-    assert_eq!(m.kind, photocraft_plugins::Kind::Filter);
+    assert_eq!(m.kind, talos_photoshop_plugins::Kind::Filter);
     assert!(m.params.is_empty());
     assert!(p.size() < 4096, "the example stays tiny: {} bytes", p.size());
 }
@@ -291,30 +291,30 @@ fn memory_cap_limits_bands() {
 fn registry_install_list_remove() {
     // Its own id: the registry is process-wide and tests run in parallel.
     let id = "test.registry";
-    let p = photocraft_plugins::registry::install_bytes(&module(r#"{"id":"test.registry","name":"R","kind":"filter"}"#, 1, "(i32.const 0)", "")).unwrap();
+    let p = talos_photoshop_plugins::registry::install_bytes(&module(r#"{"id":"test.registry","name":"R","kind":"filter"}"#, 1, "(i32.const 0)", "")).unwrap();
     assert_eq!(p.id(), id);
-    let rev = photocraft_plugins::registry::revision();
-    assert!(photocraft_plugins::registry::list().iter().any(|p| p.id() == id));
-    assert!(photocraft_plugins::registry::get(id).is_some());
-    assert!(photocraft_plugins::registry::remove(id));
-    assert!(!photocraft_plugins::registry::remove(id));
-    assert!(photocraft_plugins::registry::get(id).is_none());
-    assert!(photocraft_plugins::registry::revision() > rev);
+    let rev = talos_photoshop_plugins::registry::revision();
+    assert!(talos_photoshop_plugins::registry::list().iter().any(|p| p.id() == id));
+    assert!(talos_photoshop_plugins::registry::get(id).is_some());
+    assert!(talos_photoshop_plugins::registry::remove(id));
+    assert!(!talos_photoshop_plugins::registry::remove(id));
+    assert!(talos_photoshop_plugins::registry::get(id).is_none());
+    assert!(talos_photoshop_plugins::registry::revision() > rev);
 }
 
 #[test]
 fn folder_loading_skips_bad_files() {
-    let dir = std::env::temp_dir().join(format!("photocraft-plugins-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("talos-photoshop-plugins-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("a-invert.wasm"), INVERT).unwrap();
     std::fs::write(dir.join("b-broken.wasm"), b"\0asm junk").unwrap();
     std::fs::write(dir.join("notes.txt"), b"ignored").unwrap();
-    let r = photocraft_plugins::registry::load_folder(&dir).unwrap();
+    let r = talos_photoshop_plugins::registry::load_folder(&dir).unwrap();
     assert_eq!(r.loaded, ["org.photocraft.example.invert"]);
     assert_eq!(r.failed.len(), 1);
     assert!(r.failed[0].0.ends_with("b-broken.wasm"));
-    assert!(photocraft_plugins::registry::load_folder(&dir.join("missing")).is_err());
-    assert!(photocraft_plugins::registry::load_file(&dir, Limits::default()).is_err(), "a directory is not a module");
+    assert!(talos_photoshop_plugins::registry::load_folder(&dir.join("missing")).is_err());
+    assert!(talos_photoshop_plugins::registry::load_file(&dir, Limits::default()).is_err(), "a directory is not a module");
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -322,7 +322,7 @@ fn folder_loading_skips_bad_files() {
 fn abi_v2_and_panel_kind() {
     let panel_manifest = r#"{"id":"test.panel","name":"Panel","version":"2","kind":"panel"}"#;
     let p = Plugin::load(&module(panel_manifest, 2, "(i32.const 0)", ""), Limits::default()).unwrap();
-    assert_eq!(p.manifest().kind, photocraft_plugins::Kind::Panel);
+    assert_eq!(p.manifest().kind, talos_photoshop_plugins::Kind::Panel);
     let s = surface(PixelFormat::RGBA8, 16, 16);
     assert!(p.apply(&s, Rect::new(0, 0, 16, 16), None, &json!({})).is_err());
 }

@@ -8,9 +8,9 @@
 //!   the param Cancel restores.
 
 use egui::{Color32, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, pos2, vec2};
-use photocraft_doc::Contour;
-use photocraft_doc::adjust::CurvePoint;
-use photocraft_engine::layer_style::{
+use talos_photoshop_doc::Contour;
+use talos_photoshop_doc::adjust::CurvePoint;
+use talos_photoshop_engine::layer_style::{
     CONTOURS, contour_from_param, contour_param, contour_to_shc, contours_from_shc, contours_to_shc,
 };
 use serde_json::{Map, Value, json};
@@ -18,7 +18,7 @@ use serde_json::{Map, Value, json};
 use super::{entry, set_param};
 use crate::state::{DialogKind, PointCurveState};
 use crate::theme::Tokens;
-use crate::{PhotocraftApp, point_curve, widgets};
+use crate::{TalosPhotoshopApp, point_curve, widgets};
 
 pub(super) const PICKER: &str = "contourPicker";
 pub(super) const EDITOR: &str = "contourEditor";
@@ -41,7 +41,7 @@ fn levels_of(c: &Contour) -> (Vec<[f32; 2]>, Vec<bool>) {
 fn lut_of(c: &Contour) -> Vec<f32> {
     match c {
         Contour::Linear => (0..64).map(|i| i as f32 / 63.0).collect(),
-        Contour::Custom { points, corners, .. } => photocraft_compose::adjust::contour_curve_lut(points, corners),
+        Contour::Custom { points, corners, .. } => talos_photoshop_compose::adjust::contour_curve_lut(points, corners),
     }
 }
 
@@ -81,7 +81,7 @@ pub(super) fn pick(f: &mut Map<String, Value>, effect: &str, key: &str, name: &s
 /// picker arrow and, when the effect has one, Anti-aliased.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn row(
-    app: &mut PhotocraftApp,
+    app: &mut TalosPhotoshopApp,
     ui: &mut egui::Ui,
     f: &mut Map<String, Value>,
     effect: &str,
@@ -128,7 +128,7 @@ pub(super) fn row(
             ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
             let mut all_presets: Vec<Contour> = CONTOURS
                 .iter()
-                .filter_map(|(name, _)| photocraft_engine::layer_style::builtin_contour(name))
+                .filter_map(|(name, _)| talos_photoshop_engine::layer_style::builtin_contour(name))
                 .collect();
             all_presets.extend(app.session.presets.contours.clone());
             egui::Grid::new(("contour-presets", effect, key)).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
@@ -235,7 +235,7 @@ pub(super) fn row(
     }
     if save_set {
         let list = if app.session.presets.contours.is_empty() {
-            CONTOURS.iter().filter_map(|(n, _)| photocraft_engine::layer_style::builtin_contour(n)).collect::<Vec<_>>()
+            CONTOURS.iter().filter_map(|(n, _)| talos_photoshop_engine::layer_style::builtin_contour(n)).collect::<Vec<_>>()
         } else {
             app.session.presets.contours.clone()
         };
@@ -288,7 +288,7 @@ fn editor_curve(f: &Map<String, Value>) -> Option<(String, String, Contour)> {
 /// Stores an edited curve on the effect. Editing a built-in preset makes a "Custom" contour, so a
 /// saved file doesn't call the edited curve by the preset's name.
 fn store(f: &mut Map<String, Value>, effect: &str, key: &str, name: &str, pts: &[[f32; 2]], corners: &[bool]) -> bool {
-    let name = if name.is_empty() || photocraft_engine::layer_style::builtin_contour(name).is_some() { "Custom" } else { name };
+    let name = if name.is_empty() || talos_photoshop_engine::layer_style::builtin_contour(name).is_some() { "Custom" } else { name };
     let v = json!({
         "name": name,
         "points": pts.iter().map(|q| json!([q[0] / 255.0, q[1] / 255.0])).collect::<Vec<_>>(),
@@ -353,7 +353,7 @@ fn follow_corners(before: &[[f32; 2]], after: &[[f32; 2]], corners: &mut Vec<boo
 }
 
 /// The Contour Editor (a modal over the Layer Style dialog), when one is open.
-pub(super) fn editor(app: &mut PhotocraftApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
+pub(super) fn editor(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
     if !f.contains_key(EDITOR) {
         return;
     }
@@ -528,7 +528,7 @@ pub(super) fn editor(app: &mut PhotocraftApp, ui: &mut egui::Ui, f: &mut Map<Str
     }
 }
 
-fn report(app: &mut PhotocraftApp, r: Result<Value, String>) {
+fn report(app: &mut TalosPhotoshopApp, r: Result<Value, String>) {
     if let Err(e) = r
         && e != crate::file_dialog::CANCELLED
     {
@@ -541,11 +541,11 @@ fn report(app: &mut PhotocraftApp, r: Result<Value, String>) {
 mod tests {
     use super::*;
     use egui::Context;
-    use photocraft_engine::Session;
+    use talos_photoshop_engine::Session;
 
     #[test]
     fn contour_picker_and_user_library() {
-        let mut app = PhotocraftApp::new(Session::new(), Default::default());
+        let mut app = TalosPhotoshopApp::new(Session::new(), Default::default());
         let custom = Contour::Custom {
             name: "Test Contour".into(),
             points: vec![

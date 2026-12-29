@@ -3,10 +3,10 @@
 //! Layers, Merge Visible, Stamp Visible and Stamp Down made layers that spanned the whole canvas:
 //! Free Transform, the Move tool and alignment then worked on the canvas instead of the content.
 
-use photocraft_doc::{Layer, LayerId};
-use photocraft_engine::Session;
-use photocraft_engine::transform_cmds::transform_bounds;
-use photocraft_geom::Rect;
+use talos_photoshop_doc::{Layer, LayerId};
+use talos_photoshop_engine::Session;
+use talos_photoshop_engine::transform_cmds::transform_bounds;
+use talos_photoshop_geom::Rect;
 use serde_json::{Value, json};
 
 const W: u32 = 300;

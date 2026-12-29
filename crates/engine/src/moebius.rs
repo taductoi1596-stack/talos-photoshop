@@ -443,7 +443,7 @@ pub fn composite(
     }
     let mut seen = hole.to_vec();
     for k in 1..=FEATHER {
-        let grown = photocraft_algo::remove::dilate(w, h, hole, k);
+        let grown = talos_photoshop_algo::remove::dilate(w, h, hole, k);
         for (i, g) in grown.iter().enumerate() {
             if *g && !seen[i] {
                 seen[i] = true;
@@ -588,7 +588,7 @@ fn load(dir: &Path, runtime: &Path, progress: &mut dyn FnMut(f32, &str), cancell
         Some(_) => {}
         None => {
             let builder = ort::init_from(runtime).map_err(|e| RunError::Failed(ort_err("couldn't load ONNX Runtime", e)))?;
-            let env = builder.with_name("photocraft").build().map_err(|e| RunError::Failed(ort_err("couldn't start ONNX Runtime", e)))?;
+            let env = builder.with_name("talos-photoshop").build().map_err(|e| RunError::Failed(ort_err("couldn't start ONNX Runtime", e)))?;
             st.env = Some((runtime.to_path_buf(), env));
         }
     }
@@ -989,12 +989,12 @@ mod tests {
     }
 
     /// The real model on the real runtime. Needs the pinned files already installed in
-    /// `PHOTOCRAFT_E2E_DIR` (a data dir holding `moebius-5bf1ef5d/` and the runtime); never
-    /// downloads anything. `cargo test -p photocraft-engine --lib moebius::tests::e2e -- --ignored`.
+    /// `TALOS_PHOTOSHOP_E2E_DIR` (a data dir holding `moebius-5bf1ef5d/` and the runtime); never
+    /// downloads anything. `cargo test -p talos-photoshop-engine --lib moebius::tests::e2e -- --ignored`.
     #[test]
     #[ignore = "needs the installed Moebius model and ONNX Runtime; run by hand"]
     fn e2e_real_model_fills_a_hole() {
-        let Ok(base) = std::env::var("PHOTOCRAFT_E2E_DIR") else { panic!("set PHOTOCRAFT_E2E_DIR to the data directory") };
+        let Ok(base) = std::env::var("TALOS_PHOTOSHOP_E2E_DIR") else { panic!("set TALOS_PHOTOSHOP_E2E_DIR to the data directory") };
         let base = PathBuf::from(base);
         let dir = crate::local_ai::models_dir_in(&base);
         let asset = crate::local_ai::RUNTIME_ASSET.expect("platform with a pinned runtime");

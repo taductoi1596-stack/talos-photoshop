@@ -12,7 +12,7 @@
 //! Work is bounded: the band is at most [`MAX_BAND`] px, the area at most [`MAX_AREA`] px, work
 //! is tiled, and a cancel callback is polled once per tile.
 
-use photocraft_geom::Rect;
+use talos_photoshop_geom::Rect;
 
 use super::{RefineParams, box_mean, refine_buffer};
 use crate::segment::{RgbImage, Sampler};

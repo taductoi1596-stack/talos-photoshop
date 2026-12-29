@@ -3,16 +3,16 @@
 //! haze, warmth, grain), Colorize (offline structural colorization),
 //! and Style Transfer inside a single non-destructive stack.
 
-use photocraft_algo::neural::{
+use talos_photoshop_algo::neural::{
     ColorTransferParams, ColorizeParams, ColorizeProfile, DepthBlurParams, HarmonizationParams,
     JpegArtifactsParams, LandscapeMixerParams, MakeupTransferParams, NeuralStackParams,
     NeuralStyleParams, PhotoRestorationParams, SkinSmoothingParams, SmartPortraitParams,
     SuperZoomParams, apply_neural_stack_surface,
 };
-use photocraft_color::BlendMode;
-use photocraft_doc::{Layer, LayerContent, LayerId, SmartFilter};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use talos_photoshop_color::BlendMode;
+use talos_photoshop_doc::{Layer, LayerContent, LayerId, SmartFilter};
+use talos_photoshop_geom::Rect;
+use talos_photoshop_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;

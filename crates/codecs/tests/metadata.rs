@@ -2,7 +2,7 @@
 
 mod common;
 use common::*;
-use photocraft_codecs::*;
+use talos_photoshop_codecs::*;
 
 fn rich_image(layout: ChannelLayout) -> Image {
     let mut img = test_image(layout, SampleType::U8);

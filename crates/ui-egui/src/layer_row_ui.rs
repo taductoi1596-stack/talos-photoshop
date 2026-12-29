@@ -8,8 +8,8 @@
 //! The rects drawn each frame are recorded ([`recorded`]) for tests and automation.
 
 use egui::{Align2, FontId, Galley, Painter, Pos2, Rect, Sense, Shape, Stroke, pos2, vec2};
-use photocraft_color::BlendMode;
-use photocraft_doc::Layer;
+use talos_photoshop_color::BlendMode;
+use talos_photoshop_doc::Layer;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -117,7 +117,7 @@ pub fn indicators(
     let fx_font = theme::semibold(11.0);
     let blend_font = FontId::proportional(10.5);
     let has_fx = !l.effects.items.is_empty();
-    let has_smart_filters = matches!(&l.content, photocraft_doc::LayerContent::Smart(sm) if !sm.smart_filters.is_empty());
+    let has_smart_filters = matches!(&l.content, talos_photoshop_doc::LayerContent::Smart(sm) if !sm.smart_filters.is_empty());
     let show_blend = l.blend != BlendMode::Normal && l.blend != BlendMode::PassThrough;
     let fx_galley = has_fx.then(|| painter.layout_no_wrap("fx".into(), fx_font, t.text_dim));
     let blend_galley = show_blend.then(|| painter.layout_no_wrap(tl!(l.blend.label()).into(), blend_font, t.text_faint));
@@ -202,7 +202,7 @@ pub fn label(painter: &Painter, x: f32, cy: f32, right: f32, text: &str, font: F
 }
 
 /// The Layers panel's own items at the top of its panel menu (Photoshop's flyout).
-pub fn panel_menu(app: &mut crate::PhotocraftApp, ui: &mut egui::Ui) {
+pub fn panel_menu(app: &mut crate::TalosPhotoshopApp, ui: &mut egui::Ui) {
     let can = app.session.is_enabled("layer.setExpanded");
     if ui.add_enabled(can, egui::Button::new(tl!("Collapse All Groups"))).clicked() {
         if let Err(e) = app.run("layer.setExpanded", json!({"all": true, "expanded": false})) {

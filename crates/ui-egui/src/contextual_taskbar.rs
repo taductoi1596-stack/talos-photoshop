@@ -11,7 +11,7 @@ use egui::{Align2, Color32, Id, Margin, Pos2, Rect, Sense, Stroke, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 use crate::canvas::ViewXform;
 use crate::state::Tool;
 use crate::theme::Tokens;
@@ -328,7 +328,7 @@ enum TaskbarMode {
 }
 
 /// Render the Contextual Task Bar overlay.
-pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
     if !app.ui.contextual_taskbar.visible
         || app.ui.canvas_tool_menu.is_some()
         || app.ui.layer_menu.is_some()
@@ -604,7 +604,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
                                     .ui
                                     .contextual_taskbar
                                     .active_job_id
-                                    .and_then(|jid| app.session.job(photocraft_engine::jobs::JobId(jid)));
+                                    .and_then(|jid| app.session.job(talos_photoshop_engine::jobs::JobId(jid)));
                                 // Safety reset if no pending command and no running job remains.
                                 if !app.ui.contextual_taskbar.just_queued
                                     && app.ui.contextual_taskbar.pending_cmd.is_none()
@@ -656,7 +656,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
                                     .clicked()
                                 {
                                     if let Some(jid) = app.ui.contextual_taskbar.active_job_id {
-                                        let _ = crate::jobs_ui::cancel(app, photocraft_engine::jobs::JobId(jid));
+                                        let _ = crate::jobs_ui::cancel(app, talos_photoshop_engine::jobs::JobId(jid));
                                     }
                                     app.ui.contextual_taskbar.is_generating = false;
                                     app.ui.contextual_taskbar.pending_cmd = None;
@@ -1315,7 +1315,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
             if bytes.len() > (32 << 20) {
                 return Err("Reference image exceeds 32 MiB limit".into());
             }
-            if let Err(e) = photocraft_codecs::decode(&bytes) {
+            if let Err(e) = talos_photoshop_codecs::decode(&bytes) {
                 return Err(format!("Cannot decode reference image: {e}"));
             }
             let base = std::path::Path::new(&name)
@@ -1323,7 +1323,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
                 .and_then(|s| s.to_str())
                 .unwrap_or(&name)
                 .to_string();
-            let b64 = photocraft_paint::tile::b64_encode(&bytes);
+            let b64 = talos_photoshop_paint::tile::b64_encode(&bytes);
             app.ui.contextual_taskbar.reference_image_name = Some(base);
             app.ui.contextual_taskbar.reference_image_uri = Some(format!("data:application/octet-stream;base64,{b64}"));
             Ok(serde_json::Value::Null)
@@ -1383,7 +1383,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// Applies completion state for a generative Contextual Task Bar job (both background and inline).
-fn apply_taskbar_result(app: &mut PhotocraftApp, cmd: &str, val: &serde_json::Value) {
+fn apply_taskbar_result(app: &mut TalosPhotoshopApp, cmd: &str, val: &serde_json::Value) {
     app.ui.contextual_taskbar.last_error = None;
     if matches!(
         cmd,
@@ -1410,7 +1410,7 @@ fn apply_taskbar_result(app: &mut PhotocraftApp, cmd: &str, val: &serde_json::Va
 }
 
 /// Handles completion, failure, or cancellation of background jobs triggered from the Contextual Task Bar.
-pub(crate) fn on_job_event(app: &mut PhotocraftApp, e: &photocraft_engine::jobs::JobEvent) -> bool {
+pub(crate) fn on_job_event(app: &mut TalosPhotoshopApp, e: &talos_photoshop_engine::jobs::JobEvent) -> bool {
     if app.ui.contextual_taskbar.active_job_id != Some(e.id.0) {
         return false;
     }
@@ -1418,14 +1418,14 @@ pub(crate) fn on_job_event(app: &mut PhotocraftApp, e: &photocraft_engine::jobs:
     let cmd = app.ui.contextual_taskbar.active_job_cmd.take().unwrap_or("");
     app.ui.contextual_taskbar.is_generating = false;
     match &e.outcome {
-        photocraft_engine::jobs::JobOutcome::Done(val) => {
+        talos_photoshop_engine::jobs::JobOutcome::Done(val) => {
             let eff_cmd = if cmd.is_empty() { e.command.as_str() } else { cmd };
             apply_taskbar_result(app, eff_cmd, val);
         }
-        photocraft_engine::jobs::JobOutcome::Failed(err) => {
+        talos_photoshop_engine::jobs::JobOutcome::Failed(err) => {
             app.ui.contextual_taskbar.last_error = Some(err.clone());
         }
-        photocraft_engine::jobs::JobOutcome::Cancelled => {
+        talos_photoshop_engine::jobs::JobOutcome::Cancelled => {
             app.ui.contextual_taskbar.last_error = None;
         }
     }
@@ -1498,7 +1498,7 @@ fn taskbar_icon_btn(ui: &mut egui::Ui, icon_name: &str, active: bool, tooltip: &
 }
 
 /// Opens a filtered image picker for Home › Prompt to edit ("Upload image") across desktop and web.
-pub fn pick_image_file_for_ai(app: &mut PhotocraftApp) -> Option<String> {
+pub fn pick_image_file_for_ai(app: &mut TalosPhotoshopApp) -> Option<String> {
     let _ = app.pick_file_bytes_filtered(&["png", "jpg", "jpeg", "webp", "bmp", "tif", "tiff"], |app, name, bytes| {
         if bytes.len() > (32 << 20) {
             return Err("Uploaded image exceeds 32 MiB limit".into());
@@ -1508,7 +1508,7 @@ pub fn pick_image_file_for_ai(app: &mut PhotocraftApp) -> Option<String> {
             .and_then(|s| s.to_str())
             .unwrap_or(&name)
             .to_string();
-        let b64 = photocraft_paint::tile::b64_encode(&bytes);
+        let b64 = talos_photoshop_paint::tile::b64_encode(&bytes);
         app.ui.contextual_taskbar.reference_image_name = Some(base.clone());
         app.ui.contextual_taskbar.reference_image_uri = Some(format!("data:application/octet-stream;base64,{b64}"));
         if let Err(e) = app.open_bytes(&name, &bytes) {
@@ -1665,7 +1665,7 @@ fn draw_grip_handle(painter: &egui::Painter, rect: Rect, color: Color32) {
 }
 
 /// Helper to check if active document has a selection.
-fn check_selection_mode(doc: &photocraft_doc::Document) -> TaskbarMode {
+fn check_selection_mode(doc: &talos_photoshop_doc::Document) -> TaskbarMode {
     if let Some(sel) = doc.selection.as_ref() {
         let bounds = sel.content_bounds().intersect(&doc.bounds());
         if !bounds.is_empty() {
@@ -1676,7 +1676,7 @@ fn check_selection_mode(doc: &photocraft_doc::Document) -> TaskbarMode {
 }
 
 /// Compute on-screen anchor position for the task bar.
-fn compute_anchor_position(app: &PhotocraftApp, mode: &TaskbarMode, canvas_bounds: Rect) -> Pos2 {
+fn compute_anchor_position(app: &TalosPhotoshopApp, mode: &TaskbarMode, canvas_bounds: Rect) -> Pos2 {
     // If pinned or previously dragged, honor that custom position
     if let (true, Some(pos)) = (app.ui.contextual_taskbar.pinned, app.ui.contextual_taskbar.pinned_pos) {
         return Pos2::new(pos[0], pos[1]);
@@ -1750,9 +1750,9 @@ fn clamp_to_bounds(target: Pos2, canvas_bounds: Rect) -> Pos2 {
 mod tests {
     use super::*;
     use egui::Vec2;
-    use photocraft_color::PixelFormat;
-    use photocraft_doc::Document;
-    use photocraft_raster::Surface;
+    use talos_photoshop_color::PixelFormat;
+    use talos_photoshop_doc::Document;
+    use talos_photoshop_raster::Surface;
 
     #[test]
     fn default_state_initializes_cleanly() {
@@ -1788,14 +1788,14 @@ mod tests {
 
     #[test]
     fn check_selection_mode_detects_presence_of_selection() {
-        use photocraft_color::{ColorMode, SampleType};
-        use photocraft_doc::Size;
+        use talos_photoshop_color::{ColorMode, SampleType};
+        use talos_photoshop_doc::Size;
 
         let mut doc = Document::new("Test", Size::new(100, 100), ColorMode::Rgb, SampleType::U8);
         assert_eq!(check_selection_mode(&doc), TaskbarMode::Default);
 
         let mut sel = Surface::with_default(PixelFormat::GRAY8, &[0.0]);
-        sel.fill_rect(photocraft_geom::Rect::new(10, 10, 40, 40), &[1.0]);
+        sel.fill_rect(talos_photoshop_geom::Rect::new(10, 10, 40, 40), &[1.0]);
         doc.selection = Some(sel);
         assert_eq!(check_selection_mode(&doc), TaskbarMode::Selection);
     }
@@ -1941,19 +1941,19 @@ mod tests {
 
     #[test]
     fn taskbar_tracks_and_cancels_background_generative_job() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
         app.ui.contextual_taskbar.is_generating = true;
         app.ui.contextual_taskbar.active_job_id = Some(42);
         app.ui.contextual_taskbar.active_job_cmd = Some("edit.generativeFill");
         app.ui.contextual_taskbar.prompt = "promo banner".into();
 
-        let ev_done = photocraft_engine::jobs::JobEvent {
-            id: photocraft_engine::jobs::JobId(42),
+        let ev_done = talos_photoshop_engine::jobs::JobEvent {
+            id: talos_photoshop_engine::jobs::JobId(42),
             command: "edit.generativeFill".into(),
             label: "Generative Fill".into(),
             document: None,
-            outcome: photocraft_engine::jobs::JobOutcome::Done(json!({
+            outcome: talos_photoshop_engine::jobs::JobOutcome::Done(json!({
                 "layerId": 99,
                 "variationsCount": 3
             })),
@@ -1969,12 +1969,12 @@ mod tests {
         app.ui.contextual_taskbar.is_generating = true;
         app.ui.contextual_taskbar.active_job_id = Some(43);
         app.ui.contextual_taskbar.prompt = "keep on failure".into();
-        let ev_fail = photocraft_engine::jobs::JobEvent {
-            id: photocraft_engine::jobs::JobId(43),
+        let ev_fail = talos_photoshop_engine::jobs::JobEvent {
+            id: talos_photoshop_engine::jobs::JobId(43),
             command: "edit.generativeFill".into(),
             label: "Generative Fill".into(),
             document: None,
-            outcome: photocraft_engine::jobs::JobOutcome::Failed("network error".into()),
+            outcome: talos_photoshop_engine::jobs::JobOutcome::Failed("network error".into()),
         };
         assert!(on_job_event(&mut app, &ev_fail));
         assert!(!app.ui.contextual_taskbar.is_generating);
@@ -1984,12 +1984,12 @@ mod tests {
         app.ui.contextual_taskbar.is_generating = true;
         app.ui.contextual_taskbar.active_job_id = Some(44);
         app.ui.contextual_taskbar.prompt = "keep on cancel".into();
-        let ev_cancel = photocraft_engine::jobs::JobEvent {
-            id: photocraft_engine::jobs::JobId(44),
+        let ev_cancel = talos_photoshop_engine::jobs::JobEvent {
+            id: talos_photoshop_engine::jobs::JobId(44),
             command: "edit.generativeFill".into(),
             label: "Generative Fill".into(),
             document: None,
-            outcome: photocraft_engine::jobs::JobOutcome::Cancelled,
+            outcome: talos_photoshop_engine::jobs::JobOutcome::Cancelled,
         };
         assert!(on_job_event(&mut app, &ev_cancel));
         assert!(!app.ui.contextual_taskbar.is_generating);

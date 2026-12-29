@@ -6,11 +6,11 @@
 //! - Tolerance: 0..=100% minimum color difference threshold between the history source and current layer.
 //! - Respects blend mode, opacity, selection mask, and transparency locks.
 
-use photocraft_color::{BlendMode, PixelFormat};
-use photocraft_geom::Rect;
-use photocraft_paint::retouch::{Region, alpha_index, over_native};
-use photocraft_paint::{Stroke, dab_coverage};
-use photocraft_raster::{Surface, from_rgba_into, to_rgba};
+use talos_photoshop_color::{BlendMode, PixelFormat};
+use talos_photoshop_geom::Rect;
+use talos_photoshop_paint::retouch::{Region, alpha_index, over_native};
+use talos_photoshop_paint::{Stroke, dab_coverage};
+use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
 use serde_json::{Value, json};
 
 use super::{bad, blend_param, damage_json, history_source, parse_brush};
@@ -95,7 +95,7 @@ pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
 
     let seed = p.get("seed").and_then(Value::as_u64).unwrap_or_else(|| {
         let bytes = p.get("points").map(std::string::ToString::to_string).unwrap_or_default();
-        photocraft_paint::rng::seed_from_bytes(bytes.as_bytes())
+        talos_photoshop_paint::rng::seed_from_bytes(bytes.as_bytes())
     });
     stroke.brush.seed = seed;
 
@@ -245,9 +245,9 @@ fn paint_art_history(
         // Scatter within area
         let (cx, cy) = if area > 0.0 {
             rng_counter = rng_counter.wrapping_add(1);
-            let r_frac = photocraft_paint::rng::rand01(seed, pt_idx as u64, rng_counter) as f64;
+            let r_frac = talos_photoshop_paint::rng::rand01(seed, pt_idx as u64, rng_counter) as f64;
             rng_counter = rng_counter.wrapping_add(1);
-            let theta = (photocraft_paint::rng::rand01(seed, pt_idx as u64, rng_counter) as f64) * std::f64::consts::TAU;
+            let theta = (talos_photoshop_paint::rng::rand01(seed, pt_idx as u64, rng_counter) as f64) * std::f64::consts::TAU;
             let r = area * r_frac.sqrt();
             (px + r * theta.cos(), py + r * theta.sin())
         } else {
@@ -318,7 +318,7 @@ fn paint_art_history(
             }
             ArtStyle::LooseMedium => {
                 rng_counter = rng_counter.wrapping_add(1);
-                let jitter = (photocraft_paint::rng::rand_signed(seed, pt_idx as u64, rng_counter) as f64) * (std::f64::consts::PI * 0.35);
+                let jitter = (talos_photoshop_paint::rng::rand_signed(seed, pt_idx as u64, rng_counter) as f64) * (std::f64::consts::PI * 0.35);
                 let a = angle + jitter;
                 let cos = a.cos();
                 let sin = a.sin();
@@ -332,7 +332,7 @@ fn paint_art_history(
             }
             ArtStyle::LooseLong => {
                 rng_counter = rng_counter.wrapping_add(1);
-                let jitter = (photocraft_paint::rng::rand_signed(seed, pt_idx as u64, rng_counter) as f64) * (std::f64::consts::PI * 0.5);
+                let jitter = (talos_photoshop_paint::rng::rand_signed(seed, pt_idx as u64, rng_counter) as f64) * (std::f64::consts::PI * 0.5);
                 let a = angle + jitter;
                 let cos = a.cos();
                 let sin = a.sin();
@@ -346,7 +346,7 @@ fn paint_art_history(
             }
             ArtStyle::TightCurl => {
                 rng_counter = rng_counter.wrapping_add(1);
-                let sign = if photocraft_paint::rng::rand01(seed, pt_idx as u64, rng_counter) > 0.5 { 1.0 } else { -1.0 };
+                let sign = if talos_photoshop_paint::rng::rand01(seed, pt_idx as u64, rng_counter) > 0.5 { 1.0 } else { -1.0 };
                 let curl_r = radius * 0.8;
                 let count = 6;
                 let max_arc = std::f64::consts::PI * 1.3;
@@ -363,7 +363,7 @@ fn paint_art_history(
             }
             ArtStyle::TightCurlLong => {
                 rng_counter = rng_counter.wrapping_add(1);
-                let sign = if photocraft_paint::rng::rand01(seed, pt_idx as u64, rng_counter) > 0.5 { 1.0 } else { -1.0 };
+                let sign = if talos_photoshop_paint::rng::rand01(seed, pt_idx as u64, rng_counter) > 0.5 { 1.0 } else { -1.0 };
                 let curl_r = radius * 0.8;
                 let count = 10;
                 let max_arc = std::f64::consts::PI * 2.5;
@@ -380,7 +380,7 @@ fn paint_art_history(
             }
             ArtStyle::LooseCurl => {
                 rng_counter = rng_counter.wrapping_add(1);
-                let sign = if photocraft_paint::rng::rand01(seed, pt_idx as u64, rng_counter) > 0.5 { 1.0 } else { -1.0 };
+                let sign = if talos_photoshop_paint::rng::rand01(seed, pt_idx as u64, rng_counter) > 0.5 { 1.0 } else { -1.0 };
                 let curl_r = radius * 1.8;
                 let count = 7;
                 let max_arc = std::f64::consts::PI * 1.3;
@@ -397,7 +397,7 @@ fn paint_art_history(
             }
             ArtStyle::LooseCurlLong => {
                 rng_counter = rng_counter.wrapping_add(1);
-                let sign = if photocraft_paint::rng::rand01(seed, pt_idx as u64, rng_counter) > 0.5 { 1.0 } else { -1.0 };
+                let sign = if talos_photoshop_paint::rng::rand01(seed, pt_idx as u64, rng_counter) > 0.5 { 1.0 } else { -1.0 };
                 let curl_r = radius * 1.8;
                 let count = 12;
                 let max_arc = std::f64::consts::PI * 2.5;
@@ -453,7 +453,7 @@ fn paint_art_history(
                     } else {
                         let d = to_rgba(&fmt, px);
                         let s = to_rgba(&fmt, &src_px);
-                        let mut o = photocraft_color::blend::composite(mode, d, s, k);
+                        let mut o = talos_photoshop_color::blend::composite(mode, d, s, k);
                         if lock_transparency {
                             o[3] = d[3];
                         }

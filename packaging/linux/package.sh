@@ -23,7 +23,7 @@ set -euo pipefail
 HERE="$ROOT/packaging/linux"
 # shellcheck source=verified-download.sh
 . "$HERE/verified-download.sh"
-APP_ID=ai.storyteller.photocraft
+APP_ID=com.talos.photoshop
 
 SKIP_BUILD=0
 FORMATS="appimage deb rpm tar"
@@ -43,16 +43,16 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export PHOTOCRAFT_MAINTAINER="${PHOTOCRAFT_MAINTAINER:-Talos-photoshop <ducoi1596@gmail.com>}"
+export TALOS_PHOTOSHOP_MAINTAINER="${TALOS_PHOTOSHOP_MAINTAINER:-Talos-photoshop <ducoi1596@gmail.com>}"
 BASENAME="talos-photoshop-$VERSION-linux-$ARCH"
 
 echo "==> Talos Photoshop $VERSION for Linux $ARCH ($FORMATS)"
 
 if [ "$SKIP_BUILD" = 0 ]; then
   if [ -n "${CROSS_TARGET:-}" ]; then
-    (cd "$ROOT" && cargo build --release --locked -p photocraft -p photocraft-cli --features heif --target "$CROSS_TARGET")
+    (cd "$ROOT" && cargo build --release --locked -p talos-photoshop -p talos-photoshop-cli --features heif --target "$CROSS_TARGET")
   else
-    (cd "$ROOT" && cargo build --release --locked -p photocraft -p photocraft-cli --features heif)
+    (cd "$ROOT" && cargo build --release --locked -p talos-photoshop -p talos-photoshop-cli --features heif)
   fi
 fi
 BIN="$CARGO_TARGET_DIR/${CROSS_TARGET:+$CROSS_TARGET/}release"
@@ -61,18 +61,18 @@ STAGE="$WORK/root"
 rm -rf "$WORK"
 
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
-install -Dm755 "$BIN/photocraft" "$STAGE/usr/bin/photocraft"
-install -Dm755 "$BIN/photocraft-cli" "$STAGE/usr/bin/photocraft-cli"
-"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/photocraft" "$STAGE/usr/bin/photocraft-cli" 2>/dev/null || true
+install -Dm755 "$BIN/talos-photoshop" "$STAGE/usr/bin/talos-photoshop"
+install -Dm755 "$BIN/talos-photoshop-cli" "$STAGE/usr/bin/talos-photoshop-cli"
+"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/talos-photoshop" "$STAGE/usr/bin/talos-photoshop-cli" 2>/dev/null || true
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 install -Dm644 "$HERE/$APP_ID.mime.xml" "$STAGE/usr/share/mime/packages/$APP_ID.xml"
 mkdir -p "$STAGE/usr/share/metainfo"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$PHOTOCRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$TALOS_PHOTOSHOP_BUILD_DATE/g" \
   "$HERE/$APP_ID.metainfo.xml.in" >"$STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
 mkdir -p "$STAGE/usr/share/icons"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/usr/share/icons/"
-mkdir -p "$STAGE/usr/share/doc/photocraft"
-copy_docs "$STAGE/usr/share/doc/photocraft"
+mkdir -p "$STAGE/usr/share/doc/talos-photoshop"
+copy_docs "$STAGE/share/doc/talos-photoshop" 2>/dev/null || copy_docs "$STAGE/usr/share/doc/talos-photoshop"
 
 if command -v desktop-file-validate >/dev/null; then
   desktop-file-validate "$STAGE/usr/share/applications/$APP_ID.desktop"
@@ -176,9 +176,9 @@ if has appimage; then
 fi
 
 if [ -z "${CROSS_TARGET:-}" ]; then
-  "$STAGE/usr/bin/photocraft-cli" --version
+  "$STAGE/usr/bin/talos-photoshop-cli" --version
 elif [ -n "${EMULATOR:-}" ]; then
-  "$EMULATOR" "$STAGE/usr/bin/photocraft-cli" --version
+  "$EMULATOR" "$STAGE/usr/bin/talos-photoshop-cli" --version
 fi
 echo "==> done"
 ls -lh "$DIST"

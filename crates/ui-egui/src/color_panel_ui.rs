@@ -5,15 +5,15 @@
 //! and Web-safe color snapping.
 
 use egui::{Color32, Rect, RichText, Sense, Stroke, StrokeKind, Vec2, vec2};
-use photocraft_color::convert::{cmyk_to_rgb, lab_to_srgb, rgb_to_cmyk, rgb_to_gray, srgb_to_lab};
+use talos_photoshop_color::convert::{cmyk_to_rgb, lab_to_srgb, rgb_to_cmyk, rgb_to_gray, srgb_to_lab};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 use crate::state::ColorPanelMode;
 use crate::theme::Tokens;
 use crate::widgets;
 
 /// Main Color panel view inside the dock group.
-pub fn panel(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
+pub fn panel(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     let bg_active = app.ui.color_panel.background;
     let mut current_color = if bg_active { app.session.tools.background } else { app.session.tools.foreground };
@@ -186,7 +186,7 @@ fn parse_hex_color(s: &str) -> Option<[f32; 3]> {
     }
 }
 
-fn render_chips(app: &mut PhotocraftApp, ui: &mut egui::Ui, chips: Rect) {
+fn render_chips(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, chips: Rect) {
     let t = Tokens::get(ui.ctx());
     let bgr = Rect::from_min_size(chips.min + vec2(10.0, 8.0), vec2(18.0, 18.0));
     let fgr = Rect::from_min_size(chips.min + vec2(2.0, 2.0), vec2(18.0, 18.0));
@@ -226,7 +226,7 @@ fn render_chips(app: &mut PhotocraftApp, ui: &mut egui::Ui, chips: Rect) {
 // Slider Modes
 // -----------------------------------------------------------------------------
 
-fn rgb_sliders(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
+fn rgb_sliders(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
     let dynamic = app.session.prefs().interface.dynamic_color_sliders;
     let mut r = color[0].clamp(0.0, 1.0) * 255.0;
     let mut g = color[1].clamp(0.0, 1.0) * 255.0;
@@ -255,7 +255,7 @@ fn rgb_sliders(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> 
     changed
 }
 
-fn hsb_sliders(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
+fn hsb_sliders(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
     let dynamic = app.session.prefs().interface.dynamic_color_sliders;
     let [mut h, mut s, mut v] = crate::color_picker_ui::rgb_to_hsv([color[0], color[1], color[2]]);
     let mut s_pct = s * 100.0;
@@ -284,7 +284,7 @@ fn hsb_sliders(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> 
     changed
 }
 
-fn cmyk_sliders(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
+fn cmyk_sliders(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
     let dynamic = app.session.prefs().interface.dynamic_color_sliders;
     let cmyk = rgb_to_cmyk([color[0], color[1], color[2]]);
     let mut c_pct = cmyk[0] * 100.0;
@@ -322,7 +322,7 @@ fn cmyk_sliders(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) ->
     changed
 }
 
-fn lab_sliders(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
+fn lab_sliders(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
     let dynamic = app.session.prefs().interface.dynamic_color_sliders;
     let lab = srgb_to_lab([color[0], color[1], color[2]]);
     let mut l = lab[0].clamp(0.0, 100.0);
@@ -353,7 +353,7 @@ fn lab_sliders(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> 
     changed
 }
 
-fn grayscale_slider(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
+fn grayscale_slider(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
     let dynamic = app.session.prefs().interface.dynamic_color_sliders;
     let gray = rgb_to_gray([color[0], color[1], color[2]]);
     let mut k_pct = (1.0 - gray) * 100.0;
@@ -368,7 +368,7 @@ fn grayscale_slider(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]
     changed
 }
 
-fn web_sliders(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
+fn web_sliders(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
     let dynamic = app.session.prefs().interface.dynamic_color_sliders;
     let snap_web = |v: f32| ((v * 255.0 / 51.0).round() * 51.0 / 255.0).clamp(0.0, 1.0);
     let mut r = snap_web(color[0]) * 255.0;
@@ -405,7 +405,7 @@ fn web_sliders(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> 
 // Color Wheel
 // -----------------------------------------------------------------------------
 
-fn color_wheel(app: &PhotocraftApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
+fn color_wheel(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4]) -> bool {
     let [h, s, mut v] = crate::color_picker_ui::rgb_to_hsv([color[0], color[1], color[2]]);
     let available_w = ui.available_width();
     let size = available_w.clamp(100.0, 180.0);
@@ -484,10 +484,10 @@ mod tests {
     use super::*;
     use egui::vec2;
     use egui_kittest::Harness;
-    use photocraft_engine::Session;
+    use talos_photoshop_engine::Session;
 
-    fn new_app() -> PhotocraftApp {
-        PhotocraftApp::new(Session::new(), crate::Services::default())
+    fn new_app() -> TalosPhotoshopApp {
+        TalosPhotoshopApp::new(Session::new(), crate::Services::default())
     }
 
     #[test]
@@ -497,7 +497,7 @@ mod tests {
             app.session.tools.foreground = [0.2, 0.4, 0.8, 1.0];
             app.ui.color_panel.mode = *mode;
             let mut h = Harness::builder().with_size(vec2(280.0, 320.0)).build_ui_state(
-                |ui, app: &mut PhotocraftApp| {
+                |ui, app: &mut TalosPhotoshopApp| {
                     panel(app, ui);
                 },
                 app,

@@ -6,10 +6,10 @@
 
 use std::io::Write;
 
-use photocraft_color::Color;
-use photocraft_doc::vector::{FillRule, LineCap, LineJoin, Path, ShapeLayer};
-use photocraft_doc::{Document, Fill, Layer, LayerContent, TextLayer};
-use photocraft_raster::Interrupt;
+use talos_photoshop_color::Color;
+use talos_photoshop_doc::vector::{FillRule, LineCap, LineJoin, Path, ShapeLayer};
+use talos_photoshop_doc::{Document, Fill, Layer, LayerContent, TextLayer};
+use talos_photoshop_raster::Interrupt;
 
 use crate::{ExportOptions, ExportResult, IoError};
 

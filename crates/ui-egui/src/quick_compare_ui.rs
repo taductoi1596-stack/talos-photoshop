@@ -6,7 +6,7 @@
 
 use egui::{Align2, Color32, CursorIcon, FontId, Pos2, Rect, Stroke, TextureHandle, pos2, vec2};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 
 const MAX_COMPARE_SIDE: u32 = 2048;
 const GRAB_HALF_W: f32 = 14.0;
@@ -19,7 +19,7 @@ struct CachedBeforeTex {
     tex: TextureHandle,
 }
 
-fn ensure_before_texture(app: &PhotocraftApp, ctx: &egui::Context, idx: usize) -> Option<TextureHandle> {
+fn ensure_before_texture(app: &TalosPhotoshopApp, ctx: &egui::Context, idx: usize) -> Option<TextureHandle> {
     let st = app.session.documents().get(idx)?;
     let orig = st.history.state(0).unwrap_or_else(|| st.doc.clone());
     let key_id = st.doc.id.0;
@@ -34,7 +34,7 @@ fn ensure_before_texture(app: &PhotocraftApp, ctx: &egui::Context, idx: usize) -
         return Some(c.tex);
     }
 
-    let flat = photocraft_compose::flatten(&orig);
+    let flat = talos_photoshop_compose::flatten(&orig);
     let fw = flat.rect.width().max(1) as usize;
     let fh = flat.rect.height().max(1) as usize;
     if flat.px.len() < fw.saturating_mul(fh) {
@@ -87,7 +87,7 @@ fn ensure_before_texture(app: &PhotocraftApp, ctx: &egui::Context, idx: usize) -
 
 /// Handles pointer dragging of the Quick Compare split divider before normal tool strokes run.
 /// Returns `true` when Quick Compare owns the current pointer interaction.
-pub fn handle_input(app: &mut PhotocraftApp, ctx: &egui::Context, img_rect: Rect, primary: bool) -> bool {
+pub fn handle_input(app: &mut TalosPhotoshopApp, ctx: &egui::Context, img_rect: Rect, primary: bool) -> bool {
     if !primary || !app.ui.view.quick_compare || !img_rect.is_positive() {
         return false;
     }
@@ -127,7 +127,7 @@ pub fn handle_input(app: &mut PhotocraftApp, ctx: &egui::Context, img_rect: Rect
 
 /// Paints the **Before** side clipped to `split_x`, crisp vertical split line, handle, and labels.
 pub fn draw(
-    app: &PhotocraftApp,
+    app: &TalosPhotoshopApp,
     ctx: &egui::Context,
     painter: &egui::Painter,
     canvas_rect: Rect,

@@ -1,7 +1,7 @@
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, LayerContent, LayerId, Pattern};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
+use talos_photoshop_doc::{Document, LayerContent, LayerId, Pattern};
+use talos_photoshop_geom::Rect;
+use talos_photoshop_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -362,8 +362,8 @@ fn layer_clipboard_copy_and_paste_preserves_masks_styles_and_blending_across_doc
 
     let src_layer = doc(&s, 0).layer(paint).unwrap();
     assert!(src_layer.mask.is_some());
-    assert!(src_layer.effects.items.iter().any(|e| matches!(e, photocraft_doc::Effect::DropShadow(_))));
-    assert_eq!(src_layer.blend, photocraft_color::BlendMode::Multiply);
+    assert!(src_layer.effects.items.iter().any(|e| matches!(e, talos_photoshop_doc::Effect::DropShadow(_))));
+    assert_eq!(src_layer.blend, talos_photoshop_color::BlendMode::Multiply);
 
     // Test layer.copy and layer.paste
     assert!(s.is_enabled("layer.copy"));
@@ -380,9 +380,9 @@ fn layer_clipboard_copy_and_paste_preserves_masks_styles_and_blending_across_doc
     let pasted = d1.layers.last().unwrap();
     assert_eq!(pasted.name, "paint");
     assert!(pasted.mask.is_some(), "pasted layer preserves layer mask");
-    assert!(pasted.effects.items.iter().any(|e| matches!(e, photocraft_doc::Effect::DropShadow(_))), "pasted layer preserves drop shadow");
-    assert!(pasted.effects.items.iter().any(|e| matches!(e, photocraft_doc::Effect::Stroke(_))), "pasted layer preserves stroke style");
-    assert_eq!(pasted.blend, photocraft_color::BlendMode::Multiply, "pasted layer preserves blend mode");
+    assert!(pasted.effects.items.iter().any(|e| matches!(e, talos_photoshop_doc::Effect::DropShadow(_))), "pasted layer preserves drop shadow");
+    assert!(pasted.effects.items.iter().any(|e| matches!(e, talos_photoshop_doc::Effect::Stroke(_))), "pasted layer preserves stroke style");
+    assert_eq!(pasted.blend, talos_photoshop_color::BlendMode::Multiply, "pasted layer preserves blend mode");
     assert_eq!(pasted.opacity, 0.8, "pasted layer preserves opacity");
 
     // Test undo in destination document
@@ -399,5 +399,5 @@ fn layer_clipboard_copy_and_paste_preserves_masks_styles_and_blending_across_doc
     let pasted2 = d1_after.layers.last().unwrap();
     assert_eq!(pasted2.name, "paint");
     assert!(pasted2.mask.is_some());
-    assert!(pasted2.effects.items.iter().any(|e| matches!(e, photocraft_doc::Effect::DropShadow(_))));
+    assert!(pasted2.effects.items.iter().any(|e| matches!(e, talos_photoshop_doc::Effect::DropShadow(_))));
 }

@@ -17,7 +17,7 @@ use crate::commands::CommandSpec;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::{EngineError, Result, Session};
 
-pub const URL_ENV: &str = "PHOTOCRAFT_LOCAL_SD_URL";
+pub const URL_ENV: &str = "TALOS_PHOTOSHOP_LOCAL_SD_URL";
 pub const DEFAULT_SD_WEBUI_URL: &str = "http://127.0.0.1:7860";
 pub const DEFAULT_COMFYUI_URL: &str = "http://127.0.0.1:8188";
 #[cfg(not(target_arch = "wasm32"))]
@@ -1772,8 +1772,8 @@ fn run_sd_webui(
     }
 
     ctx.progress(0.32, "Generating via local SD WebUI / Forge…");
-    let init_b64 = job.init_png.map(photocraft_paint::tile::b64_encode);
-    let mask_b64 = job.mask_png.map(photocraft_paint::tile::b64_encode);
+    let init_b64 = job.init_png.map(talos_photoshop_paint::tile::b64_encode);
+    let mask_b64 = job.mask_png.map(talos_photoshop_paint::tile::b64_encode);
     let endpoint = if init_b64.is_some() {
         format!("{base}/sdapi/v1/img2img")
     } else {
@@ -1811,7 +1811,7 @@ fn run_sd_webui(
         .pointer("/images/0")
         .and_then(Value::as_str)
         .ok_or_else(|| format!("SD WebUI at {base} returned no image"))?;
-    let bytes = photocraft_paint::tile::b64_decode(b64)
+    let bytes = talos_photoshop_paint::tile::b64_decode(b64)
         .filter(|b| !b.is_empty())
         .ok_or_else(|| format!("SD WebUI at {base} returned invalid base64 image"))?;
     Ok(bytes)
@@ -1889,21 +1889,21 @@ fn run_comfyui(
 
     let uploaded_init = match job.init_png {
         Some(init_bytes) => Some(
-            upload_comfy_png(&agent, base, init_bytes, "photocraft_init.png")
+            upload_comfy_png(&agent, base, init_bytes, "talos_photoshop_init.png")
                 .map_err(LocalAttemptError::Execution)?,
         ),
         None => None,
     };
     let uploaded_mask = match job.mask_png {
         Some(mask_bytes) => Some(
-            upload_comfy_png(&agent, base, mask_bytes, "photocraft_mask.png")
+            upload_comfy_png(&agent, base, mask_bytes, "talos_photoshop_mask.png")
                 .map_err(LocalAttemptError::Execution)?,
         ),
         None => None,
     };
     let uploaded_ref = match job.ref_png {
         Some(ref_bytes) => Some(
-            upload_comfy_png(&agent, base, ref_bytes, "photocraft_ref.png")
+            upload_comfy_png(&agent, base, ref_bytes, "talos_photoshop_ref.png")
                 .map_err(LocalAttemptError::Execution)?,
         ),
         None => None,
@@ -2176,14 +2176,14 @@ mod tests {
     use super::*;
 
     fn sample_png_bytes() -> Vec<u8> {
-        let img = photocraft_codecs::Image::from_u8(
+        let img = talos_photoshop_codecs::Image::from_u8(
             8,
             8,
-            photocraft_codecs::ChannelLayout::Rgb,
+            talos_photoshop_codecs::ChannelLayout::Rgb,
             vec![200u8; 8 * 8 * 3],
         )
         .unwrap();
-        photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default()).unwrap()
+        talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap()
     }
 
     #[test]
@@ -2358,12 +2358,12 @@ mod tests {
         let hist = json!({
             "outputs": {
                 "9": {
-                    "images": [{"filename": "photocraft_00001_.png", "subfolder": "", "type": "output"}]
+                    "images": [{"filename": "talos_photoshop_00001_.png", "subfolder": "", "type": "output"}]
                 }
             }
         });
         let img_ref = extract_comfy_output_image(&hist).unwrap();
-        assert_eq!(img_ref.filename, "photocraft_00001_.png");
+        assert_eq!(img_ref.filename, "talos_photoshop_00001_.png");
         assert_eq!(img_ref.kind, "output");
     }
 
@@ -2409,7 +2409,7 @@ mod tests {
         }
 
         let png = sample_png_bytes();
-        let b64 = photocraft_paint::tile::b64_encode(&png);
+        let b64 = talos_photoshop_paint::tile::b64_encode(&png);
 
         // 1. Mock SD WebUI server
         let sd_listener = TcpListener::bind("127.0.0.1:0").unwrap();

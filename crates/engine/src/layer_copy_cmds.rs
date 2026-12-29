@@ -10,9 +10,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use photocraft_color::ColorMode;
-use photocraft_doc::{Document, LayerContent, LayerId, SmartContentsId};
-use photocraft_geom::Rect;
+use talos_photoshop_color::ColorMode;
+use talos_photoshop_doc::{Document, LayerContent, LayerId, SmartContentsId};
+use talos_photoshop_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -325,7 +325,7 @@ fn copy_layers(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let bounds = copies.layers.iter().filter_map(crate::layer_multi_cmds::layer_bounds).fold(Rect::EMPTY, |a, b| a.union(&b));
     let canvas = sdoc.bounds();
-    let surf = photocraft_compose::flatten_to_surface(&copies, photocraft_doc::PixelFormat::new(sdoc.mode, sdoc.depth, true), None);
+    let surf = talos_photoshop_compose::flatten_to_surface(&copies, talos_photoshop_doc::PixelFormat::new(sdoc.mode, sdoc.depth, true), None);
     s.clipboard = Some(crate::edit_cmds::Clip {
         surface: surf,
         bounds: if bounds.is_empty() { canvas } else { bounds },

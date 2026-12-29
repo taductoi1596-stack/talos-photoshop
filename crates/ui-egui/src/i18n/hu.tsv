@@ -3864,7 +3864,7 @@ cameraRaw	Yellow	Sárga
 	Modify Date	Módosítás dátuma
 	Mouse Controls	Egérvezérlés
 	Mouse Coordinates	Egérkoordináták
-	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= photocraft`.	A fájlok natív behúzása Waylanden még nem támogatott. Használd a Fájl › Megnyitás parancsot, vagy futtasd a Talos Photoshopot XWaylanden: `WAYLAND_DISPLAY= photocraft`.
+	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= talos-photoshop`.	A fájlok natív behúzása Waylanden még nem támogatott. Használd a Fájl › Megnyitás parancsot, vagy futtasd a Talos Photoshopot XWaylanden: `WAYLAND_DISPLAY= talos-photoshop`.
 	New channel only	Csak új csatorna
 	New document…     ⌘N	Új dokumentum…     ⌘N
 	New Layer from Brush	Új réteg ecsetből
@@ -4226,3 +4226,8 @@ cameraRaw	Yellow	Sárga
 	Tight Short	Szoros rövid
 	Title:	Cím:
 	View Release Notes	Kiadási megjegyzések megtekintése
+	Official website: https://talos.giize.com/	Hivatalos webhely: https://talos.giize.com/
+	Report an issue or bug with Talos Photoshop to ducoi1596@gmail.com. Review the diagnostic details below before submitting.	Jelentsen problémát vagy hibát a Talos Photoshopban a ducoi1596@gmail.com címre. Küldés előtt ellenőrizze az alábbi diagnosztikai adatokat.
+	Send Support Email	Támogatási e-mail küldése
+	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — képszerkesztő a Talos-photoshoptól.
+	Visit Website	Webhely megnyitása

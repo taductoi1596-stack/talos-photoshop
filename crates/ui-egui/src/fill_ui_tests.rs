@@ -4,14 +4,14 @@ use serde_json::{Value, json};
 
 use super::*;
 
-fn app() -> PhotocraftApp {
-    let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+fn app() -> TalosPhotoshopApp {
+    let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 40, "height": 30, "background": "transparent"})).unwrap();
     app.run("tools.setColors", json!({"foreground": "#ff0000", "background": "#0000ff"})).unwrap();
     app
 }
 
-fn px(app: &PhotocraftApp, x: i32, y: i32) -> [f32; 4] {
+fn px(app: &TalosPhotoshopApp, x: i32, y: i32) -> [f32; 4] {
     let st = app.session.active().unwrap();
     st.doc.layer(st.active_layer.unwrap()).unwrap().surface().unwrap().rgba(x, y)
 }
@@ -21,7 +21,7 @@ fn close(a: [f32; 4], b: [f32; 4]) -> bool {
 }
 
 /// Open the dialog, set `fields`, press OK.
-fn fill(app: &mut PhotocraftApp, fields: Value) -> Result<Value, String> {
+fn fill(app: &mut TalosPhotoshopApp, fields: Value) -> Result<Value, String> {
     let id = open(app);
     let d = app.ui.dialog_mut(id).unwrap();
     for (k, v) in fields.as_object().unwrap() {
@@ -99,9 +99,9 @@ fn choices_persist_across_restarts() {
     fill(&mut app, json!({"contents": "gray", "mode": "multiply", "opacity": 40, "preserveTransparency": true})).unwrap();
     // A fresh app with the saved preferences opens the dialog with the same choices.
     let saved = app.session.prefs_to_json();
-    let mut s = photocraft_engine::Session::new();
+    let mut s = talos_photoshop_engine::Session::new();
     s.load_prefs_json(&saved).unwrap();
-    let mut again = PhotocraftApp::new(s, Default::default());
+    let mut again = TalosPhotoshopApp::new(s, Default::default());
     again.run("file.new", json!({"width": 10, "height": 10})).unwrap();
     let f = fields(&again);
     assert_eq!(f["contents"], json!("gray"));
@@ -149,10 +149,10 @@ fn content_aware_reset_clears_sampling_paint_and_restores_schema_defaults() {
     assert!(!fields.contains_key("__cafStrokeLimit"));
 }
 
-fn harness() -> Harness<'static, PhotocraftApp> {
+fn harness() -> Harness<'static, TalosPhotoshopApp> {
     let mut h = Harness::builder().with_size(vec2(1280.0, 800.0)).with_max_steps(64).build_eframe(|cc| {
-        PhotocraftApp::setup_context(&cc.egui_ctx, Default::default());
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+        TalosPhotoshopApp::setup_context(&cc.egui_ctx, Default::default());
+        let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 120})).unwrap();
         app
     });
@@ -160,7 +160,7 @@ fn harness() -> Harness<'static, PhotocraftApp> {
     h
 }
 
-fn press(h: &mut Harness<'_, PhotocraftApp>, key: Key, m: Modifiers) {
+fn press(h: &mut Harness<'_, TalosPhotoshopApp>, key: Key, m: Modifiers) {
     let c = h.state().last_canvas_rect.center();
     h.hover_at(c);
     h.run_steps(1);
@@ -196,7 +196,7 @@ fn menu_opens_the_dialog_and_params_skip_it() {
     crate::menus::invoke(h.state_mut(), &ctx, COMMAND, json!({"contents": "black"})).unwrap();
     assert_eq!(h.state().session.active().unwrap().history.past_len(), 1);
     // No document: an error, not a dialog.
-    let mut empty = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
+    let mut empty = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), Default::default());
     assert!(crate::menus::invoke(&mut empty, &ctx, COMMAND, json!({})).is_err());
     assert!(empty.ui.dialogs.is_empty());
 }
@@ -230,13 +230,13 @@ fn content_aware_fill_opens_its_workspace_and_confirms_workspace_options() {
 }
 
 /// The open Fill dialog's id and the top Color Picker, if one is open.
-fn fill_and_picker(h: &Harness<'_, PhotocraftApp>) -> (u64, Option<u64>) {
+fn fill_and_picker(h: &Harness<'_, TalosPhotoshopApp>) -> (u64, Option<u64>) {
     let app = h.state();
     let fill = app.ui.dialogs.iter().find(|d| owns(&d.fields)).map(|d| d.id).expect("the Fill dialog is open");
     (fill, crate::color_picker_ui::top(app))
 }
 
-fn field(h: &Harness<'_, PhotocraftApp>, id: u64, key: &str) -> Value {
+fn field(h: &Harness<'_, TalosPhotoshopApp>, id: u64, key: &str) -> Value {
     h.state().ui.dialogs.iter().find(|d| d.id == id).and_then(|d| d.fields.get(key).cloned()).unwrap_or(Value::Null)
 }
 
@@ -320,7 +320,7 @@ fn the_pattern_is_picked_from_its_swatches() {
     let id = crate::menus::invoke(h.state_mut(), &ctx, COMMAND, json!({})).unwrap()["dialog"].as_u64().unwrap();
     h.state_mut().ui.dialog_mut(id).unwrap().fields.insert("contents".into(), json!("pattern"));
     h.run_steps(3);
-    let pattern = |h: &Harness<'_, PhotocraftApp>| h.state().ui.dialogs.iter().find(|d| d.id == id).unwrap().fields["pattern"].clone();
+    let pattern = |h: &Harness<'_, TalosPhotoshopApp>| h.state().ui.dialogs.iter().find(|d| d.id == id).unwrap().fields["pattern"].clone();
     let ids: Vec<String> = h.state().session.patterns.items.iter().map(|p| p.id.clone()).collect();
     let sky = ids[h.state().session.patterns.items.iter().position(|p| p.name == "Sky").unwrap()].clone();
     assert_ne!(pattern(&h), json!(sky), "starts on another pattern");

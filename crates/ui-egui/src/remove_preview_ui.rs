@@ -1,6 +1,6 @@
 //! Remove Tool strokes shown with their result: once the stroke being drawn (and, with Remove
 //! after each stroke off, the strokes waiting with it) rests for a moment, the removal is computed
-//! as a background job ([`photocraft_engine::retouch_cmds::remove_preview`]: the command's own
+//! as a background job ([`talos_photoshop_engine::retouch_cmds::remove_preview`]: the command's own
 //! solver, so the preview is what the command makes) and the canvas shows the document with it.
 //! Any change of the strokes, the options, the document or the tool cancels the job and starts
 //! the wait again. Releasing (or Enter) runs the exact `paint.remove`; the document is untouched
@@ -9,11 +9,11 @@
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use photocraft_doc::{DocId, Document};
-use photocraft_engine::jobs::JobCtx;
+use talos_photoshop_doc::{DocId, Document};
+use talos_photoshop_engine::jobs::JobCtx;
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 use crate::state::Tool;
 
 /// Preview keys: `BASE + n`, one per result shown (see `canvas::display_doc`).
@@ -26,7 +26,7 @@ const POLL_MS: u64 = 40;
 struct Running {
     key: String,
     ctx: JobCtx,
-    rx: Receiver<photocraft_engine::Result<Document>>,
+    rx: Receiver<talos_photoshop_engine::Result<Document>>,
 }
 
 pub(crate) struct RemovePreview {
@@ -59,7 +59,7 @@ impl Drop for RemovePreview {
 
 /// `paint.remove`'s params for the strokes the tool has now (the waiting ones, then the one being
 /// drawn), as the commit builds them; `None` without a stroke to preview.
-fn wanted(app: &PhotocraftApp) -> Option<Value> {
+fn wanted(app: &TalosPhotoshopApp) -> Option<Value> {
     // The model run is too heavy to repeat per debounce: Generative Remove applies on commit only.
     if app.ui.tool != Tool::Remove || cfg!(target_arch = "wasm32") || app.ui.tool_options.remove_generative {
         return None;
@@ -84,14 +84,14 @@ fn wanted(app: &PhotocraftApp) -> Option<Value> {
 
 /// The document to show for the removal on document `idx`: with the strokes removed, once their
 /// preview has been computed for the current strokes.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut TalosPhotoshopApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     if app.session.active_index() != Some(idx) {
         return None;
     }
     step(app, crate::gpu_canvas::now_ms())
 }
 
-fn step(app: &mut PhotocraftApp, now: f64) -> Option<(Arc<Document>, u64)> {
+fn step(app: &mut TalosPhotoshopApp, now: f64) -> Option<(Arc<Document>, u64)> {
     let Some(params) = wanted(app) else {
         app.remove_preview = None;
         return None;
@@ -127,7 +127,7 @@ fn step(app: &mut PhotocraftApp, now: f64) -> Option<(Arc<Document>, u64)> {
                 match (result, r) {
                     (Ok(d), Some(r)) => {
                         // Duotone documents display through their inks.
-                        let d = photocraft_engine::mode_cmds::display_document(&d).unwrap_or(d);
+                        let d = talos_photoshop_engine::mode_cmds::display_document(&d).unwrap_or(d);
                         p.shown = Some((r.key, Arc::new(d)));
                         p.serial += 1;
                     }
@@ -172,8 +172,8 @@ fn step(app: &mut PhotocraftApp, now: f64) -> Option<(Arc<Document>, u64)> {
 }
 
 /// Compute the preview of `params` on a worker thread.
-fn start(app: &PhotocraftApp, params: &Value, key: String) -> std::result::Result<Running, String> {
-    let job = photocraft_engine::retouch_cmds::remove_preview(&app.session, params).map_err(|error| error.to_string())?;
+fn start(app: &TalosPhotoshopApp, params: &Value, key: String) -> std::result::Result<Running, String> {
+    let job = talos_photoshop_engine::retouch_cmds::remove_preview(&app.session, params).map_err(|error| error.to_string())?;
     let ctx = JobCtx::new();
     let (tx, rx) = std::sync::mpsc::channel();
     let worker = ctx.clone();
@@ -187,7 +187,7 @@ fn start(app: &PhotocraftApp, params: &Value, key: String) -> std::result::Resul
 }
 
 /// Keep frames coming while a preview waits out its debounce or computes.
-pub(crate) fn wake(app: &PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn wake(app: &TalosPhotoshopApp, ctx: &egui::Context) {
     let Some(p) = &app.remove_preview else { return };
     if p.running.is_some() {
         ctx.request_repaint_after(std::time::Duration::from_millis(POLL_MS));
@@ -198,7 +198,7 @@ pub(crate) fn wake(app: &PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// Whether the canvas shows a preview.
-pub(crate) fn showing(app: &PhotocraftApp) -> bool {
+pub(crate) fn showing(app: &TalosPhotoshopApp) -> bool {
     app.remove_preview.as_ref().is_some_and(|p| p.shown.as_ref().is_some_and(|s| s.0 == p.key))
 }
 
@@ -211,8 +211,8 @@ mod tests {
         d.layers[0].surface().unwrap().rgba(x, y)[0] > 0.4
     }
 
-    fn app_with_line() -> PhotocraftApp {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+    fn app_with_line() -> TalosPhotoshopApp {
+        let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
         app.run("paint.pencil", json!({"points": [[0, 30], [100, 30]], "size": 200, "color": "#808080"})).unwrap();
         app.run("paint.pencil", json!({"points": [[30, 20], [30, 40]], "size": 4, "color": "#000000"})).unwrap();
@@ -220,7 +220,7 @@ mod tests {
         app
     }
 
-    fn settle(app: &mut PhotocraftApp, mut now: f64) -> (Option<(Arc<Document>, u64)>, f64) {
+    fn settle(app: &mut TalosPhotoshopApp, mut now: f64) -> (Option<(Arc<Document>, u64)>, f64) {
         let mut shown = step(app, now);
         for _ in 0..800 {
             if shown.is_some() {
@@ -254,8 +254,8 @@ mod tests {
         // The preview is the exact command result.
         tool_event(&mut app, ToolEvent::Up { x: 30.0, y: 42.0 }, m);
         assert!(step(&mut app, now + 10.0).is_none() && app.remove_preview.is_none(), "the commit drops the preview");
-        let after = app.session.active().unwrap().doc.layers[0].surface().unwrap().read_region(photocraft_geom::Rect::new(0, 0, 100, 60));
-        assert_eq!(after, preview.layers[0].surface().unwrap().read_region(photocraft_geom::Rect::new(0, 0, 100, 60)));
+        let after = app.session.active().unwrap().doc.layers[0].surface().unwrap().read_region(talos_photoshop_geom::Rect::new(0, 0, 100, 60));
+        assert_eq!(after, preview.layers[0].surface().unwrap().read_region(talos_photoshop_geom::Rect::new(0, 0, 100, 60)));
     }
 
     #[test]

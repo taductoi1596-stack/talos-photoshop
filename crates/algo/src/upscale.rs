@@ -6,8 +6,8 @@
 //! directional Lanczos-3 / anti-ringing super-resolution, and applies halo-free multiscale detail
 //! enhancement.
 
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use talos_photoshop_geom::Rect;
+use talos_photoshop_raster::Surface;
 
 /// Hard output pixel cap per upscaled layer/surface (512 MP -> well within safe limits while
 /// blocking hostile allocations in fuzz tests).
@@ -494,7 +494,7 @@ pub fn upscale_surface(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::{PixelFormat, SampleType};
+    use talos_photoshop_color::{PixelFormat, SampleType};
 
     #[test]
     fn upscale_tiled_produces_expected_2x_and_4x_shapes_without_panics() {

@@ -10,8 +10,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use talos_photoshop_geom::Rect;
+use talos_photoshop_raster::Surface;
 
 use crate::restyle::{RestyleParams, infer_preset, mix_restyle, stylize_local};
 
@@ -1420,7 +1420,7 @@ pub fn apply_neural_stack_surface(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::{PixelFormat, SampleType};
+    use talos_photoshop_color::{PixelFormat, SampleType};
 
     #[test]
     fn skin_smoothing_softens_blotch_while_retaining_sharp_edge() {

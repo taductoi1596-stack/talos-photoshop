@@ -2,17 +2,17 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 
 pub const COMMAND: &str = "help.reportBug";
 pub const SUPPORT_EMAIL: &str = crate::links::SUPPORT_EMAIL;
 pub const SUPPORT_MAILTO: &str = crate::links::SUPPORT_MAILTO;
 
 /// Format system and document diagnostics in Markdown for user review.
-pub fn diagnostics(app: &PhotocraftApp) -> String {
+pub fn diagnostics(app: &TalosPhotoshopApp) -> String {
     let mut lines = Vec::new();
     lines.push("### Talos Photoshop Diagnostics".to_string());
-    lines.push(format!("- **Version:** {}", photocraft_engine::build_info::long_version()));
+    lines.push(format!("- **Version:** {}", talos_photoshop_engine::build_info::long_version()));
     lines.push(format!("- **Platform:** {} {}", std::env::consts::OS, std::env::consts::ARCH));
     for line in crate::gpu_status::system_info(app) {
         lines.push(format!("- {line}"));
@@ -62,7 +62,7 @@ pub fn build_issue_url(title: &str, description: &str, diag: &str) -> String {
 }
 
 /// Render the bug report dialog body.
-pub fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, fields: &mut serde_json::Map<String, Value>) {
+pub fn body(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, fields: &mut serde_json::Map<String, Value>) {
     let diag = diagnostics(app);
     ui.label(tl!("Report an issue or bug with Talos Photoshop to ducoi1596@gmail.com. Review the diagnostic details below before submitting."));
     ui.add_space(8.0);
@@ -96,7 +96,7 @@ pub fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, fields: &mut serde_json:
 }
 
 /// Confirm action: build issue URL, open in browser if service available, and return JSON result.
-pub fn confirm(app: &mut PhotocraftApp, fields: &serde_json::Map<String, Value>) -> Result<Value, String> {
+pub fn confirm(app: &mut TalosPhotoshopApp, fields: &serde_json::Map<String, Value>) -> Result<Value, String> {
     let title = fields.get("title").and_then(Value::as_str).unwrap_or("");
     let desc = fields.get("description").and_then(Value::as_str).unwrap_or("");
     let diag = diagnostics(app);

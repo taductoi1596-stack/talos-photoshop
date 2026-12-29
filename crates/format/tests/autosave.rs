@@ -4,9 +4,9 @@ mod common;
 use std::sync::Arc;
 
 use common::*;
-use photocraft_color::{ColorMode, SampleType};
-use photocraft_doc::{DocId, Document};
-use photocraft_format::*;
+use talos_photoshop_color::{ColorMode, SampleType};
+use talos_photoshop_doc::{DocId, Document};
+use talos_photoshop_format::*;
 
 #[test]
 fn autosave_then_recover() {

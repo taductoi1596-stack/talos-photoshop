@@ -122,10 +122,10 @@ pub struct Metadata {
     /// Free-form key/value text (PNG tEXt/iTXt, TIFF ASCII tags).
     pub text: Vec<(String, String)>,
     /// Photoshop image resources (`8BIM` resource blocks): TIFF tag 34377. Kept opaque here;
-    /// `photocraft-io` reads and writes them through `photocraft-psd`.
+    /// `talos-photoshop-io` reads and writes them through `talos-photoshop-psd`.
     pub photoshop_resources: Option<Vec<u8>>,
     /// Photoshop layer data (TIFF tag 37724 `ImageSourceData`): a layered TIFF's layers. Kept
-    /// opaque here; `photocraft-io` reads and writes it through `photocraft-psd`.
+    /// opaque here; `talos-photoshop-io` reads and writes it through `talos-photoshop-psd`.
     pub photoshop_layers: Option<Vec<u8>>,
     /// TIFF tag 338 ExtraSamples: describes extra channels beyond base colour channels.
     /// 0 = unspecified (spot inks), 1 = associated alpha, 2 = unassociated alpha.
@@ -711,7 +711,7 @@ fn rgb_to_cmyk(r: f32, g: f32, b: f32) -> [f32; 4] {
 
 /// Convert normalized interleaved samples between layouts. Naive
 /// (non-colour-managed) formulas; colour-managed conversion belongs in
-/// `photocraft-color`.
+/// `talos-photoshop-color`.
 pub(crate) fn convert_layout(src: &[f32], from: ChannelLayout, to: ChannelLayout) -> Vec<f32> {
     if from == to {
         return src.to_vec();

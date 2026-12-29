@@ -12,14 +12,14 @@
 use std::hash::{Hash, Hasher};
 
 use egui::{Align2, Color32, Rect as ERect, Sense, Stroke, TextureHandle, pos2, vec2};
-use photocraft_algo::neural::{
+use talos_photoshop_algo::neural::{
     ColorizeProfile, NeuralStackParams, SkinSmoothingParams, apply_neural_stack_rgba,
 };
-use photocraft_doc::LayerContent;
-use photocraft_geom::Rect;
+use talos_photoshop_doc::LayerContent;
+use talos_photoshop_geom::Rect;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 
 pub const COMMAND: &str = "filter.neuralFilters";
 const PREVIEW_MAX_DIM: usize = 256;
@@ -100,7 +100,7 @@ pub fn reset(fields: &mut Map<String, Value>) {
     fields.insert("__compareOrig".into(), json!(false));
 }
 
-pub fn init(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
+pub fn init(app: &TalosPhotoshopApp, fields: &mut Map<String, Value>) {
     if !fields.get("skinSmoothing").is_some_and(Value::is_object) {
         reset(fields);
     }
@@ -143,7 +143,7 @@ struct PreviewCache {
     tex: TextureHandle,
 }
 
-fn extract_proxy(app: &PhotocraftApp) -> Option<(u64, usize, usize, Vec<f32>)> {
+fn extract_proxy(app: &TalosPhotoshopApp) -> Option<(u64, usize, usize, Vec<f32>)> {
     let d = app.session.active()?;
     let lid = d.active_layer?;
     let layer = d.doc.layer(lid)?;
@@ -248,7 +248,7 @@ fn paint_pill_switch(ui: &mut egui::Ui, rect: ERect, on: bool, accent: Color32, 
     resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
 
-pub fn body(app: &PhotocraftApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
+pub fn body(app: &TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
     let tok = crate::theme::Tokens::get(ui.ctx());
     let mut stack = read_stack(f);
     let mut tab = ActiveTab::from_id(f.get("__tab").and_then(Value::as_str).unwrap_or("skin"));

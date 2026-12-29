@@ -5,11 +5,11 @@
 //! Check Spelling is not implemented: it needs a word list per language, and no permissively
 //! licensed dictionary small enough to bundle (or a pure-Rust checker with one) was available.
 
-use photocraft_color::{BlendMode, PixelFormat};
-use photocraft_doc::vector::Path;
-use photocraft_doc::{DocId, Document, Layer, LayerContent, LayerId};
-use photocraft_geom::Rect;
-use photocraft_raster::{Surface, from_rgba_into, to_rgba};
+use talos_photoshop_color::{BlendMode, PixelFormat};
+use talos_photoshop_doc::vector::Path;
+use talos_photoshop_doc::{DocId, Document, Layer, LayerContent, LayerId};
+use talos_photoshop_geom::Rect;
+use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -184,7 +184,7 @@ pub fn fade_surface(before: &Surface, after: &mut Surface, area: Rect, mode: Ble
         } else {
             let rb = to_rgba(&fmt, pb);
             let ra = to_rgba(&fmt, pa);
-            let blended = photocraft_color::blend::composite(mode, rb, ra, 1.0);
+            let blended = talos_photoshop_color::blend::composite(mode, rb, ra, 1.0);
             let mut o = [0.0f32; 4];
             lerp_premul(&rb, &blended, &mut o, true);
             let mut enc = [0.0f32; 8];
@@ -260,12 +260,12 @@ fn purge(s: &mut Session, what: &str) -> Result<Value> {
         }
     }
     if what == "all" {
-        let fx = photocraft_compose::purge_effect_cache();
+        let fx = talos_photoshop_compose::purge_effect_cache();
         if fx > 0 {
             freed += fx;
             items.push("effect cache");
         }
-        let masks = photocraft_compose::masks::purge_cache();
+        let masks = talos_photoshop_compose::masks::purge_cache();
         if masks > 0 {
             freed = freed.saturating_add(masks);
             items.push("mask cache");
@@ -275,7 +275,7 @@ fn purge(s: &mut Session, what: &str) -> Result<Value> {
             freed = freed.saturating_add(stages);
             items.push("smart filter cache");
         }
-        let strokes = photocraft_compose::shape_split::purge_cache();
+        let strokes = talos_photoshop_compose::shape_split::purge_cache();
         if strokes > 0 {
             freed = freed.saturating_add(strokes);
             items.push("shape stroke cache");
@@ -297,7 +297,7 @@ fn can_purge_histories(s: &Session) -> std::result::Result<(), String> {
 }
 fn can_purge_all(s: &Session) -> std::result::Result<(), String> {
     can_purge_histories(s).or_else(|_| can_purge_clipboard(s)).or_else(|_| {
-        if photocraft_compose::effect_cache_bytes() > 0 || photocraft_compose::masks::cache_bytes() > 0 || crate::smart_cmds::stack_cache_bytes() > 0 {
+        if talos_photoshop_compose::effect_cache_bytes() > 0 || talos_photoshop_compose::masks::cache_bytes() > 0 || crate::smart_cmds::stack_cache_bytes() > 0 {
             Ok(())
         } else {
             Err("nothing to purge".into())
@@ -463,7 +463,7 @@ fn delete_and_fill(s: &mut Session, _: &Value) -> Result<Value> {
 }
 
 fn content_aware_fill_as(s: &mut Session, p: &Value, cmd: &'static str, label: &'static str) -> Result<Value> {
-    use photocraft_algo::content_aware::{FillOptions, auto_sampling_with, color_level, fill_owned, rotation_level};
+    use talos_photoshop_algo::content_aware::{FillOptions, auto_sampling_with, color_level, fill_owned, rotation_level};
     let id = pixel_layer(s).map_err(EngineError::Other)?;
     let st = s.active().ok_or(EngineError::NoDocument)?;
     let doc = st.doc.clone();
@@ -552,7 +552,7 @@ fn content_aware_fill_as(s: &mut Session, p: &Value, cmd: &'static str, label: &
             ctx.check()?;
             // Auto: only what looks like the selection's surroundings.
             if sampling == "auto" || sampling == "painted" {
-                source = auto_sampling_with(w, h, n, &img, &hole, &photocraft_raster::Interrupt::cancel_only(&cancel)).map_err(|_| EngineError::Cancelled)?;
+                source = auto_sampling_with(w, h, n, &img, &hole, &talos_photoshop_raster::Interrupt::cancel_only(&cancel)).map_err(|_| EngineError::Cancelled)?;
             }
             if let Some(strokes) = painted_sampling.as_ref() {
                 sampling_strokes(&mut source, w, h, window, doc.bounds(), strokes, cmd)?;
@@ -748,7 +748,7 @@ fn cas_pixels(
     (nw, nh): (usize, usize),
     amount: f32,
 ) -> Result<Vec<f32>> {
-    use photocraft_algo::seam::{carve_with, resize_bilinear, skin_mask};
+    use talos_photoshop_algo::seam::{carve_with, resize_bilinear, skin_mask};
     let n = fmt.channels();
     if skin_tones {
         let rgba: Vec<f32> = img.chunks_exact(n).flat_map(|px| to_rgba(&fmt, px)).collect();
@@ -1112,8 +1112,8 @@ fn preset_names(s: &Session, kind: &str) -> Option<Vec<String>> {
             .map(String::from)
             .collect();
             list.extend(s.presets.contours.iter().map(|c| match c {
-                photocraft_doc::Contour::Linear => "Linear".to_string(),
-                photocraft_doc::Contour::Custom { name, .. } => name.clone(),
+                talos_photoshop_doc::Contour::Linear => "Linear".to_string(),
+                talos_photoshop_doc::Contour::Custom { name, .. } => name.clone(),
             }));
             list
         }
@@ -1267,17 +1267,17 @@ fn preset_manager(s: &mut Session, p: &Value) -> Result<Value> {
                     }
                     if let Some(c) = s.presets.contours.get_mut(i - 12) {
                         match c {
-                            photocraft_doc::Contour::Linear => {
-                                *c = photocraft_doc::Contour::Custom {
+                            talos_photoshop_doc::Contour::Linear => {
+                                *c = talos_photoshop_doc::Contour::Custom {
                                     name: new,
                                     points: vec![
-                                        photocraft_doc::adjust::CurvePoint { input: 0.0, output: 0.0 },
-                                        photocraft_doc::adjust::CurvePoint { input: 1.0, output: 1.0 },
+                                        talos_photoshop_doc::adjust::CurvePoint { input: 0.0, output: 0.0 },
+                                        talos_photoshop_doc::adjust::CurvePoint { input: 1.0, output: 1.0 },
                                     ],
                                     corners: vec![],
                                 };
                             }
-                            photocraft_doc::Contour::Custom { name, .. } => *name = new,
+                            talos_photoshop_doc::Contour::Custom { name, .. } => *name = new,
                         }
                     }
                 }
@@ -1334,16 +1334,16 @@ fn preset_manager(s: &mut Session, p: &Value) -> Result<Value> {
 pub struct PresetFile {
     pub format: String,
     pub version: u32,
-    pub brushes: Vec<photocraft_paint::BrushPreset>,
+    pub brushes: Vec<talos_photoshop_paint::BrushPreset>,
     pub custom_shapes: Vec<CustomShape>,
     pub swatches: Vec<crate::presets::swatches::Swatch>,
     pub gradients: Vec<crate::presets::gradients::GradientPreset>,
     pub styles: Vec<crate::presets::styles::StylePreset>,
     pub tool_presets: Vec<crate::presets::tools::ToolPreset>,
-    pub contours: Vec<photocraft_doc::Contour>,
+    pub contours: Vec<talos_photoshop_doc::Contour>,
 }
 
-pub const PRESET_FORMAT: &str = "photocraft-presets";
+pub const PRESET_FORMAT: &str = "talos-photoshop-presets";
 
 fn export_import(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "edit.presets.exportImportPresets";
@@ -1359,7 +1359,7 @@ fn export_import(s: &mut Session, p: &Value) -> Result<Value> {
                 format: PRESET_FORMAT.into(),
                 version: 1,
                 brushes: if want("brushes") {
-                    let mut out: Vec<photocraft_paint::BrushPreset> =
+                    let mut out: Vec<talos_photoshop_paint::BrushPreset> =
                         s.tools.presets.iter().filter(|b| !b.builtin || bool_or(p, "includeBuiltins", false)).cloned().collect();
                     // The file embeds every bitmap: load the tips the preset store keeps (#1843).
                     for b in &mut out {
@@ -1455,12 +1455,12 @@ fn export_import(s: &mut Session, p: &Value) -> Result<Value> {
             if want("contours") {
                 for c in file.contours {
                     let name = match &c {
-                        photocraft_doc::Contour::Linear => "Linear",
-                        photocraft_doc::Contour::Custom { name, .. } => name.as_str(),
+                        talos_photoshop_doc::Contour::Linear => "Linear",
+                        talos_photoshop_doc::Contour::Custom { name, .. } => name.as_str(),
                     };
                     if !s.presets.contours.iter().any(|x| match x {
-                        photocraft_doc::Contour::Linear => name == "Linear",
-                        photocraft_doc::Contour::Custom { name: n, .. } => n == name,
+                        talos_photoshop_doc::Contour::Linear => name == "Linear",
+                        talos_photoshop_doc::Contour::Custom { name: n, .. } => n == name,
                     }) {
                         s.presets.contours.push(c);
                     }

@@ -15,8 +15,8 @@
 
 use std::collections::HashMap;
 
-use photocraft_doc::{Knot, Path, PathOp, Subpath};
-use photocraft_geom::{Point, Rect};
+use talos_photoshop_doc::{Knot, Path, PathOp, Subpath};
+use talos_photoshop_geom::{Point, Rect};
 
 type P = (f64, f64);
 

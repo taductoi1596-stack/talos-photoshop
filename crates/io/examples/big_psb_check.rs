@@ -1,6 +1,6 @@
-//! Opens the files written by `photocraft-psd`'s `big_psb` example and checks their pixels.
+//! Opens the files written by `talos-photoshop-psd`'s `big_psb` example and checks their pixels.
 //!
-//! `cargo run --release -p photocraft-io --example big_psb_check -- <file.psb>...`
+//! `cargo run --release -p talos-photoshop-io --example big_psb_check -- <file.psb>...`
 
 fn sample(x: u32, y: u32, c: u32, rle: bool) -> u8 {
     if c == 3 {
@@ -14,7 +14,7 @@ fn main() {
     for path in std::env::args().skip(1) {
         let rle = path.contains("rle");
         let t = std::time::Instant::now();
-        let bytes = match photocraft_format::read_file(std::path::Path::new(&path)) {
+        let bytes = match talos_photoshop_format::read_file(std::path::Path::new(&path)) {
             Ok(b) => b,
             Err(e) => {
                 println!("{path}: read failed: {e}");
@@ -23,7 +23,7 @@ fn main() {
         };
         let read_s = t.elapsed().as_secs_f64();
         let t = std::time::Instant::now();
-        let res = match photocraft_io::import(&path, &bytes) {
+        let res = match talos_photoshop_io::import(&path, &bytes) {
             Ok(r) => r,
             Err(e) => {
                 println!("{path}: import failed: {e}");
@@ -34,7 +34,7 @@ fn main() {
         // With SAVE set: save as PSB, then check the re-opened file instead.
         let res = if std::env::var_os("SAVE").is_some() {
             let t = std::time::Instant::now();
-            let out = match photocraft_io::export(&res.document, "x.psb", &photocraft_io::ExportOptions::default()) {
+            let out = match talos_photoshop_io::export(&res.document, "x.psb", &talos_photoshop_io::ExportOptions::default()) {
                 Ok(o) => o,
                 Err(e) => {
                     println!("{path}: save failed: {e}");
@@ -43,7 +43,7 @@ fn main() {
             };
             println!("{path}: saved {:.2} GB in {:.1} s, warnings {:?}", out.bytes.len() as f64 / 1e9, t.elapsed().as_secs_f64(), out.warnings);
             drop(res);
-            match photocraft_io::import("x.psb", &out.bytes) {
+            match talos_photoshop_io::import("x.psb", &out.bytes) {
                 Ok(r) => r,
                 Err(e) => {
                     println!("{path}: re-open failed: {e}");

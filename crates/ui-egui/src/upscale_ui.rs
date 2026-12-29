@@ -4,7 +4,7 @@
 
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 
 pub const COMMAND: &str = "image.generativeUpscale";
 
@@ -31,7 +31,7 @@ pub fn reset(fields: &mut Map<String, Value>) {
     fields.insert("engine".into(), json!("auto"));
 }
 
-pub fn init(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
+pub fn init(app: &TalosPhotoshopApp, fields: &mut Map<String, Value>) {
     if let Some(d) = app.session.active() {
         fields.insert("__srcW".into(), json!(d.doc.size.width));
         fields.insert("__srcH".into(), json!(d.doc.size.height));
@@ -53,7 +53,7 @@ pub fn init(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
     }
 }
 
-pub fn body(app: &PhotocraftApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
+pub fn body(app: &TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
     let tok = crate::theme::Tokens::get(ui.ctx());
     let (sw, sh) = app
         .session
@@ -145,7 +145,7 @@ mod tests {
         assert_eq!(fields["engine"], json!("auto"));
 
         fields.insert("engine".into(), json!("cloud"));
-        let app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), crate::Services::default());
         init(&app, &mut fields);
         assert_eq!(fields["engine"], json!("auto"));
     }

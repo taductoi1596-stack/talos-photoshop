@@ -2733,7 +2733,7 @@
 	Move to	Μετακίνηση σε
 	NTSC Colors	Χρώματα NTSC
 	Name:	Όνομα:
-	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= photocraft`.	Η μεταφορά και απόθεση αρχείων δεν υποστηρίζεται ακόμη στο Wayland. Χρησιμοποιήστε Αρχείο › Άνοιγμα ή εκτελέστε το Talos Photoshop μέσω XWayland με `WAYLAND_DISPLAY= photocraft`.
+	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= talos-photoshop`.	Η μεταφορά και απόθεση αρχείων δεν υποστηρίζεται ακόμη στο Wayland. Χρησιμοποιήστε Αρχείο › Άνοιγμα ή εκτελέστε το Talos Photoshop μέσω XWayland με `WAYLAND_DISPLAY= talos-photoshop`.
 	Nearest Neighbor	Πλησιέστερος γείτονας
 	Nearest Neighbor (hard edges)	Πλησιέστερος γείτονας (σκληρές ακμές)
 	Nearest neighbor	Πλησιέστερος γείτονας
@@ -4007,3 +4007,8 @@ curves	Smooth	Εξομάλυνση
 	Tight Short	Σφιχτό κοντό
 	Title:	Τίτλος:
 	View Release Notes	Προβολή σημειώσεων έκδοσης
+	Official website: https://talos.giize.com/	Επίσημος ιστότοπος: https://talos.giize.com/
+	Report an issue or bug with Talos Photoshop to ducoi1596@gmail.com. Review the diagnostic details below before submitting.	Αναφέρετε ένα πρόβλημα ή σφάλμα στο Talos Photoshop στο ducoi1596@gmail.com. Ελέγξτε τα διαγνωστικά παρακάτω πριν από την υποβολή.
+	Send Support Email	Αποστολή email υποστήριξης
+	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — επεξεργαστής εικόνας από Talos-photoshop.
+	Visit Website	Επίσκεψη ιστότοπου

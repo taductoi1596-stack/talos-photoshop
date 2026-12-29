@@ -1,7 +1,7 @@
 //! Photographic relight: recover shading with a blur (Retinex) and replace it with a
 //! Lambertian lamp whose direction comes from angle / elevation.
 
-use photocraft_geom::Rect;
+use talos_photoshop_geom::Rect;
 use serde::{Deserialize, Serialize};
 
 use crate::Ctx;
@@ -557,8 +557,8 @@ fn relight_3d_rect(src: &Image, out: Rect, ctx: &Ctx, spec: &Relight3dSpec<'_>, 
 mod tests {
     use super::*;
     use crate::{FilterParams, Halo, apply, apply_tiled, output_area};
-    use photocraft_color::{ColorMode, PixelFormat, SampleType};
-    use photocraft_raster::Surface;
+    use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
+    use talos_photoshop_raster::Surface;
 
     fn fmt(s: SampleType) -> PixelFormat {
         PixelFormat::new(ColorMode::Rgb, s, true)

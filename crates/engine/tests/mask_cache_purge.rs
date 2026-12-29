@@ -1,12 +1,12 @@
 //! One integration-test process keeps its global mask cache isolated from parallel unit tests.
 use std::sync::Arc;
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_compose::masks;
-use photocraft_doc::{Layer, LayerMask};
-use photocraft_engine::Session;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
+use talos_photoshop_compose::masks;
+use talos_photoshop_doc::{Layer, LayerMask};
+use talos_photoshop_engine::Session;
+use talos_photoshop_geom::Rect;
+use talos_photoshop_raster::Surface;
 use serde_json::json;
 
 #[test]

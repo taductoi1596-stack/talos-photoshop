@@ -3761,7 +3761,7 @@ layerLabel	No Color	Sem cor
 	Mezzotint	Meia-tinta
 	Mosaic	Mosaico
 	Motion Blur	Desfoque de movimento
-	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= photocraft`.	Arrastar e soltar arquivos nativamente ainda não é suportado no Wayland. Use Arquivo › Abrir ou execute o Talos Photoshop sob XWayland com `WAYLAND_DISPLAY= photocraft`.
+	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= talos-photoshop`.	Arrastar e soltar arquivos nativamente ainda não é suportado no Wayland. Use Arquivo › Abrir ou execute o Talos Photoshop sob XWayland com `WAYLAND_DISPLAY= talos-photoshop`.
 	Neon Glow	Brilho neon
 	New Guide Layout	Novo layout de guias
 	New Video Layer from File	Nova camada de vídeo a partir de arquivo
@@ -4097,3 +4097,8 @@ layerLabel	No Color	Sem cor
 	Tight Short	Fechado curto
 	Title:	Título:
 	View Release Notes	Ver notas da versão
+	Official website: https://talos.giize.com/	Site oficial: https://talos.giize.com/
+	Report an issue or bug with Talos Photoshop to ducoi1596@gmail.com. Review the diagnostic details below before submitting.	Relate um problema ou bug no Talos Photoshop para ducoi1596@gmail.com. Revise os detalhes de diagnóstico abaixo antes de enviar.
+	Send Support Email	Enviar e-mail de suporte
+	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — editor de imagens da Talos-photoshop.
+	Visit Website	Visitar site

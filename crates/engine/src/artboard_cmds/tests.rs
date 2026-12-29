@@ -1,5 +1,5 @@
 use super::*;
-use photocraft_geom::Rect;
+use talos_photoshop_geom::Rect;
 
 fn session(depth: u32) -> Session {
     let mut s = Session::new();
@@ -15,7 +15,7 @@ fn add_square(s: &mut Session, r: Rect, rgba: [f32; 4]) -> LayerId {
     s.edit("sq", |doc, active| {
         let fmt = doc.pixel_format();
         let mut l = Layer::raster(doc.next_layer_name("Layer"), fmt);
-        l.surface_mut().unwrap().fill_rect(r, &photocraft_raster::from_rgba(&fmt, rgba));
+        l.surface_mut().unwrap().fill_rect(r, &talos_photoshop_raster::from_rgba(&fmt, rgba));
         let id = doc.insert_above(None, l);
         *active = Some(id);
         Ok(id)
@@ -56,7 +56,7 @@ fn from_layers_and_group_then_compose_clips() {
         assert_eq!(doc(&s).artboard_of(red), Some(gid));
         // Grow the board; the white background shows around the square, nothing outside it.
         s.execute("layer.artboard.set", json!({"width": 40, "height": 40})).unwrap();
-        let px = |s: &Session, x, y| photocraft_compose::render(doc(s), Rect::new(x, y, x + 1, y + 1)).px[0];
+        let px = |s: &Session, x, y| talos_photoshop_compose::render(doc(s), Rect::new(x, y, x + 1, y + 1)).px[0];
         assert!(px(&s, 40, 40)[0] > 0.99 && px(&s, 40, 40)[1] > 0.99, "{depth}");
         assert!(px(&s, 15, 15)[1] < 0.01);
         // Moving the board moves its contents.
@@ -139,7 +139,7 @@ fn export_to_files_and_pdf() {
     add_square(&mut s, Rect::new(0, 0, 10, 10), [1.0, 0.0, 0.0, 1.0]);
     s.execute("layer.new.artboardFromLayers", json!({"name": "Red Board"})).unwrap();
     s.execute("layer.new.artboard", json!({"rect": [20, 0, 30, 15], "name": "Empty/One", "background": "transparent"})).unwrap();
-    let dir = std::env::temp_dir().join(format!("photocraft-artboards-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("talos-photoshop-artboards-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let d = dir.to_string_lossy().into_owned();
@@ -148,13 +148,13 @@ fn export_to_files_and_pdf() {
     assert_eq!(files.len(), 2);
     assert!(files[0].ends_with("site_Empty_One.png"), "{files:?}");
     assert!(files[1].ends_with("site_Red Board.png"), "{files:?}");
-    let img = photocraft_io::import("x.png", &std::fs::read(&files[1]).unwrap()).unwrap().document;
+    let img = talos_photoshop_io::import("x.png", &std::fs::read(&files[1]).unwrap()).unwrap().document;
     assert_eq!((img.size.width, img.size.height), (10, 10));
-    let img2 = photocraft_io::import("x.png", &std::fs::read(&files[0]).unwrap()).unwrap().document;
+    let img2 = talos_photoshop_io::import("x.png", &std::fs::read(&files[0]).unwrap()).unwrap().document;
     assert_eq!((img2.size.width, img2.size.height), (30, 15));
     // Layered PSD keeps the board, moved to the origin.
     let r = s.execute("file.export.artboardsToFiles", json!({"dir": d, "prefix": "", "format": "psd", "artboards": [doc(&s).artboards()[0].0.0]})).unwrap();
-    let psd = photocraft_io::import("x.psd", &std::fs::read(r["files"][0].as_str().unwrap()).unwrap()).unwrap().document;
+    let psd = talos_photoshop_io::import("x.psd", &std::fs::read(r["files"][0].as_str().unwrap()).unwrap()).unwrap().document;
     assert_eq!(psd.artboards()[0].2.rect, Rect::new(0, 0, 10, 10));
     let pdf = join(&d, "boards.pdf");
     let r = s.execute("file.export.artboardsToPdf", json!({"path": pdf})).unwrap();
@@ -188,21 +188,21 @@ fn artboards_to_pdf_exports_vector_shapes_and_text() {
     s.edit("add", |doc, _| {
         let tl = Layer::new(
             "Text 1",
-            LayerContent::Text(photocraft_doc::TextLayer {
+            LayerContent::Text(talos_photoshop_doc::TextLayer {
                 text: "Hello Vector Artboard".into(),
                 size_pt: 16.0,
-                color: photocraft_color::Color::BLACK,
+                color: talos_photoshop_color::Color::BLACK,
                 ..Default::default()
             }),
         );
 
-        let sub = photocraft_doc::Subpath::polygon(&[(10.0, 10.0), (50.0, 10.0), (50.0, 50.0), (10.0, 50.0)]);
-        let path = photocraft_doc::Path::new(vec![sub]);
+        let sub = talos_photoshop_doc::Subpath::polygon(&[(10.0, 10.0), (50.0, 10.0), (50.0, 50.0), (10.0, 50.0)]);
+        let path = talos_photoshop_doc::Path::new(vec![sub]);
         let sl = Layer::new(
             "Shape 1",
-            LayerContent::Shape(photocraft_doc::ShapeLayer {
+            LayerContent::Shape(talos_photoshop_doc::ShapeLayer {
                 path,
-                fill: Some(photocraft_doc::Fill::Solid(photocraft_color::Color::rgb(1.0, 0.0, 0.0))),
+                fill: Some(talos_photoshop_doc::Fill::Solid(talos_photoshop_color::Color::rgb(1.0, 0.0, 0.0))),
                 ..Default::default()
             }),
         );
@@ -215,7 +215,7 @@ fn artboards_to_pdf_exports_vector_shapes_and_text() {
     })
     .unwrap();
 
-    let dir = std::env::temp_dir().join(format!("photocraft-artboards-vec-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("talos-photoshop-artboards-vec-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let pdf = join(&dir.to_string_lossy(), "vector_board.pdf");
@@ -366,7 +366,7 @@ fn artboards_at_ordinary_coordinates_still_place_and_edit() {
 fn export_rejects_a_board_too_far_from_the_origin() {
     let mut s = session(8);
     s.execute("layer.new.artboard", json!({"x": i32::MIN, "width": 50, "height": 50, "name": "Far"})).unwrap();
-    let dir = std::env::temp_dir().join(format!("photocraft-artboards-931-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("talos-photoshop-artboards-931-{}", std::process::id()));
     let d = dir.to_string_lossy().into_owned();
     // Moving the board to the origin needs dx = 2^31, one past i32::MAX: an error, not a panic.
     let err = s.execute("file.export.artboardsToFiles", json!({"dir": d})).unwrap_err().to_string();
@@ -393,7 +393,7 @@ fn board_with_square(s: &mut Session) -> LayerId {
 }
 
 fn red_at(s: &Session, x: i32, y: i32) -> bool {
-    let px = photocraft_compose::render(doc(s), Rect::new(x, y, x + 1, y + 1)).px[0];
+    let px = talos_photoshop_compose::render(doc(s), Rect::new(x, y, x + 1, y + 1)).px[0];
     px[0] > 0.99 && px[1] < 0.01 && px[3] > 0.99
 }
 
@@ -508,12 +508,12 @@ fn moving_an_artboard_past_the_canvas_keeps_its_shapes_whole() {
 /// what PhotoCraft would draw, a solid block, so a re-render shows) and Photoshop's `TySh`.
 fn add_imported_type(s: &mut Session, block: Rect) -> LayerId {
     s.edit("type", |doc, active| {
-        let mut t = photocraft_doc::TextLayer { text: "Hello!".into(), font_family: "No Such Font".into(), size_pt: 26.0, ..Default::default() };
-        t.transform = photocraft_geom::Affine::translate(f64::from(block.x0), f64::from(block.y1));
-        t.psd_raw = Some(std::sync::Arc::new(photocraft_text::psd::build_tysh(&t, 72.0, None)));
+        let mut t = talos_photoshop_doc::TextLayer { text: "Hello!".into(), font_family: "No Such Font".into(), size_pt: 26.0, ..Default::default() };
+        t.transform = talos_photoshop_geom::Affine::translate(f64::from(block.x0), f64::from(block.y1));
+        t.psd_raw = Some(std::sync::Arc::new(talos_photoshop_text::psd::build_tysh(&t, 72.0, None)));
         let fmt = doc.pixel_format();
-        let mut cache = photocraft_raster::Surface::new(fmt);
-        cache.fill_rect(block, &photocraft_raster::from_rgba(&fmt, [0.4, 0.2, 0.6, 1.0]));
+        let mut cache = talos_photoshop_raster::Surface::new(fmt);
+        cache.fill_rect(block, &talos_photoshop_raster::from_rgba(&fmt, [0.4, 0.2, 0.6, 1.0]));
         t.cache = Some(cache);
         let id = doc.insert_above(None, Layer::new("Hello!", LayerContent::Text(t)));
         *active = Some(id);
@@ -522,7 +522,7 @@ fn add_imported_type(s: &mut Session, block: Rect) -> LayerId {
     .unwrap()
 }
 
-fn type_layer(doc: &Document, id: LayerId) -> photocraft_doc::TextLayer {
+fn type_layer(doc: &Document, id: LayerId) -> talos_photoshop_doc::TextLayer {
     match &doc.layer(id).unwrap().content {
         LayerContent::Text(t) => t.clone(),
         other => panic!("not a type layer: {}", other.kind_name()),
@@ -548,9 +548,9 @@ fn artboard_export_keeps_imported_type_as_rendered() {
         // The same pixels, moved to the board's origin: not re-rendered.
         let c = t.cache.as_ref().unwrap();
         assert_eq!(c.content_bounds(), Rect::new(10, 10, 40, 20), "depth {depth}");
-        let px = photocraft_raster::to_rgba(&c.format(), &c.pixel(15, 15));
+        let px = talos_photoshop_raster::to_rgba(&c.format(), &c.pixel(15, 15));
         assert!((px[0] - 0.4).abs() < 0.01 && (px[2] - 0.6).abs() < 0.01, "depth {depth}: {px:?}");
-        let tysh = photocraft_text::psd::parse_tysh(t.psd_raw.as_deref().unwrap()).unwrap();
+        let tysh = talos_photoshop_text::psd::parse_tysh(t.psd_raw.as_deref().unwrap()).unwrap();
         assert_eq!((tysh.transform.m[4], tysh.transform.m[5]), (10.0, 20.0), "the PSD position moves with it");
     }
 }

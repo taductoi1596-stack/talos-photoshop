@@ -1,8 +1,8 @@
 //! Running a filter plug-in over a surface, band by band.
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_geom::{Rect, TILE_SIZE, TileCoord};
-use photocraft_raster::Surface;
+use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
+use talos_photoshop_geom::{Rect, TILE_SIZE, TileCoord};
+use talos_photoshop_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::manifest::Area;
@@ -91,17 +91,17 @@ impl Plugin {
     /// returns the new surface. `canvas` is the document bounds; `selection` (coverage in
     /// channel 0) limits and feathers the result, as for built-in filters.
     pub fn apply(&self, surface: &Surface, canvas: Rect, selection: Option<&Surface>, params: &Value) -> Result<Surface> {
-        self.apply_with_interrupt(surface, canvas, selection, params, &photocraft_raster::Interrupt::NONE)
+        self.apply_with_interrupt(surface, canvas, selection, params, &talos_photoshop_raster::Interrupt::NONE)
     }
 
-    /// [`Plugin::apply`] taking an [`photocraft_raster::Interrupt`] for progress reporting and cancellation (ABI v2).
+    /// [`Plugin::apply`] taking an [`talos_photoshop_raster::Interrupt`] for progress reporting and cancellation (ABI v2).
     pub fn apply_with_interrupt(
         &self,
         surface: &Surface,
         canvas: Rect,
         selection: Option<&Surface>,
         params: &Value,
-        ctl: &photocraft_raster::Interrupt,
+        ctl: &talos_photoshop_raster::Interrupt,
     ) -> Result<Surface> {
         if self.manifest().kind != crate::manifest::Kind::Filter {
             return Err(Error::Manifest(format!(

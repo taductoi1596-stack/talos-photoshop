@@ -1,8 +1,8 @@
 //! Content-Aware Move drags and its Transform On Drop box shown with the result: once the pointer
 //! (or the box) rests for a moment, the move is computed as a background job
-//! ([`photocraft_engine::retouch_cmds::content_aware_move_preview`]: a smaller sampling window than
+//! ([`talos_photoshop_engine::retouch_cmds::content_aware_move_preview`]: a smaller sampling window than
 //! the command; a selection too large for that streams coarse-to-fine frames from
-//! [`photocraft_engine::retouch_cmds::content_aware_move_progressive_preview`]) and the canvas shows
+//! [`talos_photoshop_engine::retouch_cmds::content_aware_move_progressive_preview`]) and the canvas shows
 //! the document with it, each finer frame replacing the last. Any change of
 //! the offset, scale or rotation cancels the job and starts the wait again, so the UI never waits
 //! for the blend. Releasing (or Enter) runs the exact `paint.contentAwareMove`; the document is
@@ -11,11 +11,11 @@
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use photocraft_doc::{DocId, Document};
-use photocraft_engine::jobs::JobCtx;
+use talos_photoshop_doc::{DocId, Document};
+use talos_photoshop_engine::jobs::JobCtx;
 use serde_json::Value;
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 use crate::state::Tool;
 
 /// Preview keys: `BASE + n`, one per result shown (see `canvas::display_doc`).
@@ -28,7 +28,7 @@ const POLL_MS: u64 = 40;
 /// What a preview worker sends: each frame (the last one is the finest), then how it ended.
 enum Msg {
     Frame(Box<Document>),
-    Done(photocraft_engine::Result<()>),
+    Done(talos_photoshop_engine::Result<()>),
 }
 
 struct Running {
@@ -69,7 +69,7 @@ impl Drop for CamPreview {
 
 /// `paint.contentAwareMove`'s params for what the pointer or the box has now; `None` without a
 /// move to preview.
-fn wanted(app: &mut PhotocraftApp) -> Option<Value> {
+fn wanted(app: &mut TalosPhotoshopApp) -> Option<Value> {
     if app.ui.tool != Tool::ContentAwareMove || cfg!(target_arch = "wasm32") {
         return None;
     }
@@ -92,14 +92,14 @@ fn wanted(app: &mut PhotocraftApp) -> Option<Value> {
 
 /// The document to show for the move on document `idx`: with the move applied, once its preview
 /// has been computed for the current offset and transform.
-pub(crate) fn display_doc(app: &mut PhotocraftApp, idx: usize) -> Option<(Arc<Document>, u64)> {
+pub(crate) fn display_doc(app: &mut TalosPhotoshopApp, idx: usize) -> Option<(Arc<Document>, u64)> {
     if app.session.active_index() != Some(idx) {
         return None;
     }
     step(app, crate::gpu_canvas::now_ms())
 }
 
-fn step(app: &mut PhotocraftApp, now: f64) -> Option<(Arc<Document>, u64)> {
+fn step(app: &mut TalosPhotoshopApp, now: f64) -> Option<(Arc<Document>, u64)> {
     let Some(params) = wanted(app) else {
         app.cam_preview = None;
         return None;
@@ -136,7 +136,7 @@ fn step(app: &mut PhotocraftApp, now: f64) -> Option<(Arc<Document>, u64)> {
             match r.rx.try_recv() {
                 Ok(Msg::Frame(d)) => {
                     // Duotone documents display through their inks.
-                    let d = photocraft_engine::mode_cmds::display_document(&d).unwrap_or(*d);
+                    let d = talos_photoshop_engine::mode_cmds::display_document(&d).unwrap_or(*d);
                     p.shown = Some((r.key.clone(), Arc::new(d)));
                     p.serial += 1;
                     p.frames += 1;
@@ -174,11 +174,11 @@ fn step(app: &mut PhotocraftApp, now: f64) -> Option<(Arc<Document>, u64)> {
 }
 
 /// Compute the preview of `params` on a worker thread.
-fn start(app: &PhotocraftApp, params: &Value, key: String) -> Option<Running> {
+fn start(app: &TalosPhotoshopApp, params: &Value, key: String) -> Option<Running> {
     // The plain preview for a small selection; a larger one streams frames, coarse to fine.
-    let job = match photocraft_engine::retouch_cmds::content_aware_move_preview(&app.session, params) {
+    let job = match talos_photoshop_engine::retouch_cmds::content_aware_move_preview(&app.session, params) {
         Ok(job) => job,
-        Err(_) => photocraft_engine::retouch_cmds::content_aware_move_progressive_preview(&app.session, params).ok()?,
+        Err(_) => talos_photoshop_engine::retouch_cmds::content_aware_move_progressive_preview(&app.session, params).ok()?,
     };
     let ctx = JobCtx::new();
     let (tx, rx) = std::sync::mpsc::channel();
@@ -196,7 +196,7 @@ fn start(app: &PhotocraftApp, params: &Value, key: String) -> Option<Running> {
 }
 
 /// Keep frames coming while a preview waits out its debounce or computes.
-pub(crate) fn wake(app: &PhotocraftApp, ctx: &egui::Context) {
+pub(crate) fn wake(app: &TalosPhotoshopApp, ctx: &egui::Context) {
     let Some(p) = &app.cam_preview else { return };
     if p.running.is_some() {
         ctx.request_repaint_after(std::time::Duration::from_millis(POLL_MS));
@@ -207,7 +207,7 @@ pub(crate) fn wake(app: &PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// Whether the canvas shows a preview.
-pub(crate) fn showing(app: &PhotocraftApp) -> bool {
+pub(crate) fn showing(app: &TalosPhotoshopApp) -> bool {
     app.cam_preview.as_ref().is_some_and(|p| p.shown.as_ref().is_some_and(|s| s.0 == p.key))
 }
 
@@ -223,7 +223,7 @@ mod tests {
 
     #[test]
     fn the_drag_previews_the_move_after_it_rests_and_never_touches_the_document() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
         app.run("paint.pencil", json!({"points": [[16, 30], [28, 30]], "size": 4, "color": "#0000ff"})).unwrap();
         app.run("select.lasso", json!({"points": [[6, 14], [38, 14], [38, 46], [6, 46]]})).unwrap();
@@ -266,7 +266,7 @@ mod tests {
 
     #[test]
     fn the_transform_on_drop_box_previews_the_dropped_patch() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 100, "height": 60})).unwrap();
         app.run("paint.pencil", json!({"points": [[16, 30], [28, 30]], "size": 4, "color": "#0000ff"})).unwrap();
         app.run("select.lasso", json!({"points": [[6, 14], [38, 14], [38, 46], [6, 46]]})).unwrap();
@@ -295,11 +295,11 @@ mod tests {
 
     #[test]
     fn a_selection_too_large_for_the_plain_preview_streams_progressive_frames() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
         app.run("select.rect", json!({"x": 10, "y": 10, "width": 300, "height": 300})).unwrap();
-        assert!(photocraft_engine::retouch_cmds::content_aware_move_preview(&app.session, &json!({"offset": [200, 0]})).is_err());
-        let steps = photocraft_engine::retouch_cmds::content_aware_move_progressive_preview(&app.session, &json!({"offset": [200, 0]})).unwrap().steps().len();
+        assert!(talos_photoshop_engine::retouch_cmds::content_aware_move_preview(&app.session, &json!({"offset": [200, 0]})).is_err());
+        let steps = talos_photoshop_engine::retouch_cmds::content_aware_move_progressive_preview(&app.session, &json!({"offset": [200, 0]})).unwrap().steps().len();
         assert!(steps >= 2);
         app.ui.tool = Tool::ContentAwareMove;
         let m = egui::Modifiers::NONE;
@@ -331,7 +331,7 @@ mod tests {
 
     #[test]
     fn a_move_the_command_refuses_is_not_previewed_or_retried() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 4200, "height": 4200})).unwrap();
         // Past what the command itself takes (16 Mpx), so no preview either.
         app.run("select.rect", json!({"x": 0, "y": 0, "width": 4100, "height": 4100})).unwrap();

@@ -6,10 +6,10 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::{Mutex, OnceLock};
 
-use photocraft_color::{PixelFormat, SampleType};
-use photocraft_doc::vector::ShapeLayer;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use talos_photoshop_color::{PixelFormat, SampleType};
+use talos_photoshop_doc::vector::ShapeLayer;
+use talos_photoshop_geom::Rect;
+use talos_photoshop_raster::Surface;
 
 /// (fill, stroke), last use, and the shape's pixels the stroke was fitted to (kept alive so
 /// their tile addresses, part of the key, can't be reused).
@@ -72,7 +72,7 @@ pub fn split(sh: &ShapeLayer, canvas: Rect, depth: SampleType) -> Option<(Surfac
     let fmt = PixelFormat::RGBA8.with_sample(depth);
     let fill_only = ShapeLayer { stroke: None, cache: None, ..sh.clone() };
     let stroke_only = ShapeLayer { fill: None, cache: None, ..sh.clone() };
-    let mut parts = (photocraft_vector::render_shape(&fill_only, fmt, canvas), photocraft_vector::render_shape(&stroke_only, fmt, canvas));
+    let mut parts = (talos_photoshop_vector::render_shape(&fill_only, fmt, canvas), talos_photoshop_vector::render_shape(&stroke_only, fmt, canvas));
     if let Some(cache) = &sh.cache {
         fit_stroke(&parts.0, &mut parts.1, cache, canvas);
     }
@@ -156,9 +156,9 @@ fn fit_stroke(fill: &Surface, stroke: &mut Surface, cache: &Surface, canvas: Rec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_color::Color;
-    use photocraft_doc::Fill;
-    use photocraft_doc::vector::{Path, ShapeStroke, Subpath};
+    use talos_photoshop_color::Color;
+    use talos_photoshop_doc::Fill;
+    use talos_photoshop_doc::vector::{Path, ShapeStroke, Subpath};
 
     fn shape(x: f64) -> ShapeLayer {
         ShapeLayer {

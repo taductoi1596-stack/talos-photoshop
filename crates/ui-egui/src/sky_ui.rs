@@ -3,10 +3,10 @@
 //! lighting & color harmonization sliders.
 
 use egui::{Color32, Stroke, vec2};
-use photocraft_algo::sky_replace::SkyPreset;
+use talos_photoshop_algo::sky_replace::SkyPreset;
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 
 pub const COMMAND: &str = "edit.skyReplacement";
 
@@ -53,7 +53,7 @@ pub fn reset(fields: &mut Map<String, Value>) {
     fields.insert("threshold".into(), json!(50.0));
 }
 
-pub fn init(_app: &PhotocraftApp, fields: &mut Map<String, Value>) {
+pub fn init(_app: &TalosPhotoshopApp, fields: &mut Map<String, Value>) {
     let valid_preset = fields
         .get("preset")
         .and_then(Value::as_str)
@@ -82,7 +82,7 @@ pub fn init(_app: &PhotocraftApp, fields: &mut Map<String, Value>) {
     }
 }
 
-pub fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
+pub fn body(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
     let tok = crate::theme::Tokens::get(ui.ctx());
     let cur_preset = f
         .get("preset")
@@ -139,10 +139,10 @@ pub fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, f: &mut Map<String, Valu
             let _ = app.pick_file_bytes_filtered(
                 &["png", "jpg", "jpeg", "webp", "bmp", "tif", "tiff"],
                 |app, name, bytes| {
-                    if let Ok(img) = photocraft_codecs::decode(&bytes)
-                        && let Ok(png) = photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default())
+                    if let Ok(img) = talos_photoshop_codecs::decode(&bytes)
+                        && let Ok(png) = talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default())
                     {
-                        let uri = format!("data:image/png;base64,{}", photocraft_paint::tile::b64_encode(&png));
+                        let uri = format!("data:image/png;base64,{}", talos_photoshop_paint::tile::b64_encode(&png));
                         if let Some(dialog) = app.ui.dialogs.iter_mut().rev().find(|d| owns(&d.fields)) {
                             dialog.fields.insert("skyImage".into(), json!(uri));
                             dialog.fields.insert("__skyFileName".into(), json!(name));

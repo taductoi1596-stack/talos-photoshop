@@ -7,12 +7,12 @@
 //! layers with locked transparency; the Background Eraser refuses them. Both respect the selection,
 //! work in the layer's own colour model and depth, and are one undo step per click / stroke.
 
-use photocraft_algo::selection as sel;
-use photocraft_doc::{Document, Layer, LayerContent, LayerId};
-use photocraft_geom::Rect;
-use photocraft_paint::Stroke;
-use photocraft_paint::bg_erase::{BgEraseSettings, apply_background_eraser};
-use photocraft_paint::replace::{Limits, Sampling};
+use talos_photoshop_algo::selection as sel;
+use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId};
+use talos_photoshop_geom::Rect;
+use talos_photoshop_paint::Stroke;
+use talos_photoshop_paint::bg_erase::{BgEraseSettings, apply_background_eraser};
+use talos_photoshop_paint::replace::{Limits, Sampling};
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -111,8 +111,8 @@ fn magic_eraser(s: &mut Session, p: &Value) -> Result<Value> {
         let surf = l.surface_mut().ok_or_else(|| bad(CMD, "not a pixel layer"))?;
         let fmt = surf.format();
         // Locked transparency: paint the background colour instead (Photoshop).
-        let lock_color = lock.then(|| photocraft_raster::from_rgba(&fmt, [bg[0], bg[1], bg[2], 1.0]));
-        Ok(photocraft_algo::erase::magic_erase(surf, &region, opacity, selection.as_ref(), lock_color.as_deref()))
+        let lock_color = lock.then(|| talos_photoshop_raster::from_rgba(&fmt, [bg[0], bg[1], bg[2], 1.0]));
+        Ok(talos_photoshop_algo::erase::magic_erase(surf, &region, opacity, selection.as_ref(), lock_color.as_deref()))
     })?;
     Ok(damage(s, dmg, true))
 }
@@ -160,8 +160,8 @@ fn background_eraser(s: &mut Session, p: &Value) -> Result<Value> {
 pub struct LiveBackgroundEraser {
     pub doc: std::sync::Arc<Document>,
     pre: std::sync::Arc<Document>,
-    points: Vec<photocraft_paint::StrokePoint>,
-    brush: photocraft_paint::BrushSettings,
+    points: Vec<talos_photoshop_paint::StrokePoint>,
+    brush: talos_photoshop_paint::BrushSettings,
     settings: BgEraseSettings,
     id: LayerId,
     seed_override: Option<u64>,
@@ -209,7 +209,7 @@ impl LiveBackgroundEraser {
         self.seed_override = Some(seed);
     }
 
-    pub fn push(&mut self, pts: &[photocraft_paint::StrokePoint]) -> Result<Rect> {
+    pub fn push(&mut self, pts: &[talos_photoshop_paint::StrokePoint]) -> Result<Rect> {
         crate::brush_cmds::check_coords(pts, "paint.backgroundEraser")?;
         if pts.iter().any(|q| !q.x.is_finite() || !q.y.is_finite() || q.x.abs() > 1e7 || q.y.abs() > 1e7) {
             return Err(bad("paint.backgroundEraser", "`points` must be finite canvas coordinates"));
@@ -218,15 +218,15 @@ impl LiveBackgroundEraser {
         points.extend_from_slice(pts);
         if self.seed_override.is_none() {
             let encoded = serde_json::json!(points.iter().map(|p| [p.x, p.y, f64::from(p.pressure)]).collect::<Vec<_>>()).to_string();
-            self.brush.seed = photocraft_paint::rng::seed_from_bytes(encoded.as_bytes());
+            self.brush.seed = talos_photoshop_paint::rng::seed_from_bytes(encoded.as_bytes());
         }
-        let stroke = photocraft_paint::Stroke { brush: self.brush.clone(), points: points.clone() };
+        let stroke = talos_photoshop_paint::Stroke { brush: self.brush.clone(), points: points.clone() };
         let mut doc = (*self.pre).clone();
         let selection = doc.selection.clone();
         crate::extra_cmds::background_to_layer(&mut doc, self.id);
         let layer = doc.layer_mut(self.id).ok_or(EngineError::NoLayer(self.id))?;
         let surf = layer.surface_mut().ok_or_else(|| bad("paint.backgroundEraser", "not a pixel layer"))?;
-        let damage = photocraft_paint::bg_erase::apply_background_eraser(surf, &stroke, &self.settings, selection.as_ref());
+        let damage = talos_photoshop_paint::bg_erase::apply_background_eraser(surf, &stroke, &self.settings, selection.as_ref());
         self.points = points;
         self.bounds = damage;
         self.doc = std::sync::Arc::new(doc);

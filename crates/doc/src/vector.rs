@@ -1,5 +1,5 @@
 //! Vector data: paths (Pen tool), shape layers, saved/work paths and vector masks. Pure data;
-//! rasterization lives in `photocraft-vector`, PSD mapping in `photocraft-io`.
+//! rasterization lives in `talos-photoshop-vector`, PSD mapping in `talos-photoshop-io`.
 //!
 //! Coordinates are **document pixels** (f64, y down), cubic Bézier. A subpath is a list of knots;
 //! segment `i` runs from `knots[i].anchor` via `knots[i].out_ctrl` and `knots[i+1].in_ctrl` to
@@ -15,8 +15,8 @@
 
 use std::sync::Arc;
 
-use photocraft_color::Color;
-use photocraft_geom::{Affine, Point};
+use talos_photoshop_color::Color;
+use talos_photoshop_geom::{Affine, Point};
 use serde::{Deserialize, Serialize};
 
 use crate::{Fill, Surface};
@@ -325,7 +325,7 @@ pub struct ShapeLayer {
     /// Gaussian feather radius in px applied to the rendered shape alpha.
     pub feather: f32,
     pub live: Option<LiveShape>,
-    /// Rasterized appearance (from PSD or `photocraft-vector`).
+    /// Rasterized appearance (from PSD or `talos-photoshop-vector`).
     pub cache: Option<Surface>,
     /// Data of the PSD vector mask block (`vsms`, else `vmsk`). On export it replaces that entry
     /// in [`crate::Layer::psd_blocks`] while it still decodes to `path`.

@@ -6,8 +6,8 @@
 //! how Photoshop previews spot channels. An alpha-type channel of a Multichannel document
 //! (selected / masked areas) still prints, as a transparent black ink, like Photoshop shows it.
 
-use photocraft_doc::Document;
-use photocraft_geom::Rect;
+use talos_photoshop_doc::Document;
+use talos_photoshop_geom::Rect;
 
 use crate::Buffer;
 
@@ -16,7 +16,7 @@ pub fn inks(doc: &Document, rect: Rect) -> Buffer {
     let mut buf = Buffer::filled(rect, [1.0, 1.0, 1.0, 1.0]);
     let mut vals = Vec::new();
     for ch in &doc.channels {
-        let (ink, solidity) = ch.spot.unwrap_or((photocraft_color::Color::BLACK, 0.0));
+        let (ink, solidity) = ch.spot.unwrap_or((talos_photoshop_color::Color::BLACK, 0.0));
         if ch.surface.content_bounds().intersect(&rect).is_empty() {
             continue;
         }
@@ -40,7 +40,7 @@ pub fn inks(doc: &Document, rect: Rect) -> Buffer {
 
 /// The starting backdrop of a document render: the inks for Multichannel, else transparent.
 pub(crate) fn backdrop(doc: &Document, rect: Rect) -> Buffer {
-    if doc.mode == photocraft_color::ColorMode::Multichannel { inks(doc, rect) } else { Buffer::transparent(rect) }
+    if doc.mode == talos_photoshop_color::ColorMode::Multichannel { inks(doc, rect) } else { Buffer::transparent(rect) }
 }
 
 /// Overprints the spot channels of `doc` over `buf`.
@@ -49,7 +49,7 @@ pub(crate) fn backdrop(doc: &Document, rect: Rect) -> Buffer {
 /// (`ch.spot.is_some()`) print over the composite layer stack, matching Photoshop's
 /// spot ink preview.
 pub fn apply_spot_inks(doc: &Document, buf: &mut Buffer) {
-    if doc.mode == photocraft_color::ColorMode::Multichannel {
+    if doc.mode == talos_photoshop_color::ColorMode::Multichannel {
         return;
     }
     let rect = buf.rect;
@@ -81,9 +81,9 @@ pub fn apply_spot_inks(doc: &Document, buf: &mut Buffer) {
 
 #[cfg(test)]
 mod tests {
-    use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-    use photocraft_doc::{AlphaChannel, Document, Size};
-    use photocraft_raster::Surface;
+    use talos_photoshop_color::{Color, ColorMode, PixelFormat, SampleType};
+    use talos_photoshop_doc::{AlphaChannel, Document, Size};
+    use talos_photoshop_raster::Surface;
 
     use super::*;
 
@@ -123,7 +123,7 @@ mod tests {
         let fmt = PixelFormat::new(ColorMode::Grayscale, SampleType::U8, false);
         // Base layer: pure white
         let bg = Surface::with_default(doc.pixel_format(), &[1.0, 1.0, 1.0, 1.0]);
-        doc.layers.push(photocraft_doc::Layer::new("Background", photocraft_doc::LayerContent::Raster(bg)));
+        doc.layers.push(talos_photoshop_doc::Layer::new("Background", talos_photoshop_doc::LayerContent::Raster(bg)));
 
         // Spot channel: Pantone Red (Color::rgb(1.0, 0.0, 0.0)) with solidity 0.0
         let mut spot_surf = Surface::new(fmt);

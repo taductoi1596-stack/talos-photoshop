@@ -1,5 +1,5 @@
 [package]
-name = "photocraft-io"
+name = "talos-photoshop-io"
 description = "Import/export between photocraft documents and PSD/PSB and flat raster formats"
 version.workspace = true
 edition.workspace = true
@@ -12,25 +12,25 @@ workspace = true
 [features]
 # Real-file corpus tests (opt-in; `cargo xtask test-corpus`). Fail when the corpus is missing.
 corpus = []
-# HEIC/HEIF decode (forwarded to photocraft-codecs; see its `heif` feature).
-heif = ["photocraft-codecs/heif"]
+# HEIC/HEIF decode (forwarded to talos-photoshop-codecs; see its `heif` feature).
+heif = ["talos-photoshop-codecs/heif"]
 
 [dependencies]
-photocraft-geom = { workspace = true }
-photocraft-color = { workspace = true }
-photocraft-cms = { workspace = true }
-photocraft-raster = { workspace = true }
-photocraft-doc = { workspace = true }
-photocraft-compose = { workspace = true }
-photocraft-algo = { workspace = true }
-photocraft-psd = { workspace = true }
-photocraft-codecs = { workspace = true }
-photocraft-raw = { workspace = true }
-photocraft-affinity = { workspace = true }
-photocraft-text = { workspace = true }
-photocraft-paint = { workspace = true }
-photocraft-vector = { workspace = true }
-photocraft-format = { path = "../format" }
+talos-photoshop-geom = { workspace = true }
+talos-photoshop-color = { workspace = true }
+talos-photoshop-cms = { workspace = true }
+talos-photoshop-raster = { workspace = true }
+talos-photoshop-doc = { workspace = true }
+talos-photoshop-compose = { workspace = true }
+talos-photoshop-algo = { workspace = true }
+talos-photoshop-psd = { workspace = true }
+talos-photoshop-codecs = { workspace = true }
+talos-photoshop-raw = { workspace = true }
+talos-photoshop-affinity = { workspace = true }
+talos-photoshop-text = { workspace = true }
+talos-photoshop-paint = { workspace = true }
+talos-photoshop-vector = { workspace = true }
+talos-photoshop-format = { path = "../format" }
 thiserror = { workspace = true }
 serde_json = { workspace = true }
 blake3 = { version = "1.8", default-features = false, features = ["pure"] }
@@ -49,8 +49,8 @@ resvg = { version = "0.45", default-features = false, features = ["text", "raste
 
 [dev-dependencies]
 crc32fast = "1.5"
-photocraft-affinity = { workspace = true, features = ["synth"] }
+talos-photoshop-affinity = { workspace = true, features = ["synth"] }
 flate2 = { workspace = true }
-photocraft-psd = { workspace = true, features = ["testgen"] }
-photocraft-raw = { workspace = true, features = ["testgen"] }
+talos-photoshop-psd = { workspace = true, features = ["testgen"] }
+talos-photoshop-raw = { workspace = true, features = ["testgen"] }
 proptest = { workspace = true }

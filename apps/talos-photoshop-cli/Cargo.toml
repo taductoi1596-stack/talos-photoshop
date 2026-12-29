@@ -1,0 +1,37 @@
+[package]
+name = "talos-photoshop-cli"
+description = "Headless Talos Photoshop: convert, inspect, run commands, batch, MCP server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[features]
+# Open HEIC/HEIF photos (the optional talos-photoshop-heif crate). Not default so distributors choose
+# it; official builds (CI, packaging/, release) build with `--features heif`.
+heif = ["talos-photoshop-codecs/heif"]
+
+[lints]
+workspace = true
+
+[lib]
+name = "talos_photoshop_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "talos-photoshop-cli"
+path = "src/main.rs"
+
+[dependencies]
+talos-photoshop-automation = { path = "../../crates/automation" }
+talos-photoshop-engine = { workspace = true }
+talos-photoshop-io = { workspace = true }
+talos-photoshop-format = { path = "../../crates/format" }
+talos-photoshop-codecs = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[build-dependencies]
+# Icon + VERSIONINFO for talos-photoshop-cli.exe; build.rs only uses it when targeting Windows.
+winresource = "0.1"
+

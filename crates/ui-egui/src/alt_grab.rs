@@ -12,7 +12,7 @@
 
 use egui::{Context, Event, Id, Pos2, Rect};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 use crate::state::Tool;
 
 /// How far inside the canvas the pointer must be for a "leave" to count as a grab rather than
@@ -39,7 +39,7 @@ pub(crate) fn message() -> &'static str {
 
 /// Watch one canvas view's frame for an ⌥-click the window manager grabbed. `rect` is the view's
 /// canvas area, `tool` the tool in effect, `active` false while a dialog owns the canvas.
-pub(crate) fn watch(app: &mut PhotocraftApp, ctx: &Context, id: Id, rect: Rect, tool: Tool, active: bool) {
+pub(crate) fn watch(app: &mut TalosPhotoshopApp, ctx: &Context, id: Id, rect: Rect, tool: Tool, active: bool) {
     let (gone, hover, mods, down, focused) =
         ctx.input(|i| (i.events.iter().any(|e| matches!(e, Event::PointerGone)), i.pointer.hover_pos(), i.modifiers, i.pointer.any_down(), i.focused));
     let mut w = ctx.data(|d| d.get_temp::<Watch>(id)).unwrap_or_default();

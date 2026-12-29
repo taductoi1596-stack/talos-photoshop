@@ -3398,7 +3398,7 @@ cameraRaw	Color	Renk
 	Modify Date	Tarihi Değiştir
 	Mosaic	Mozaik
 	Motion Blur	Hareket Bulanıklığı
-	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= photocraft`.	Yerel dosya sürükle ve bırak özelliği henüz Wayland'de desteklenmiyor. Dosya › Aç'ı kullanın veya Talos Photoshop'ı XWayland altında `WAYLAND_DISPLAY= photocraft` ile çalıştırın.
+	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= talos-photoshop`.	Yerel dosya sürükle ve bırak özelliği henüz Wayland'de desteklenmiyor. Dosya › Aç'ı kullanın veya Talos Photoshop'ı XWayland altında `WAYLAND_DISPLAY= talos-photoshop` ile çalıştırın.
 	Neon Glow	Neon Parıltı
 	New Guide Layout	Yeni Kılavuz Düzeni
 	New Path	Yeni Yol
@@ -4037,3 +4037,8 @@ cameraData	Lens	Lens
 	Tight Short	Sıkı Kısa
 	Title:	Başlık:
 	View Release Notes	Sürüm Notlarını Görüntüle
+	Official website: https://talos.giize.com/	Resmî web sitesi: https://talos.giize.com/
+	Report an issue or bug with Talos Photoshop to ducoi1596@gmail.com. Review the diagnostic details below before submitting.	Talos Photoshop ile ilgili bir sorunu veya hatayı ducoi1596@gmail.com adresine bildirin. Göndermeden önce aşağıdaki tanılama ayrıntılarını inceleyin.
+	Send Support Email	Destek E-postası Gönder
+	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — Talos-photoshop resim düzenleyicisi.
+	Visit Website	Web Sitesini Ziyaret Et

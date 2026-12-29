@@ -9,7 +9,7 @@
 use egui::{Align2, Sense, pos2, vec2};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 use crate::theme::Tokens;
 
 pub const COMMAND: &str = "edit.fill";
@@ -42,7 +42,7 @@ fn hex(c: [f32; 4]) -> String {
 }
 
 /// A remembered value, if it is one the dialog can show (a corrupt preference is ignored).
-fn valid(app: &PhotocraftApp, key: &str, v: &Value) -> bool {
+fn valid(app: &TalosPhotoshopApp, key: &str, v: &Value) -> bool {
     match key {
         "contents" => v.as_str().is_some_and(|c| CONTENTS.iter().any(|(k, _)| *k == c)),
         "mode" | "opacity" | "preserveTransparency" => crate::dialog_blend_ui::valid(key, v),
@@ -54,7 +54,7 @@ fn valid(app: &PhotocraftApp, key: &str, v: &Value) -> bool {
 }
 
 /// Photoshop's Fill defaults (no last-used prefs). Used by open and Alt+Reset.
-pub fn default_fields(app: &PhotocraftApp) -> Map<String, Value> {
+pub fn default_fields(app: &TalosPhotoshopApp) -> Map<String, Value> {
     let mut f = Map::new();
     f.insert(MARK.into(), json!(true));
     f.insert("__command".into(), json!(COMMAND));
@@ -72,7 +72,7 @@ pub fn default_fields(app: &PhotocraftApp) -> Map<String, Value> {
 }
 
 /// The dialog's fields: Photoshop's defaults, overridden by the last choices.
-pub fn fields(app: &PhotocraftApp) -> Map<String, Value> {
+pub fn fields(app: &TalosPhotoshopApp) -> Map<String, Value> {
     let mut f = default_fields(app);
     if let Some(Value::Object(saved)) = app.session.prefs().dialogs.get(COMMAND) {
         for k in KEYS {
@@ -85,7 +85,7 @@ pub fn fields(app: &PhotocraftApp) -> Map<String, Value> {
 }
 
 /// Alt+Cancel (Reset): Photoshop Fill defaults, not last-used prefs. Dialog stays open.
-pub fn reset(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
+pub fn reset(app: &TalosPhotoshopApp, fields: &mut Map<String, Value>) {
     if fields.get("__command").and_then(Value::as_str) == Some("edit.contentAwareFill") {
         crate::filter_dialog::reset_fields(app, fields);
         fields.insert("samplingStrokes".into(), json!([]));
@@ -108,7 +108,7 @@ pub fn reset(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
 }
 
 /// Open the Fill dialog; returns its id.
-pub fn open(app: &mut PhotocraftApp) -> u64 {
+pub fn open(app: &mut TalosPhotoshopApp) -> u64 {
     let f = fields(app);
     app.ui.open_dialog(crate::state::DialogKind::Command, f)
 }
@@ -137,7 +137,7 @@ pub fn params(f: &Map<String, Value>) -> Value {
 }
 
 /// OK: remember the choices, then fill.
-pub fn confirm(app: &mut PhotocraftApp, f: &Map<String, Value>) -> Result<Value, String> {
+pub fn confirm(app: &mut TalosPhotoshopApp, f: &Map<String, Value>) -> Result<Value, String> {
     if f.get("__command").and_then(Value::as_str) == Some("edit.contentAwareFill") {
         let params = crate::filter_dialog::params_of(f);
         let result = app.run("edit.contentAwareFill", params);
@@ -172,7 +172,7 @@ fn parse_hex(h: &str) -> [u8; 3] {
 }
 
 /// The dialog body.
-pub fn body(app: &PhotocraftApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
+pub fn body(app: &TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
     if f.get("__command").and_then(Value::as_str) == Some("edit.contentAwareFill") {
         content_aware_workspace(app, ui, f);
         return;
@@ -231,7 +231,7 @@ pub fn body(app: &PhotocraftApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) 
     crate::dialog_blend_ui::body(ui, f, "fill");
 }
 
-fn content_aware_workspace(app: &PhotocraftApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
+fn content_aware_workspace(app: &TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
     if !f.get("samplingStrokes").is_some_and(Value::is_array) {
         f.insert("samplingStrokes".into(), json!([]));
     }

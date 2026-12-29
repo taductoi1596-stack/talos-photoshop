@@ -92,7 +92,7 @@ pub struct PresetState {
     /// Swatches panel library.
     pub swatches: Vec<Group<swatches::Swatch>>,
     /// User and imported layer-style contours.
-    pub contours: Vec<photocraft_doc::Contour>,
+    pub contours: Vec<talos_photoshop_doc::Contour>,
     /// Bumped on every preset change (UIs key thumbnail caches on it).
     pub rev: u64,
 }
@@ -149,7 +149,7 @@ struct Persisted {
     #[serde(default)]
     swatches: Option<Vec<Group<swatches::Swatch>>>,
     #[serde(default)]
-    contours: Option<Vec<photocraft_doc::Contour>>,
+    contours: Option<Vec<talos_photoshop_doc::Contour>>,
 }
 
 impl PresetState {

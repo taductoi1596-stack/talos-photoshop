@@ -9,7 +9,7 @@
 
 use serde_json::{Value, json};
 
-use crate::{ExportSettings, PhotocraftApp};
+use crate::{ExportSettings, TalosPhotoshopApp};
 
 /// Format options for JPEG encoding (Photoshop's Format Options).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -129,7 +129,7 @@ pub fn estimate_download_time_s(bytes: usize) -> f64 {
 /// A save waiting on the JPEG Options answer.
 pub struct Prompt {
     /// The document that requested the save.
-    pub doc: photocraft_doc::DocId,
+    pub doc: talos_photoshop_doc::DocId,
     /// Destination path.
     pub path: String,
     /// Chosen quality (0..=12).
@@ -146,12 +146,12 @@ pub struct Prompt {
 
 /// `true` when `path` names a JPEG (`.jpg`, `.jpeg`, `.jpe`).
 pub fn is_jpeg_path(path: &str) -> bool {
-    let ext = photocraft_engine::file_cmds::extension(path).unwrap_or_default().to_ascii_lowercase();
+    let ext = talos_photoshop_engine::file_cmds::extension(path).unwrap_or_default().to_ascii_lowercase();
     matches!(ext.as_str(), "jpg" | "jpeg" | "jpe")
 }
 
 /// Whether saving the active document to `path` asks for JPEG Options.
-pub fn wants_prompt(app: &PhotocraftApp, path: &str) -> bool {
+pub fn wants_prompt(app: &TalosPhotoshopApp, path: &str) -> bool {
     is_jpeg_path(path) && app.session.active().is_some()
 }
 
@@ -188,7 +188,7 @@ pub fn params_format(params: &Value) -> JpegFormatOption {
 }
 
 /// Parks the save behind the JPEG Options prompt.
-pub fn park(app: &mut PhotocraftApp, path: String, copy: bool, record: &'static str) -> Result<(), String> {
+pub fn park(app: &mut TalosPhotoshopApp, path: String, copy: bool, record: &'static str) -> Result<(), String> {
     if app.save_options_open() {
         return Err("Answer TIFF, Targa or JPEG Options before starting another save".into());
     }
@@ -203,7 +203,7 @@ pub fn park(app: &mut PhotocraftApp, path: String, copy: bool, record: &'static 
 }
 
 /// Render the JPEG Options modal dialog.
-pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
     let Some(p) = &mut app.jpeg_options else { return };
     let (mut ok, mut cancel) = (false, false);
     let mut quality = p.quality;
@@ -332,7 +332,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// Programmatically confirm the parked JPEG Options prompt (used in tests or scripted pipelines).
-pub fn confirm(app: &mut PhotocraftApp, ctx: Option<&egui::Context>) {
+pub fn confirm(app: &mut TalosPhotoshopApp, ctx: Option<&egui::Context>) {
     let Some(p) = app.jpeg_options.take() else { return };
     let q100 = quality_12_to_100(p.quality);
     let progressive = matches!(p.format_option, JpegFormatOption::Progressive { .. });

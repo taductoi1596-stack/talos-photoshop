@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 
 const WAYLAND_FILE_DROP_DISMISSED: &str = "ui.waylandFileDropGuidanceDismissed";
 /// At most this many notices are kept; older ones drop off.
@@ -59,13 +59,13 @@ impl Notice {
 }
 
 /// Show a notice (newest last); returns its id.
-pub fn post(app: &mut PhotocraftApp, title: impl Into<String>, lines: Vec<String>, error: bool, dismiss_pref: Option<&str>) -> u64 {
+pub fn post(app: &mut TalosPhotoshopApp, title: impl Into<String>, lines: Vec<String>, error: bool, dismiss_pref: Option<&str>) -> u64 {
     post_full(app, title, lines, Vec::new(), error, dismiss_pref, None, None)
 }
 
 /// Show a notice carrying placeholder args and an optional interactive action button; returns its id.
 pub fn post_with_action(
-    app: &mut PhotocraftApp,
+    app: &mut TalosPhotoshopApp,
     title: impl Into<String>,
     lines: Vec<String>,
     args: Vec<(String, String)>,
@@ -78,7 +78,7 @@ pub fn post_with_action(
 
 #[allow(clippy::too_many_arguments)]
 fn post_full(
-    app: &mut PhotocraftApp,
+    app: &mut TalosPhotoshopApp,
     title: impl Into<String>,
     lines: Vec<String>,
     args: Vec<(String, String)>,
@@ -103,7 +103,7 @@ fn post_full(
     id
 }
 
-fn cap_notices(app: &mut PhotocraftApp) {
+fn cap_notices(app: &mut TalosPhotoshopApp) {
     while app.ui.notices.len() > MAX_NOTICES {
         let oldest_temporary = app.ui.notices.iter().position(|notice| notice.dismiss_pref.is_none()).unwrap_or(0);
         app.ui.notices.remove(oldest_temporary);
@@ -111,14 +111,14 @@ fn cap_notices(app: &mut PhotocraftApp) {
 }
 
 /// How to paste in hints: Edit › Paste's effective shortcut (`Ctrl+V`), else the menu path.
-pub(crate) fn paste_hint(app: &PhotocraftApp) -> String {
+pub(crate) fn paste_hint(app: &TalosPhotoshopApp) -> String {
     crate::shortcuts::shortcut_label(app, "edit.paste").unwrap_or_else(|| tl!("Edit › Paste").to_string())
 }
 
 /// Show the Wayland-specific fallback guidance unless the user dismissed it in preferences: winit
 /// 0.30 delivers no file drops on Wayland, so point at File › Open, pasting a copied file, and the
 /// command that starts this install under XWayland (where drops work), when there is one.
-pub fn wayland_file_drop_guidance(app: &mut PhotocraftApp) {
+pub fn wayland_file_drop_guidance(app: &mut TalosPhotoshopApp) {
     if !app.services.is_wayland
         || app.session.prefs().dialogs.get(WAYLAND_FILE_DROP_DISMISSED).and_then(serde_json::Value::as_bool) == Some(true)
         || app.ui.notices.iter().any(|notice| notice.dismiss_pref.as_deref() == Some(WAYLAND_FILE_DROP_DISMISSED))
@@ -145,7 +145,7 @@ pub fn wayland_file_drop_guidance(app: &mut PhotocraftApp) {
 /// A full refresh of document `doc` fell back to the CPU compositor (`reason`, the GPU's) and took
 /// `ms`. The canvas doesn't respond while it runs, so once per document say why it was slow and
 /// which edits will do it again (#1015).
-pub fn slow_cpu_refresh(app: &mut PhotocraftApp, doc: u64, ms: f64, reason: Option<&str>) {
+pub fn slow_cpu_refresh(app: &mut TalosPhotoshopApp, doc: u64, ms: f64, reason: Option<&str>) {
     if ms.is_nan() || ms < SLOW_CPU_REFRESH_MS || app.ui.slow_refresh_noticed.contains(&doc) {
         return;
     }
@@ -166,7 +166,7 @@ pub fn slow_cpu_refresh(app: &mut PhotocraftApp, doc: u64, ms: f64, reason: Opti
     post(app, tl!("Large document: redrawing on the CPU"), lines, false, None);
 }
 
-fn dismiss(app: &mut PhotocraftApp, id: u64) {
+fn dismiss(app: &mut TalosPhotoshopApp, id: u64) {
     let dismiss_pref = app.ui.notices.iter().find(|notice| notice.id == id).and_then(|notice| notice.dismiss_pref.clone());
     app.ui.notices.retain(|notice| notice.id != id);
     crate::prefs_ui::on_notice_dismissed(app, id);
@@ -177,7 +177,7 @@ fn dismiss(app: &mut PhotocraftApp, id: u64) {
     }
 }
 
-fn trigger_action(app: &mut PhotocraftApp, id: u64, action: NoticeAction) {
+fn trigger_action(app: &mut TalosPhotoshopApp, id: u64, action: NoticeAction) {
     app.ui.notices.retain(|notice| notice.id != id);
     match action {
         NoticeAction::DiscardRecovered { docs } => {
@@ -187,13 +187,13 @@ fn trigger_action(app: &mut PhotocraftApp, id: u64, action: NoticeAction) {
 }
 
 #[cfg(test)]
-pub(crate) fn trigger_action_for_test(app: &mut PhotocraftApp, id: u64, action: NoticeAction) {
+pub(crate) fn trigger_action_for_test(app: &mut TalosPhotoshopApp, id: u64, action: NoticeAction) {
     trigger_action(app, id, action);
 }
 
 /// Report import/export `warnings` for the file operation `what` (e.g. "Opened a.psd"): the status
 /// bar says how many there were, and a notice lists them. Nothing happens when there are none.
-pub fn io_warnings(app: &mut PhotocraftApp, what: &str, warnings: &[String]) {
+pub fn io_warnings(app: &mut TalosPhotoshopApp, what: &str, warnings: &[String]) {
     let Some(first) = warnings.first() else { return };
     let n = warnings.len();
     let title = crate::i18n::fmt(&crate::i18n::trn(crate::i18n::current(), n as u64, "{what} with {n} warning", "{what} with {n} warnings"), &[("what", what)]);
@@ -204,7 +204,7 @@ pub fn io_warnings(app: &mut PhotocraftApp, what: &str, warnings: &[String]) {
 
 /// Report a failed file operation: the status bar shows it as an error and a notice keeps it on
 /// screen until dismissed.
-pub fn error(app: &mut PhotocraftApp, message: String) {
+pub fn error(app: &mut TalosPhotoshopApp, message: String) {
     app.ui.status = message.clone();
     app.ui.status_error = true;
     post(app, message, Vec::new(), true, None);
@@ -215,7 +215,7 @@ pub fn error(app: &mut PhotocraftApp, message: String) {
 /// is true on the frame it moves away. In both cases the timers restart from `now`, so a long
 /// stationary hover is never counted as elapsed time. Returns the seconds until the next notice
 /// would expire, so the caller can request a repaint then.
-fn expire(app: &mut PhotocraftApp, now: f64, hovered: bool, just_left: bool, auto_hide: bool, duration: f64) -> Option<f64> {
+fn expire(app: &mut TalosPhotoshopApp, now: f64, hovered: bool, just_left: bool, auto_hide: bool, duration: f64) -> Option<f64> {
     if !auto_hide {
         return None;
     }
@@ -252,7 +252,7 @@ fn expire(app: &mut PhotocraftApp, now: f64, hovered: bool, just_left: bool, aut
 
 /// Draw the notices; each has a close button. When Interface › Notification › Auto Hide Notices
 /// is on, a notice disappears once its delay is up unless the pointer rests on the stack.
-pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
     if app.ui.notices.is_empty() {
         app.notices_hovered = false;
         return;
@@ -261,7 +261,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
     let mut dismiss_id = None;
     let mut triggered_action: Option<(u64, NoticeAction)> = None;
     // Clear the status bar (~24 px) and leave the dock's edge some air.
-    let area = egui::Area::new(egui::Id::new("photocraft-notices"))
+    let area = egui::Area::new(egui::Id::new("talos-photoshop-notices"))
         .order(egui::Order::Foreground)
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -36.0))
         .interactable(true)
@@ -336,14 +336,14 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{PhotocraftApp, Services};
-    use photocraft_engine::Session;
+    use crate::{TalosPhotoshopApp, Services};
+    use talos_photoshop_engine::Session;
     use std::sync::{Arc, Mutex};
 
     #[test]
     fn wayland_guidance_follows_language_changes_after_startup() {
         let command = Some("WAYLAND_DISPLAY= photocraft".to_string());
-        let app = PhotocraftApp::new(Session::new(), Services { is_wayland: true, xwayland_command: command, ..Default::default() });
+        let app = TalosPhotoshopApp::new(Session::new(), Services { is_wayland: true, xwayland_command: command, ..Default::default() });
         let notice = &app.ui.notices[0];
         assert!(notice.lines.iter().all(|line| crate::i18n::tr(crate::i18n::Lang::from_code("es").unwrap(), line) != line), "every line is a catalog template");
         // the notice keeps its English source text and is translated when drawn (`i18n::t` with
@@ -364,7 +364,7 @@ mod tests {
     #[test]
     fn wayland_guidance_is_only_shown_in_wayland_sessions() {
         let command = Some("WAYLAND_DISPLAY= '/apps/Photo Craft.AppImage'".to_string());
-        let mut app = PhotocraftApp::new(Session::new(), Services { is_wayland: true, xwayland_command: command, ..Default::default() });
+        let mut app = TalosPhotoshopApp::new(Session::new(), Services { is_wayland: true, xwayland_command: command, ..Default::default() });
         assert_eq!(app.ui.notices.len(), 1);
         assert_eq!(app.ui.notices[0].title, "Native file drag-and-drop is unavailable");
         let guidance = english(&app.ui.notices[0]);
@@ -383,13 +383,13 @@ mod tests {
         assert_eq!(app.ui.notices.len(), MAX_NOTICES);
         assert!(app.ui.notices.iter().any(|notice| notice.dismiss_pref.is_some()));
 
-        let app = PhotocraftApp::new(Session::new(), Services::default());
+        let app = TalosPhotoshopApp::new(Session::new(), Services::default());
         assert!(app.ui.notices.is_empty());
     }
 
     #[test]
     fn wayland_guidance_without_an_x_server_does_not_suggest_xwayland() {
-        let app = PhotocraftApp::new(Session::new(), Services { is_wayland: true, ..Default::default() });
+        let app = TalosPhotoshopApp::new(Session::new(), Services { is_wayland: true, ..Default::default() });
         let guidance = english(&app.ui.notices[0]);
         assert!(guidance.contains("File › Open"));
         assert!(!guidance.contains("XWayland"), "{guidance}");
@@ -397,7 +397,7 @@ mod tests {
 
     #[test]
     fn paste_hint_follows_the_shortcut_and_falls_back_to_the_menu() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = TalosPhotoshopApp::new(Session::new(), Services::default());
         assert_eq!(paste_hint(&app), crate::shortcuts::shortcut_label(&app, "edit.paste").unwrap());
         app.session.prefs.edit(|prefs| {
             prefs.shortcuts.insert("edit.paste".into(), String::new());
@@ -419,20 +419,20 @@ mod tests {
             })),
             ..Default::default()
         };
-        let mut app = PhotocraftApp::new(Session::new(), services);
+        let mut app = TalosPhotoshopApp::new(Session::new(), services);
         let id = app.ui.notices[0].id;
         dismiss(&mut app, id);
         crate::prefs_ui::tick(&mut app, &egui::Context::default());
 
         let services =
             Services { is_wayland: true, load_prefs: Some(Box::new(move || saved.lock().unwrap_or_else(|e| e.into_inner()).clone())), ..Default::default() };
-        let app = PhotocraftApp::new(Session::new(), services);
+        let app = TalosPhotoshopApp::new(Session::new(), services);
         assert!(app.ui.notices.is_empty());
     }
 
     #[test]
     fn a_slow_cpu_refresh_is_explained_once_per_document() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = TalosPhotoshopApp::new(Session::new(), Services::default());
         slow_cpu_refresh(&mut app, 1, 400.0, Some(crate::gpu_canvas::OVER_BUDGET));
         slow_cpu_refresh(&mut app, 1, f64::NAN, Some(crate::gpu_canvas::OVER_BUDGET));
         assert!(app.ui.notices.is_empty(), "a quick refresh needs no explanation");
@@ -457,7 +457,7 @@ mod tests {
 
     #[test]
     fn import_warning_punctuation_is_localized_without_changing_english() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = TalosPhotoshopApp::new(Session::new(), Services::default());
         for (lang, expected) in [
             (crate::i18n::Lang::EN, "Opened x.psd with 3 warnings: first warning …"),
             (crate::i18n::Lang::from_code("cs").unwrap(), "Otevřeno: x.psd (3 upozornění): first warning …"),
@@ -476,7 +476,7 @@ mod tests {
 
     #[test]
     fn dismissing_a_notice_writes_its_own_preference_key() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = TalosPhotoshopApp::new(Session::new(), Services::default());
         post(&mut app, "Dismissible", Vec::new(), false, Some("ui.testNoticeDismissed"));
         let id = app.ui.notices[0].id;
         dismiss(&mut app, id);
@@ -485,7 +485,7 @@ mod tests {
 
     #[test]
     fn notices_auto_hide_after_their_delay() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = TalosPhotoshopApp::new(Session::new(), Services::default());
         post(&mut app, "Transient", Vec::new(), false, None);
         // The first draw stamps the timer and schedules the hide.
         assert_eq!(expire(&mut app, 100.0, false, false, true, 6.0), Some(6.0));
@@ -500,7 +500,7 @@ mod tests {
 
     #[test]
     fn hover_pauses_the_autohide_timer() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = TalosPhotoshopApp::new(Session::new(), Services::default());
         post(&mut app, "Transient", Vec::new(), false, None);
         // While the pointer rests on the stack the timer keeps resetting: it never expires.
         for t in [5.0, 6.0, 7.0, 100.0] {
@@ -511,7 +511,7 @@ mod tests {
 
     #[test]
     fn leaving_a_long_hover_gives_a_fresh_delay() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = TalosPhotoshopApp::new(Session::new(), Services::default());
         post(&mut app, "Transient", Vec::new(), false, None);
         // Hovering starts the pause...
         assert_eq!(expire(&mut app, 0.0, true, false, true, 6.0), None);
@@ -523,7 +523,7 @@ mod tests {
 
     #[test]
     fn autohide_can_be_switched_off() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = TalosPhotoshopApp::new(Session::new(), Services::default());
         post(&mut app, "Persistent", Vec::new(), false, None);
         assert_eq!(expire(&mut app, 0.0, false, false, false, 6.0), None);
         assert_eq!(expire(&mut app, 1_000_000.0, false, false, false, 6.0), None);
@@ -534,7 +534,7 @@ mod tests {
     /// another frame at once; otherwise the card lingers until unrelated input.
     #[test]
     fn expiring_a_notice_requests_a_frame_to_clear_it() {
-        let mut app = PhotocraftApp::new(Session::new(), Services::default());
+        let mut app = TalosPhotoshopApp::new(Session::new(), Services::default());
         post(&mut app, "Transient", Vec::new(), false, None);
         let ctx = egui::Context::default();
         let mut out = ctx.run_ui(Default::default(), |ui| show(&mut app, ui.ctx()));

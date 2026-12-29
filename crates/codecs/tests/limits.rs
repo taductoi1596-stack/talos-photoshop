@@ -2,7 +2,7 @@
 
 mod common;
 use common::*;
-use photocraft_codecs::*;
+use talos_photoshop_codecs::*;
 
 fn opts(l: Limits) -> DecodeOptions {
     DecodeOptions { limits: l, ..Default::default() }

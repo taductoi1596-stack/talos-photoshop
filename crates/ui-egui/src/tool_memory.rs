@@ -8,11 +8,11 @@
 
 use serde_json::{Map, Value};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 use crate::state::{Tool, ToolOptions};
 
 /// Explicit choices override temporary pen and held-key tools, even when selecting the same tool.
-pub(crate) fn select(app: &mut PhotocraftApp, tool: Tool) {
+pub(crate) fn select(app: &mut TalosPhotoshopApp, tool: Tool) {
     app.stylus.tool_before_eraser = None;
     app.ui.spring = None;
     app.ui.tool = tool;
@@ -21,7 +21,7 @@ pub(crate) fn select(app: &mut PhotocraftApp, tool: Tool) {
 /// Temporary canvas overrides do not change `ui.tool`. Spring-loaded letters and the pen's
 /// eraser end do, so remember the tool they will return to instead. A different explicit choice
 /// (or beginning a type edit) owns the tool and stands, just as in `spring_tools::tick`.
-fn selected(app: &PhotocraftApp) -> Tool {
+fn selected(app: &TalosPhotoshopApp) -> Tool {
     let tool = if app.ui.tool == Tool::Eraser { app.stylus.tool_before_eraser.unwrap_or(app.ui.tool) } else { app.ui.tool };
     if let Some(s) = &app.ui.spring
         && tool == s.tool
@@ -43,7 +43,7 @@ fn changed(o: &ToolOptions) -> Value {
 
 /// Remember the selected tool and its options once the user lets go of the pointer. Run every
 /// frame, so choices made through the control channel or a tool preset are remembered too.
-pub fn persist(app: &mut PhotocraftApp, ctx: &egui::Context) {
+pub fn persist(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
     if ctx.input(|i| i.pointer.any_down()) {
         return;
     }
@@ -75,13 +75,13 @@ pub fn persist(app: &mut PhotocraftApp, ctx: &egui::Context) {
 }
 
 /// Flush the final choice on normal exit, even if no further frame ran after the tool changed.
-pub(crate) fn save_on_exit(app: &mut PhotocraftApp) -> Result<(), String> {
+pub(crate) fn save_on_exit(app: &mut TalosPhotoshopApp) -> Result<(), String> {
     persist(app, &egui::Context::default());
     crate::prefs_ui::save_preferences(app)
 }
 
 /// Restore the selected tool before the first frame and its options field by field.
-pub fn restore(app: &mut PhotocraftApp) {
+pub fn restore(app: &mut TalosPhotoshopApp) {
     let saved = app.session.prefs().selected_tool.clone();
     if !saved.is_null() {
         match serde_json::from_value::<Tool>(saved) {
@@ -115,7 +115,7 @@ pub fn restore(app: &mut PhotocraftApp) {
 
     let saved_brushes = app.session.prefs().tool_brushes.clone();
     if !saved_brushes.is_null()
-        && let Ok(brushes) = serde_json::from_value::<Vec<(Tool, photocraft_engine::paint::BrushSettings)>>(saved_brushes)
+        && let Ok(brushes) = serde_json::from_value::<Vec<(Tool, talos_photoshop_engine::paint::BrushSettings)>>(saved_brushes)
     {
         app.ui.tool_brushes = brushes;
     }
@@ -141,11 +141,11 @@ fn nulls(v: &Value) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_engine::paint::BrushSettings;
+    use talos_photoshop_engine::paint::BrushSettings;
 
     #[test]
     fn tool_brushes_and_options_persist_across_restart() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), crate::Services::default());
         app.ui.tool_options.feather = 15.0;
         let custom_brush = BrushSettings { size: 77.0, ..Default::default() };
         app.ui.tool_brushes.push((Tool::Pencil, custom_brush));
@@ -154,7 +154,7 @@ mod tests {
         assert!(!app.session.prefs().tool_options.is_null());
         assert!(!app.session.prefs().tool_brushes.is_null());
 
-        let mut app2 = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        let mut app2 = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), crate::Services::default());
         app2.session.prefs.edit(|p| {
             p.tool_options = app.session.prefs().tool_options.clone();
             p.tool_brushes = app.session.prefs().tool_brushes.clone();

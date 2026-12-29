@@ -2,14 +2,14 @@
 //! File › Export › Layer Comps to Files.
 //!
 //! A comp records every layer's visibility, position and appearance; its three options choose
-//! which of them applying restores (see [`photocraft_doc::comps`]). Comps live in the document,
+//! which of them applying restores (see [`talos_photoshop_doc::comps`]). Comps live in the document,
 //! so every change here is one undoable history step. Commands that act on "the" comp take
 //! `"comp": id | name` and default to the comp applied (or created) last.
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::comps::{capture_states, layer_position, next_comp_id};
-use photocraft_doc::{CompLayerState, Document, Layer, LayerComp, LayerContent, LayerId};
-use photocraft_raster::Surface;
+use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
+use talos_photoshop_doc::comps::{capture_states, layer_position, next_comp_id};
+use talos_photoshop_doc::{CompLayerState, Document, Layer, LayerComp, LayerContent, LayerId};
+use talos_photoshop_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -419,11 +419,11 @@ fn comps_to_pdf(s: &mut Session, p: &Value) -> Result<Value> {
         let mut one = (*doc).clone();
         apply_comp(&mut one, c, false);
         one.last_applied_comp = Some(c.id);
-        let buf = photocraft_compose::flatten(&one).over_background([1.0, 1.0, 1.0]);
+        let buf = talos_photoshop_compose::flatten(&one).over_background([1.0, 1.0, 1.0]);
         let fmt = PixelFormat::new(ColorMode::Rgb, SampleType::U8, true);
         let mut flat = Document::new(&one.name, one.size, ColorMode::Rgb, SampleType::U8);
         let mut surf = Surface::new(fmt);
-        let vals: Vec<f32> = buf.px.iter().flat_map(|px| photocraft_raster::from_rgba(&fmt, *px)).collect();
+        let vals: Vec<f32> = buf.px.iter().flat_map(|px| talos_photoshop_raster::from_rgba(&fmt, *px)).collect();
         surf.write_region(one.bounds(), &vals);
         flat.layers.push(Layer::new("Background", LayerContent::Raster(surf)));
         let (jpeg, _) = encode(&flat, "page.jpg", quality)?;

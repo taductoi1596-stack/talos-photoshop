@@ -9,9 +9,9 @@
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
-use photocraft_color::PixelFormat;
-use photocraft_doc::{Document, GenerativeData, Layer, LayerId};
-use photocraft_geom::Rect;
+use talos_photoshop_color::PixelFormat;
+use talos_photoshop_doc::{Document, GenerativeData, Layer, LayerId};
+use talos_photoshop_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -93,7 +93,7 @@ fn build_variation_thumb(index: usize, win_w: usize, win_h: usize, n_ch: usize, 
 #[derive(Clone, Debug)]
 struct ReferenceStyle {
     tint: [f32; 3],
-    moments: photocraft_algo::restyle::ColorMoments,
+    moments: talos_photoshop_algo::restyle::ColorMoments,
     summary: String,
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     prompt_clause: String,
@@ -123,7 +123,7 @@ fn decode_reference_bytes(spec: &str) -> std::result::Result<Vec<u8>, String> {
             .split_once(";base64,")
             .ok_or_else(|| "referenceImage data URI must contain `;base64,`".to_string())?;
         let cleaned: String = b64.chars().filter(|c| !c.is_whitespace()).collect();
-        return photocraft_paint::tile::b64_decode(&cleaned)
+        return talos_photoshop_paint::tile::b64_decode(&cleaned)
             .filter(|b| !b.is_empty())
             .ok_or_else(|| "referenceImage base64 payload is invalid".to_string());
     }
@@ -142,7 +142,7 @@ fn decode_reference_bytes(spec: &str) -> std::result::Result<Vec<u8>, String> {
 
 fn parse_reference_style(spec: &str) -> std::result::Result<ReferenceStyle, String> {
     let raw = decode_reference_bytes(spec)?;
-    let img = photocraft_codecs::decode(&raw).map_err(|e| format!("cannot decode referenceImage: {e}"))?;
+    let img = talos_photoshop_codecs::decode(&raw).map_err(|e| format!("cannot decode referenceImage: {e}"))?;
     let (sw, sh) = (img.width() as usize, img.height() as usize);
     if sw == 0 || sh == 0 || (sw as u64).saturating_mul(sh as u64) > MAX_REF_PIXELS {
         return Err("referenceImage dimensions are invalid or too large".into());
@@ -212,7 +212,7 @@ fn parse_reference_style(spec: &str) -> std::result::Result<ReferenceStyle, Stri
             mg,
             mb,
             (sum_sat / count) as f32,
-            photocraft_algo::restyle::ColorMoments {
+            talos_photoshop_algo::restyle::ColorMoments {
                 mean: [mr, mg, mb],
                 std: [std_of(sq_r, mr), std_of(sq_g, mg), std_of(sq_b, mb)],
             },
@@ -223,7 +223,7 @@ fn parse_reference_style(spec: &str) -> std::result::Result<ReferenceStyle, Stri
             0.5,
             0.5,
             0.1,
-            photocraft_algo::restyle::ColorMoments { mean: [0.5, 0.5, 0.5], std: [0.18, 0.18, 0.18] },
+            talos_photoshop_algo::restyle::ColorMoments { mean: [0.5, 0.5, 0.5], std: [0.18, 0.18, 0.18] },
         )
     };
     let luma = 0.2126 * mr + 0.7152 * mg + 0.0722 * mb;
@@ -247,14 +247,14 @@ fn parse_reference_style(spec: &str) -> std::result::Result<ReferenceStyle, Stri
     };
     let summary = format!("{color_mood}, {light_mood}");
     let prompt_clause = format!("styled matching reference image lighting and palette ({summary})");
-    let png_bytes = photocraft_codecs::Image::from_u8(
+    let png_bytes = talos_photoshop_codecs::Image::from_u8(
         rw as u32,
         rh as u32,
-        photocraft_codecs::ChannelLayout::Rgb,
+        talos_photoshop_codecs::ChannelLayout::Rgb,
         thumb_rgb,
     )
     .ok()
-    .and_then(|im| photocraft_codecs::encode(&im, photocraft_codecs::Format::Png, &Default::default()).ok())
+    .and_then(|im| talos_photoshop_codecs::encode(&im, talos_photoshop_codecs::Format::Png, &Default::default()).ok())
     .unwrap_or_default();
     Ok(ReferenceStyle {
         tint: [mr, mg, mb],
@@ -788,7 +788,7 @@ fn inpaint_variation(
     prompt: &str,
     variation_idx: usize,
 ) -> Vec<f32> {
-    use photocraft_algo::content_aware::{FillOptions, color_level, fill, rotation_level};
+    use talos_photoshop_algo::content_aware::{FillOptions, color_level, fill, rotation_level};
 
     let len = win_w * win_h;
     if base_data.len() != len * n_ch || window_hole.len() != len {
@@ -2546,9 +2546,9 @@ fn encode_pixels_to_png(pixels: &[f32], w: usize, h: usize, n_ch: usize) -> std:
             rgb.push((v.clamp(0.0, 1.0) * 255.0).round() as u8);
         }
     }
-    let img = photocraft_codecs::Image::from_u8(w as u32, h as u32, photocraft_codecs::ChannelLayout::Rgb, rgb)
+    let img = talos_photoshop_codecs::Image::from_u8(w as u32, h as u32, talos_photoshop_codecs::ChannelLayout::Rgb, rgb)
         .map_err(|e| format!("can't encode init image: {e}"))?;
-    photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default())
+    talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default())
         .map_err(|e| format!("can't encode init PNG: {e}"))
 }
 
@@ -2556,9 +2556,9 @@ fn encode_pixels_to_png(pixels: &[f32], w: usize, h: usize, n_ch: usize) -> std:
 #[cfg(not(target_arch = "wasm32"))]
 fn encode_hole_mask_png(hole: &[bool], w: usize, h: usize) -> std::result::Result<Vec<u8>, String> {
     let gray: Vec<u8> = hole.iter().take(w.saturating_mul(h)).map(|&m| if m { 255 } else { 0 }).collect();
-    let img = photocraft_codecs::Image::from_u8(w as u32, h as u32, photocraft_codecs::ChannelLayout::Gray, gray)
+    let img = talos_photoshop_codecs::Image::from_u8(w as u32, h as u32, talos_photoshop_codecs::ChannelLayout::Gray, gray)
         .map_err(|e| format!("can't encode mask image: {e}"))?;
-    photocraft_codecs::encode(&img, photocraft_codecs::Format::Png, &Default::default())
+    talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default())
         .map_err(|e| format!("can't encode mask PNG: {e}"))
 }
 
@@ -2665,7 +2665,7 @@ fn decode_and_fit_ai_image_bytes(
     is_enclosed_car: bool,
     close_convex_ball: bool,
 ) -> std::result::Result<Vec<f32>, String> {
-    let img = photocraft_codecs::decode(raw_bytes)
+    let img = talos_photoshop_codecs::decode(raw_bytes)
         .map_err(|e| format!("Can't decode AI image: {e}"))?;
 
     let sw = img.width() as usize;
@@ -3122,7 +3122,7 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
     let probe_x1 = (max_x + 24).min(doc_w);
     let probe_y1 = (max_y + 24).min(doc_h);
     let probe_rect = Rect::new(probe_x0 as i32, probe_y0 as i32, probe_x1 as i32, probe_y1 as i32);
-    let composite_probe = photocraft_compose::render(doc, probe_rect).px;
+    let composite_probe = talos_photoshop_compose::render(doc, probe_rect).px;
     let probe_w = (probe_x1 - probe_x0).max(1);
     let probe_h = (probe_y1 - probe_y0).max(1);
     let mut border_samples = Vec::new();
@@ -3181,7 +3181,7 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
     }
 
     let mut current_window_pixels = vec![0.0f32; win_w * win_h * n_ch];
-    let comp_win = photocraft_compose::render(doc, win_rect).px;
+    let comp_win = talos_photoshop_compose::render(doc, win_rect).px;
     if comp_win.len() == win_w * win_h && n_ch >= 4 {
         for (dst, src) in current_window_pixels.chunks_exact_mut(n_ch).zip(comp_win.iter()) {
             dst[0] = src[0];
@@ -3567,7 +3567,7 @@ fn generative_expand(s: &mut Session, p: &Value) -> Result<Value> {
             let dx = ((f64::from(target_w) - f64::from(old_w)) * 0.5).round() as i32;
             let dy = ((f64::from(target_h) - f64::from(old_h)) * 0.5).round() as i32;
             crate::image_cmds::translate_doc(&mut expanded_doc, "edit.generativeExpand", dx, dy)?;
-            expanded_doc.size = photocraft_doc::Size::new(target_w, target_h);
+            expanded_doc.size = talos_photoshop_doc::Size::new(target_w, target_h);
             crate::canvas_geom::refresh(&mut expanded_doc, crate::canvas_geom::Refresh::Shapes);
             if (target_w > old_w || target_h > old_h)
                 && let Some(bg) = expanded_doc.background_mut()
@@ -3626,9 +3626,9 @@ fn mix_restyle_with_mask(
     orig: &[f32],
     styled: &[f32],
     mask: Option<&[bool]>,
-    params: photocraft_algo::restyle::RestyleParams,
+    params: talos_photoshop_algo::restyle::RestyleParams,
 ) -> Vec<f32> {
-    let mut mixed = photocraft_algo::restyle::mix_restyle(win_w, win_h, n_ch, orig, styled, params);
+    let mut mixed = talos_photoshop_algo::restyle::mix_restyle(win_w, win_h, n_ch, orig, styled, params);
     if let Some(m) = mask {
         let len = win_w.saturating_mul(win_h);
         if m.len() == len && mixed.len() >= len.saturating_mul(n_ch) {
@@ -3652,7 +3652,7 @@ fn refresh_restyle_thumbs(
     layer_id: u64,
     win_rect: Rect,
     entry: &RestyleCacheEntry,
-    params: photocraft_algo::restyle::RestyleParams,
+    params: talos_photoshop_algo::restyle::RestyleParams,
 ) {
     let win_w = win_rect.width() as usize;
     let win_h = win_rect.height() as usize;
@@ -3682,7 +3682,7 @@ fn refresh_restyle_thumbs(
 
 /// Execute `edit.generativeRestyle`.
 fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
-    use photocraft_algo::restyle::{RestyleParams, infer_preset, stylize_local};
+    use talos_photoshop_algo::restyle::{RestyleParams, infer_preset, stylize_local};
 
     const CMD: &str = "edit.generativeRestyle";
     let label = "Generative Restyle";
@@ -3818,7 +3818,7 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
         move |ctx| {
             ctx.check()?;
             ctx.progress(0.08, "Preparing Generative Restyle…");
-            let comp = photocraft_compose::render(&doc_snap, win_rect).px;
+            let comp = talos_photoshop_compose::render(&doc_snap, win_rect).px;
             let mut orig_pixels = vec![0.0f32; win_w.saturating_mul(win_h).saturating_mul(n_ch)];
             if comp.len() == win_w * win_h && n_ch >= 4 {
                 for (dst, src) in orig_pixels.chunks_exact_mut(n_ch).zip(comp.iter()) {
@@ -3979,7 +3979,7 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Non-destructive live adjustment of Restyle sliders (`styleStrength`, `preserveColor`, `preserveDetail`).
 fn restyle_adjust(s: &mut Session, p: &Value) -> Result<Value> {
-    use photocraft_algo::restyle::{RestyleParams, infer_preset, stylize_local};
+    use talos_photoshop_algo::restyle::{RestyleParams, infer_preset, stylize_local};
 
     const CMD: &str = "edit.generative.restyleAdjust";
     let active_st = s.active().ok_or(EngineError::NoDocument)?;
@@ -4081,14 +4081,14 @@ fn restyle_adjust(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Resamples a raster surface uniformly by `scale` and translates it by `(off_x, off_y)` into `dst_rect`.
 fn transform_raster_for_recompose(
-    surf: &photocraft_raster::Surface,
+    surf: &talos_photoshop_raster::Surface,
     old_bounds: Rect,
     scale: f32,
     off_x: i32,
     off_y: i32,
-) -> photocraft_raster::Surface {
+) -> talos_photoshop_raster::Surface {
     let fmt = surf.format();
-    let mut out = photocraft_raster::Surface::new(fmt);
+    let mut out = talos_photoshop_raster::Surface::new(fmt);
     let src_bounds = surf.content_bounds().intersect(&old_bounds);
     if src_bounds.is_empty() || scale <= 0.0 || !scale.is_finite() {
         return out;
@@ -4099,7 +4099,7 @@ fn transform_raster_for_recompose(
     let raw = surf.read_region(src_bounds);
     let nw = ((sw as f32 * scale).round() as usize).max(1);
     let nh = ((sh as f32 * scale).round() as usize).max(1);
-    let scaled = photocraft_algo::seam::resize_bilinear(sw, sh, ch, &raw, nw, nh);
+    let scaled = talos_photoshop_algo::seam::resize_bilinear(sw, sh, ch, &raw, nw, nh);
     let dx0 = off_x + (f64::from(src_bounds.x0) * f64::from(scale)).round() as i32;
     let dy0 = off_y + (f64::from(src_bounds.y0) * f64::from(scale)).round() as i32;
     let dst_rect = Rect::from_xywh(dx0, dy0, nw as u32, nh as u32);
@@ -4109,7 +4109,7 @@ fn transform_raster_for_recompose(
 
 /// Execute `image.generativeRecompose`: smart subject-preserving aspect ratio recomposition.
 fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
-    use photocraft_algo::recompose::{execute_recompose, parse_aspect_ratio, target_dimensions_for_aspect};
+    use talos_photoshop_algo::recompose::{execute_recompose, parse_aspect_ratio, target_dimensions_for_aspect};
 
     const CMD: &str = "image.generativeRecompose";
     const MAX_SIDE: u32 = 8192;
@@ -4311,7 +4311,7 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
         move |ctx| {
             ctx.check()?;
             ctx.progress(0.10, "Preparing Generative Recompose…");
-            let comp_old = photocraft_compose::render(&doc_snap, old_bounds).px;
+            let comp_old = talos_photoshop_compose::render(&doc_snap, old_bounds).px;
             let mut old_pixels = vec![0.0f32; (old_w as usize).saturating_mul(old_h as usize).saturating_mul(n_ch)];
             for (dst, src) in old_pixels.chunks_exact_mut(n_ch).zip(comp_old.iter()) {
                 dst[0] = src[0];
@@ -4410,7 +4410,7 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
         move |s, (plan, placed_pixels, hole_only_vars, actual_engine, ref_style)| {
             let single_raster = s.active().is_some_and(|st| {
                 st.doc.layers.len() == 1
-                    && matches!(st.doc.layers.first().map(|l| &l.content), Some(photocraft_doc::LayerContent::Raster(_)))
+                    && matches!(st.doc.layers.first().map(|l| &l.content), Some(talos_photoshop_doc::LayerContent::Raster(_)))
             });
 
             let ref_summary = ref_style.as_ref().map(|r| r.summary.clone());
@@ -4427,20 +4427,20 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
             };
 
             let recompose_layer_id = s.edit("Generative Recompose", |d, active| {
-                d.size = photocraft_doc::Size::new(target_w, target_h);
+                d.size = talos_photoshop_doc::Size::new(target_w, target_h);
                 d.selection = None;
 
                 if single_raster {
                     if let Some(l0) = d.layers.get_mut(0)
                         && let Some(surf) = l0.surface_mut()
                     {
-                        let mut new_surf = photocraft_raster::Surface::new(surf.format());
+                        let mut new_surf = talos_photoshop_raster::Surface::new(surf.format());
                         new_surf.write_region(target_rect, &placed_pixels);
                         *surf = new_surf;
                     }
                 } else {
                     for layer in &mut d.layers {
-                        if let photocraft_doc::LayerContent::Raster(surf) = &mut layer.content {
+                        if let talos_photoshop_doc::LayerContent::Raster(surf) = &mut layer.content {
                             *surf = transform_raster_for_recompose(surf, old_bounds, plan.scale, plan.offset_x, plan.offset_y);
                         }
                     }
@@ -4517,7 +4517,7 @@ fn select_variation(s: &mut Session, p: &Value) -> Result<Value> {
         .and_then(|g| g.kind.as_deref())
         == Some("restyle");
     let restyle_sliders = existing_layer.generative.as_ref().map(|g| {
-        photocraft_algo::restyle::RestyleParams::from_percent(
+        talos_photoshop_algo::restyle::RestyleParams::from_percent(
             f32::from(g.style_strength.unwrap_or(75)),
             f32::from(g.preserve_color.unwrap_or(35)),
             f32::from(g.preserve_detail.unwrap_or(50)),
@@ -4645,7 +4645,7 @@ pub fn specs() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_doc::Size;
+    use talos_photoshop_doc::Size;
 
     fn session_with_doc(w: u32, h: u32) -> Session {
         let mut s = Session::new();
@@ -4720,7 +4720,7 @@ mod tests {
 
         let layer_id = res["layerId"].as_u64().unwrap();
         let doc = &s.active().unwrap().doc;
-        let layer = doc.layer(photocraft_doc::LayerId(layer_id)).unwrap();
+        let layer = doc.layer(talos_photoshop_doc::LayerId(layer_id)).unwrap();
         assert!(layer.name.contains("Remove"));
     }
 
@@ -4802,7 +4802,7 @@ mod tests {
 
         let layer_id = res["layerId"].as_u64().unwrap();
         let doc = &s.active().unwrap().doc;
-        let layer = doc.layer(photocraft_doc::LayerId(layer_id)).unwrap();
+        let layer = doc.layer(talos_photoshop_doc::LayerId(layer_id)).unwrap();
         assert!(!layer.name.contains('\\'));
         assert!(layer.name.contains("ô tô"));
     }
@@ -4911,7 +4911,7 @@ mod tests {
         assert_eq!(res["variationsCount"], 3);
         let layer_id = res["layerId"].as_u64().unwrap();
 
-        let out_dir = std::env::temp_dir().join("photocraft_e2e");
+        let out_dir = std::env::temp_dir().join("talos_photoshop_e2e");
         let _ = std::fs::create_dir_all(&out_dir);
 
         for v_idx in 0..3 {
@@ -4921,9 +4921,9 @@ mod tests {
             })).unwrap();
 
             let doc = &s.active().unwrap().doc;
-            let layer = doc.layer(photocraft_doc::LayerId(layer_id)).unwrap();
+            let layer = doc.layer(talos_photoshop_doc::LayerId(layer_id)).unwrap();
             let surf = layer.surface().unwrap();
-            let raw = surf.read_region(photocraft_geom::Rect::new(0, 0, w as i32, h as i32));
+            let raw = surf.read_region(talos_photoshop_geom::Rect::new(0, 0, w as i32, h as i32));
 
             // Composite over a checkerboard so transparency is 100% visually verifiable
             let mut rgba = Vec::with_capacity((w * h * 4) as usize);
@@ -4942,17 +4942,17 @@ mod tests {
                 }
             }
 
-            let img = photocraft_codecs::Image::from_normalized(
+            let img = talos_photoshop_codecs::Image::from_normalized(
                 w,
                 h,
-                photocraft_codecs::ChannelLayout::Rgba,
-                photocraft_codecs::SampleType::U8,
+                talos_photoshop_codecs::ChannelLayout::Rgba,
+                talos_photoshop_codecs::SampleType::U8,
                 &rgba,
             ).unwrap();
-            let png_bytes = photocraft_codecs::encode(
+            let png_bytes = talos_photoshop_codecs::encode(
                 &img,
-                photocraft_codecs::Format::Png,
-                &photocraft_codecs::EncodeOptions::default(),
+                talos_photoshop_codecs::Format::Png,
+                &talos_photoshop_codecs::EncodeOptions::default(),
             ).unwrap();
             let p = out_dir.join(format!("car_var_{}.png", v_idx + 1));
             std::fs::write(&p, png_bytes).unwrap();
@@ -5043,7 +5043,7 @@ mod tests {
         assert_eq!(res2["engine"], "ai");
         let lid2 = res2["layerId"].as_u64().unwrap();
 
-        let out_dir = std::env::temp_dir().join("photocraft_e2e");
+        let out_dir = std::env::temp_dir().join("talos_photoshop_e2e");
         let _ = std::fs::create_dir_all(&out_dir);
 
         for v_idx in 0..3 {
@@ -5057,8 +5057,8 @@ mod tests {
             })).unwrap();
 
             let doc = &s.active().unwrap().doc;
-            let raw1 = doc.layer(photocraft_doc::LayerId(lid1)).unwrap().surface().unwrap().read_region(photocraft_geom::Rect::new(0, 0, w as i32, h as i32));
-            let raw2 = doc.layer(photocraft_doc::LayerId(lid2)).unwrap().surface().unwrap().read_region(photocraft_geom::Rect::new(0, 0, w as i32, h as i32));
+            let raw1 = doc.layer(talos_photoshop_doc::LayerId(lid1)).unwrap().surface().unwrap().read_region(talos_photoshop_geom::Rect::new(0, 0, w as i32, h as i32));
+            let raw2 = doc.layer(talos_photoshop_doc::LayerId(lid2)).unwrap().surface().unwrap().read_region(talos_photoshop_geom::Rect::new(0, 0, w as i32, h as i32));
 
             let mut rgba = Vec::with_capacity((w * h * 4) as usize);
             for y in 0..(h as usize) {
@@ -5079,17 +5079,17 @@ mod tests {
                 }
             }
 
-            let img = photocraft_codecs::Image::from_normalized(
+            let img = talos_photoshop_codecs::Image::from_normalized(
                 w,
                 h,
-                photocraft_codecs::ChannelLayout::Rgba,
-                photocraft_codecs::SampleType::U8,
+                talos_photoshop_codecs::ChannelLayout::Rgba,
+                talos_photoshop_codecs::SampleType::U8,
                 &rgba,
             ).unwrap();
-            let png_bytes = photocraft_codecs::encode(
+            let png_bytes = talos_photoshop_codecs::encode(
                 &img,
-                photocraft_codecs::Format::Png,
-                &photocraft_codecs::EncodeOptions::default(),
+                talos_photoshop_codecs::Format::Png,
+                &talos_photoshop_codecs::EncodeOptions::default(),
             ).unwrap();
             let p = out_dir.join(format!("multi_prompt_var_{}.png", v_idx + 1));
             std::fs::write(&p, png_bytes).unwrap();
@@ -5178,7 +5178,7 @@ mod tests {
         assert_eq!(res["engine"], "ai");
         let lid = res["layerId"].as_u64().unwrap();
 
-        let out_dir = std::env::temp_dir().join("photocraft_e2e");
+        let out_dir = std::env::temp_dir().join("talos_photoshop_e2e");
         let _ = std::fs::create_dir_all(&out_dir);
 
         for v_idx in 0..3 {
@@ -5188,7 +5188,7 @@ mod tests {
             })).unwrap();
 
             let doc = &s.active().unwrap().doc;
-            let comp = photocraft_compose::render(doc, doc.bounds()).px;
+            let comp = talos_photoshop_compose::render(doc, doc.bounds()).px;
             let mut rgba = Vec::with_capacity((w * h * 4) as usize);
             for px in comp {
                 rgba.push(px[0]);
@@ -5196,17 +5196,17 @@ mod tests {
                 rgba.push(px[2]);
                 rgba.push(1.0);
             }
-            let img = photocraft_codecs::Image::from_normalized(
+            let img = talos_photoshop_codecs::Image::from_normalized(
                 w,
                 h,
-                photocraft_codecs::ChannelLayout::Rgba,
-                photocraft_codecs::SampleType::U8,
+                talos_photoshop_codecs::ChannelLayout::Rgba,
+                talos_photoshop_codecs::SampleType::U8,
                 &rgba,
             ).unwrap();
-            let png_bytes = photocraft_codecs::encode(
+            let png_bytes = talos_photoshop_codecs::encode(
                 &img,
-                photocraft_codecs::Format::Png,
-                &photocraft_codecs::EncodeOptions::default(),
+                talos_photoshop_codecs::Format::Png,
+                &talos_photoshop_codecs::EncodeOptions::default(),
             ).unwrap();
             let p = out_dir.join(format!("stadium_panel_var_{}.png", v_idx + 1));
             std::fs::write(&p, png_bytes).unwrap();
@@ -5227,7 +5227,7 @@ mod tests {
         assert_eq!(res_ball["engine"], "ai");
 
         let doc = &s.active().unwrap().doc;
-        let comp = photocraft_compose::render(doc, doc.bounds()).px;
+        let comp = talos_photoshop_compose::render(doc, doc.bounds()).px;
         let mut rgba = Vec::with_capacity((w * h * 4) as usize);
         for px in comp {
             rgba.push(px[0]);
@@ -5235,17 +5235,17 @@ mod tests {
             rgba.push(px[2]);
             rgba.push(1.0);
         }
-        let img = photocraft_codecs::Image::from_normalized(
+        let img = talos_photoshop_codecs::Image::from_normalized(
             w,
             h,
-            photocraft_codecs::ChannelLayout::Rgba,
-            photocraft_codecs::SampleType::U8,
+            talos_photoshop_codecs::ChannelLayout::Rgba,
+            talos_photoshop_codecs::SampleType::U8,
             &rgba,
         ).unwrap();
-        let png_bytes = photocraft_codecs::encode(
+        let png_bytes = talos_photoshop_codecs::encode(
             &img,
-            photocraft_codecs::Format::Png,
-            &photocraft_codecs::EncodeOptions::default(),
+            talos_photoshop_codecs::Format::Png,
+            &talos_photoshop_codecs::EncodeOptions::default(),
         ).unwrap();
         let p_ball = out_dir.join("stadium_with_soccer_ball.png");
         std::fs::write(&p_ball, png_bytes).unwrap();
@@ -5254,7 +5254,7 @@ mod tests {
 
     #[test]
     fn reference_image_validation_thumbnails_and_generative_metadata_persist() {
-        use photocraft_paint::tile::b64_encode;
+        use talos_photoshop_paint::tile::b64_encode;
 
         let mut s = session_with_doc(96, 64);
         s.execute("select.rect", json!({"x": 16, "y": 12, "width": 64, "height": 40})).unwrap();
@@ -5267,8 +5267,8 @@ mod tests {
         let rw = 8u32;
         let rh = 8u32;
         let px: Vec<u8> = (0..rw * rh).flat_map(|_| [245u8, 175, 45]).collect();
-        let ref_img = photocraft_codecs::Image::from_u8(rw, rh, photocraft_codecs::ChannelLayout::Rgb, px).unwrap();
-        let ref_png = photocraft_codecs::encode(&ref_img, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+        let ref_img = talos_photoshop_codecs::Image::from_u8(rw, rh, talos_photoshop_codecs::ChannelLayout::Rgb, px).unwrap();
+        let ref_png = talos_photoshop_codecs::encode(&ref_img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap();
         let ref_uri = format!("data:image/png;base64,{}", b64_encode(&ref_png));
 
         let res = s.execute("edit.generativeFill", json!({
@@ -5312,7 +5312,7 @@ mod tests {
 
     #[test]
     fn generative_restyle_validates_inputs_and_adjusts_sliders_nondestructively() {
-        use photocraft_paint::tile::b64_encode;
+        use talos_photoshop_paint::tile::b64_encode;
 
         let mut s = session_with_doc(64, 48);
         s.execute("select.rect", json!({"x": 8, "y": 8, "width": 32, "height": 24})).unwrap();
@@ -5328,8 +5328,8 @@ mod tests {
 
         // Reference image only (empty prompt allowed when referenceImage is attached)
         let ref_px: Vec<u8> = (0..8 * 8).flat_map(|_| [30u8, 120, 235]).collect();
-        let ref_img = photocraft_codecs::Image::from_u8(8, 8, photocraft_codecs::ChannelLayout::Rgb, ref_px).unwrap();
-        let ref_png = photocraft_codecs::encode(&ref_img, photocraft_codecs::Format::Png, &Default::default()).unwrap();
+        let ref_img = talos_photoshop_codecs::Image::from_u8(8, 8, talos_photoshop_codecs::ChannelLayout::Rgb, ref_px).unwrap();
+        let ref_png = talos_photoshop_codecs::encode(&ref_img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap();
         let ref_uri = format!("data:image/png;base64,{}", b64_encode(&ref_png));
 
         let res = s.execute("edit.generativeRestyle", json!({

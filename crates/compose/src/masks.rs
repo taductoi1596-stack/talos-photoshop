@@ -9,10 +9,10 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::Layer;
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
+use talos_photoshop_doc::Layer;
+use talos_photoshop_geom::Rect;
+use talos_photoshop_raster::Surface;
 
 // A U16 mask keeps substantially smaller cached tiles than F32 while adding at most
 // 1/65535 quantization error. Mask values are normalized coverage, so this is finer than
@@ -182,7 +182,7 @@ pub fn feather_sigma(px: f32) -> f32 {
 /// Feather a rendered shape's alpha in place conceptually, preserving its native colour model
 /// and sample depth. `bounds` is the shape's bounds already grown by the Gaussian's three-sigma
 /// support, keeping work local while avoiding seams at the original edge.
-pub fn feather_surface(surface: &Surface, bounds: Rect, canvas: Rect, radius: f32) -> Result<Surface, photocraft_raster::AllocationError> {
+pub fn feather_surface(surface: &Surface, bounds: Rect, canvas: Rect, radius: f32) -> Result<Surface, talos_photoshop_raster::AllocationError> {
     let sigma = feather_sigma(radius);
     let format = surface.format();
     if sigma <= 0.0 || !format.alpha || bounds.is_empty() {
@@ -193,22 +193,22 @@ pub fn feather_surface(surface: &Surface, bounds: Rect, canvas: Rect, radius: f3
         return Ok(surface.clone());
     }
     let channels = format.channels();
-    let alpha_channel = channels.checked_sub(1).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
-    let pixels = (area.width() as usize).checked_mul(area.height() as usize).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
+    let alpha_channel = channels.checked_sub(1).ok_or(talos_photoshop_raster::AllocationError::SizeOverflow)?;
+    let pixels = (area.width() as usize).checked_mul(area.height() as usize).ok_or(talos_photoshop_raster::AllocationError::SizeOverflow)?;
     let mut values = surface.try_read_region(area)?;
     let mut input_alpha = Vec::new();
-    let bytes = pixels.checked_mul(std::mem::size_of::<f32>()).ok_or(photocraft_raster::AllocationError::SizeOverflow)?;
-    input_alpha.try_reserve_exact(pixels).map_err(|_| photocraft_raster::AllocationError::NotEnoughMemory { bytes })?;
+    let bytes = pixels.checked_mul(std::mem::size_of::<f32>()).ok_or(talos_photoshop_raster::AllocationError::SizeOverflow)?;
+    input_alpha.try_reserve_exact(pixels).map_err(|_| talos_photoshop_raster::AllocationError::NotEnoughMemory { bytes })?;
     for pixel in values.chunks_exact(channels) {
         input_alpha.push(pixel.get(alpha_channel).copied().filter(|v| v.is_finite()).unwrap_or(0.0).clamp(0.0, 1.0));
     }
     let mut alpha = Vec::new();
-    alpha.try_reserve_exact(pixels).map_err(|_| photocraft_raster::AllocationError::NotEnoughMemory { bytes })?;
+    alpha.try_reserve_exact(pixels).map_err(|_| talos_photoshop_raster::AllocationError::NotEnoughMemory { bytes })?;
     alpha.extend_from_slice(&input_alpha);
     gaussian(&mut alpha, area.width() as usize, area.height() as usize, sigma);
 
     let mut plane = Vec::new();
-    plane.try_reserve_exact(pixels).map_err(|_| photocraft_raster::AllocationError::NotEnoughMemory { bytes })?;
+    plane.try_reserve_exact(pixels).map_err(|_| talos_photoshop_raster::AllocationError::NotEnoughMemory { bytes })?;
     for channel in 0..alpha_channel {
         plane.clear();
         for (pixel, a) in values.chunks_exact(channels).zip(&input_alpha) {
@@ -418,7 +418,7 @@ fn build_mask(layer: &Layer, canvas: Rect) -> Surface {
     let vm = layer.vector_mask.as_ref().filter(|v| v.enabled);
     let pixel = layer.mask.as_ref().filter(|m| m.enabled);
     let (sv, sp) = (vm.map_or(0.0, |v| feather_sigma(v.feather)), pixel.map_or(0.0, |m| feather_sigma(m.feather)));
-    let compiled = vm.map(photocraft_vector::CompiledVectorMask::new);
+    let compiled = vm.map(talos_photoshop_vector::CompiledVectorMask::new);
     // Far outside the path the vector mask is constant.
     let far = Rect::from_xywh(canvas.x0 - 1_000_000, canvas.y0 - 1_000_000, 1, 1);
     let v_out = compiled.as_ref().map_or(1.0, |vm| vm.render_sequential(far)[0]);
@@ -484,8 +484,8 @@ fn build_mask(layer: &Layer, canvas: Rect) -> Surface {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use photocraft_doc::LayerMask;
-    use photocraft_doc::vector::{Knot, Path, Subpath, VectorMask};
+    use talos_photoshop_doc::LayerMask;
+    use talos_photoshop_doc::vector::{Knot, Path, Subpath, VectorMask};
 
     fn pending(c: &Mutex<Cache>, k: u64) -> Arc<OnceLock<Surface>> {
         match lookup(c, k) {
@@ -602,7 +602,7 @@ mod tests {
     fn parallel_feathered_pixel_mask_returns_the_same_tiles() {
         let canvas = Rect::new(0, 0, 600, 400);
         let mut layer = Layer::raster("cold shared mask", PixelFormat::RGBA8);
-        let mut mask = photocraft_doc::LayerMask::reveal_all();
+        let mut mask = talos_photoshop_doc::LayerMask::reveal_all();
         mask.surface.fill_rect(canvas, &[0.5]);
         mask.feather = 8.0;
         layer.mask = Some(mask);
@@ -633,7 +633,7 @@ mod tests {
         let handle = std::thread::spawn(move || {
             let canvas = Rect::new(0, 0, 512, 512);
             let mut layer = Layer::raster("rayon vector mask", PixelFormat::RGBA8);
-            let mut mask = VectorMask::new(photocraft_vector::shapes::ellipse(8.0, 8.0, 496.0, 496.0));
+            let mut mask = VectorMask::new(talos_photoshop_vector::shapes::ellipse(8.0, 8.0, 496.0, 496.0));
             mask.feather = 8.0;
             layer.vector_mask = Some(mask);
             let pool = rayon::ThreadPoolBuilder::new().num_threads(2).build().unwrap();
@@ -657,7 +657,7 @@ mod tests {
         for sample in SampleType::ALL {
             let mut input = one_tile(sample);
             input.fill_rect(Rect::new(1024, 1024, 1025, 1025), &[0.0]);
-            let tile_pixels = (photocraft_geom::TILE_SIZE * photocraft_geom::TILE_SIZE) as usize;
+            let tile_pixels = (talos_photoshop_geom::TILE_SIZE * talos_photoshop_geom::TILE_SIZE) as usize;
             let expected = tile_pixels * (SampleType::F32.bytes() + 2 * sample.bytes()) + SampleType::F32.bytes() + sample.bytes();
             let bytes = entry_bytes(&result, Some(&input));
             assert_eq!(bytes, expected, "{sample:?}");
@@ -860,7 +860,7 @@ mod tests {
     fn cache_budget_holds_five_50mp_u8_input_u16_result_masks() {
         // Account for whole 256×256 tiles, as entry_bytes does, rather than just logical pixels.
         let (w, h) = (6336usize, 7920usize);
-        let tile = photocraft_geom::TILE_SIZE as usize;
+        let tile = talos_photoshop_geom::TILE_SIZE as usize;
         let tile_count = w.div_ceil(tile) * h.div_ceil(tile);
         let tile_pixels = tile * tile;
         let one_entry = tile_count * tile_pixels * (SampleType::U8.bytes() + FORMAT.sample.bytes());
@@ -888,7 +888,7 @@ mod tests {
         l.vector_mask = Some(vm);
         let canvas = Rect::new(0, 0, 40, 32);
         let s = combined_mask(&l, canvas).unwrap();
-        let want = photocraft_vector::vector_mask_values(l.vector_mask.as_ref().unwrap(), canvas);
+        let want = talos_photoshop_vector::vector_mask_values(l.vector_mask.as_ref().unwrap(), canvas);
         let mut got = Vec::new();
         s.read_region_into(canvas, &mut got);
         for (a, b) in got.iter().zip(&want) {
@@ -902,7 +902,7 @@ mod tests {
 
     #[test]
     fn shape_feather_expands_and_softens_alpha_at_every_depth() {
-        use photocraft_color::{PixelFormat, SampleType};
+        use talos_photoshop_color::{PixelFormat, SampleType};
 
         let canvas = Rect::new(0, 0, 12, 12);
         for sample in [SampleType::U8, SampleType::U16, SampleType::F32] {

@@ -3,7 +3,7 @@
 //! The stroke's footprint is the hole. A stroke that closes around an object also removes what it
 //! encloses (`closeLoops`), and the hole grows by [`GROW`] pixels so the object's soft edge and
 //! halo go with it. The hole is completed from a window around the stroke by patch-based
-//! completion with texture features (`photocraft_algo::remove`, `photocraft_algo::nonlocal`). The
+//! completion with texture features (`talos_photoshop_algo::remove`, `talos_photoshop_algo::nonlocal`). The
 //! selection, when there is one, limits what changes. Large holes take seconds, so the command
 //! runs as a background job (#210): with progress, cancellable, and the document unchanged until
 //! it applies, in one undo step.
@@ -25,7 +25,7 @@
 use super::content_aware_move::{Target, replace};
 use super::patch::coverage;
 use super::*;
-use photocraft_doc::Layer;
+use talos_photoshop_doc::Layer;
 
 const CMD: &str = "paint.remove";
 
@@ -90,7 +90,7 @@ fn generative_fill_with(
     infer: impl FnOnce(&crate::moebius::Prepared) -> Result<Vec<f32>>,
 ) -> Result<(Vec<f32>, Vec<bool>)> {
     use crate::moebius;
-    use photocraft_color::ColorMode;
+    use talos_photoshop_color::ColorMode;
     let fail = |m: String| EngineError::Disabled(CMD.into(), m);
     let gray = match fmt.mode {
         ColorMode::Rgb => false,
@@ -259,9 +259,9 @@ fn hole(plan: &Plan, sel: Option<&Surface>) -> Vec<bool> {
         }
     }
     if plan.close_loops {
-        m = photocraft_algo::remove::close_loops(w, h, &m);
+        m = talos_photoshop_algo::remove::close_loops(w, h, &m);
     }
-    m = photocraft_algo::remove::dilate(w, h, &m, GROW);
+    m = talos_photoshop_algo::remove::dilate(w, h, &m, GROW);
     if let Some(sel) = sel {
         for (v, c) in m.iter_mut().zip(coverage(sel, win)) {
             *v &= c > 0.0;
@@ -302,7 +302,7 @@ fn run_remove(doc: &mut Document, plan: &Plan, p: &Value, ctx: &crate::jobs::Job
     }
     let (w, h) = (win.width() as usize, win.height() as usize);
     if flag(p, "removeShadows", false) {
-        hole = photocraft_algo::remove::expand_hole_shadows_and_reflections(w, h, img.ch, &img.data, &hole);
+        hole = talos_photoshop_algo::remove::expand_hole_shadows_and_reflections(w, h, img.ch, &img.data, &hole);
         if let Some(sel) = doc.selection.as_ref() {
             for (v, c) in hole.iter_mut().zip(coverage(sel, win)) {
                 *v &= c > 0.0;
@@ -314,7 +314,7 @@ fn run_remove(doc: &mut Document, plan: &Plan, p: &Value, ctx: &crate::jobs::Job
     }
     let (mut data, changed) = match method {
         Method::Classical => (
-            ctx.stage(0.0, 1.0, label, |ctl| photocraft_algo::remove::remove_with(w, h, img.ch, &img.data, &hole, SEED, ctl))
+            ctx.stage(0.0, 1.0, label, |ctl| talos_photoshop_algo::remove::remove_with(w, h, img.ch, &img.data, &hole, SEED, ctl))
                 .map_err(|_| EngineError::Cancelled)?,
             hole,
         ),
@@ -477,7 +477,7 @@ mod tests {
     fn generative_fill_rejects_unsupported_modes_without_calling_the_model() {
         let img = Region { rect: Rect::new(0, 0, 4, 4), ch: 5, data: vec![0.5; 4 * 4 * 5] };
         let mut fmt = rgb_fmt();
-        fmt.mode = photocraft_color::ColorMode::Cmyk;
+        fmt.mode = talos_photoshop_color::ColorMode::Cmyk;
         let mut hole = vec![false; 16];
         hole[5] = true;
         let called = std::cell::Cell::new(false);
@@ -521,7 +521,7 @@ mod tests {
 
     #[test]
     fn explicitly_selected_generative_method_reports_missing_setup_without_network_or_mutation() {
-        let dir = std::env::temp_dir().join(format!("photocraft-remove-empty-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("talos-photoshop-remove-empty-{}", std::process::id()));
         let r = crate::local_ai::Readiness {
             models: crate::local_ai::Component::MODELS.map(|c| {
                 let f = c.model_file().unwrap();

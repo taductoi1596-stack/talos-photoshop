@@ -5,12 +5,12 @@
 mod common;
 
 use common::*;
-use photocraft_color::{Color, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{AlphaChannel, Document, LayerContent, Size};
-use photocraft_geom::Rect;
-use photocraft_io::*;
-use photocraft_psd::tiff::{ByteOrder, ImageSourceData};
-use photocraft_raster::Surface;
+use talos_photoshop_color::{Color, ColorMode, PixelFormat, SampleType};
+use talos_photoshop_doc::{AlphaChannel, Document, LayerContent, Size};
+use talos_photoshop_geom::Rect;
+use talos_photoshop_io::*;
+use talos_photoshop_psd::tiff::{ByteOrder, ImageSourceData};
+use talos_photoshop_raster::Surface;
 
 fn tiff(doc: &Document, layers: bool) -> ExportResult {
     export(doc, "x.tif", &ExportOptions { tiff_layers: layers, ..Default::default() }).expect("export")
@@ -18,7 +18,7 @@ fn tiff(doc: &Document, layers: bool) -> ExportResult {
 
 /// The two Photoshop tags of a TIFF: (resources, layers).
 fn tags(bytes: &[u8]) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
-    let (r, l) = photocraft_codecs::tiff_photoshop_tags(bytes);
+    let (r, l) = talos_photoshop_codecs::tiff_photoshop_tags(bytes);
     (r.map(<[u8]>::to_vec), l.map(<[u8]>::to_vec))
 }
 
@@ -28,13 +28,13 @@ fn roundtrip(doc: &Document) -> Document {
     let layers = layers.expect("layer data");
     assert!(resources.is_some_and(|r| !r.is_empty()), "image resources");
     // The layer data matches the container's byte order and is byte-stable through the psd crate.
-    let order = if photocraft_codecs::tiff_writes_little_endian() { ByteOrder::Little } else { ByteOrder::Big };
+    let order = if talos_photoshop_codecs::tiff_writes_little_endian() { ByteOrder::Little } else { ByteOrder::Big };
     let (isd, w) = ImageSourceData::from_bytes(&layers).expect("parse layer data");
     assert!(w.is_empty(), "{w:?}");
     assert_eq!(isd.byte_order, order);
     assert_eq!(isd.to_bytes(order).unwrap().0, layers);
     // The TIFF is a plain image to any other reader: the composite at the document's size.
-    let flat = photocraft_codecs::decode(&r.bytes).expect("flat decode");
+    let flat = talos_photoshop_codecs::decode(&r.bytes).expect("flat decode");
     assert_eq!(flat.dimensions(), (doc.size.width, doc.size.height));
     // A TIFF holds one transparency channel: extra alpha channels (and a Quick Mask) are not
     // kept, and the export says so.
@@ -86,19 +86,19 @@ fn tiff_and_psd_open_as_the_same_document() {
         let tif = tiff(&d, true);
         let flat = import(
             "flat.tif",
-            &photocraft_codecs::encode(&photocraft_codecs::decode(&tif.bytes).unwrap(), photocraft_codecs::Format::Tiff, &Default::default()).unwrap(),
+            &talos_photoshop_codecs::encode(&talos_photoshop_codecs::decode(&tif.bytes).unwrap(), talos_photoshop_codecs::Format::Tiff, &Default::default()).unwrap(),
         )
         .unwrap()
         .document;
-        let a = photocraft_compose::flatten(&d).px;
-        let b = photocraft_compose::flatten(&flat).px;
+        let a = talos_photoshop_compose::flatten(&d).px;
+        let b = talos_photoshop_compose::flatten(&flat).px;
         assert!(max_diff(&a, &b) <= 2.0 / 255.0, "{mode:?} {depth:?}: composite differs by {}", max_diff(&a, &b));
     }
 }
 
 #[test]
 fn every_compression_keeps_the_layers() {
-    use photocraft_codecs::TiffCompression;
+    use talos_photoshop_codecs::TiffCompression;
     let d = gen_doc(ColorMode::Rgb, SampleType::U16, Features::PIXELS);
     for c in [TiffCompression::None, TiffCompression::Lzw, TiffCompression::Deflate, TiffCompression::PackBits] {
         let mut opts = ExportOptions { tiff_layers: true, ..Default::default() };
@@ -187,16 +187,16 @@ fn lab_documents_are_saved_flat_with_a_warning() {
 fn transparency_is_straight_in_the_composite() {
     // A translucent layer over nothing: the TIFF's composite keeps its colour under the alpha
     // instead of being matted against white like a PSD's merged image.
-    let mut d = Document::new("t", photocraft_geom::Size::new(4, 4), ColorMode::Rgb, SampleType::U8);
+    let mut d = Document::new("t", talos_photoshop_geom::Size::new(4, 4), ColorMode::Rgb, SampleType::U8);
     let fmt = d.pixel_format();
-    let mut l = raster("Red", fmt, photocraft_geom::Rect::new(0, 0, 4, 4), 0, false);
+    let mut l = raster("Red", fmt, talos_photoshop_geom::Rect::new(0, 0, 4, 4), 0, false);
     if let LayerContent::Raster(s) = &mut l.content {
         let px: Vec<f32> = (0..16).flat_map(|_| [1.0, 0.0, 0.0, 0.5]).collect();
-        s.write_region(photocraft_geom::Rect::new(0, 0, 4, 4), &px);
+        s.write_region(talos_photoshop_geom::Rect::new(0, 0, 4, 4), &px);
     }
     d.layers.push(l);
     let r = tiff(&d, true);
-    let flat = photocraft_codecs::decode(&r.bytes).unwrap();
+    let flat = talos_photoshop_codecs::decode(&r.bytes).unwrap();
     assert!(flat.layout().has_alpha());
     let px = flat.data();
     assert_eq!(&px[..4], &[255, 0, 0, 128]);
@@ -210,7 +210,7 @@ fn big_documents_use_the_psb_signature() {
     let d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     let r = export(&d, "x.tif", &ExportOptions { force_psb: true, tiff_layers: true, ..Default::default() }).unwrap();
     let (_, layers) = tags(&r.bytes);
-    assert!(layers.unwrap().starts_with(photocraft_psd::tiff::SIGNATURE_PSB));
+    assert!(layers.unwrap().starts_with(talos_photoshop_psd::tiff::SIGNATURE_PSB));
     let back = import("x.tif", &r.bytes).unwrap().document;
     assert_docs_eq(&d, &back);
 }
@@ -238,13 +238,13 @@ fn psdtags_fixtures_open_with_their_layers() {
         let Some(bytes) = fixture(name) else { continue };
         let r = import(name, &bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
         let d = &r.document;
-        assert_eq!(d.size, photocraft_geom::Size::new(6, 4), "{name}");
+        assert_eq!(d.size, talos_photoshop_geom::Size::new(6, 4), "{name}");
         assert_eq!(d.mode, ColorMode::Rgb);
         assert_eq!(d.depth, depth, "{name}");
         let names: Vec<&str> = d.layers.iter().map(|l| l.name.as_str()).collect();
         assert_eq!(names, ["Background", "Upper \u{e9}"], "{name}");
         let upper = &d.layers[1];
-        assert_eq!(upper.blend, photocraft_color::BlendMode::Multiply);
+        assert_eq!(upper.blend, talos_photoshop_color::BlendMode::Multiply);
         assert!((upper.opacity - 200.0 / 255.0).abs() < 1e-6);
         let LayerContent::Raster(s) = &upper.content else { panic!("raster") };
         let bounds = s.content_bounds();
@@ -278,7 +278,7 @@ fn psdtags_fixtures_open_with_their_layers() {
 /// transcoding the tag (the same length, spliced in place).
 #[test]
 fn advanced_blending_survives_layered_tiff_in_both_byte_orders() {
-    use photocraft_doc::{AdvancedBlending, BlendRange, Knockout};
+    use talos_photoshop_doc::{AdvancedBlending, BlendRange, Knockout};
     for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
         let mut d = gen_doc(ColorMode::Rgb, depth, Features::PIXELS);
         let adv = AdvancedBlending {
@@ -371,7 +371,7 @@ fn default_export_options_write_a_flat_tiff() {
 /// limit error as a PSD, instead of being converted.
 #[test]
 fn layered_tiff_nested_past_the_cap_is_rejected() {
-    use photocraft_psd::{GroupSpec, LayerSpec, PixelData, PsdBuilder, PsdFile};
+    use talos_photoshop_psd::{GroupSpec, LayerSpec, PixelData, PsdBuilder, PsdFile};
     let tiff_nested = |levels: usize| {
         let mut b = PsdBuilder::new(4, 4);
         for _ in 0..levels {
@@ -382,12 +382,12 @@ fn layered_tiff_nested_past_the_cap_is_rejected() {
             b.end_group().unwrap();
         }
         let file = PsdFile::from_bytes(&b.to_bytes().unwrap()).unwrap();
-        let order = if photocraft_codecs::tiff_writes_little_endian() { ByteOrder::Little } else { ByteOrder::Big };
+        let order = if talos_photoshop_codecs::tiff_writes_little_endian() { ByteOrder::Little } else { ByteOrder::Big };
         let layers = ImageSourceData::from_psd(&file).to_bytes(order).unwrap().0;
         let d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
-        let mut img = photocraft_codecs::decode(&tiff(&d, false).bytes).unwrap();
+        let mut img = talos_photoshop_codecs::decode(&tiff(&d, false).bytes).unwrap();
         img.meta.photoshop_layers = Some(layers);
-        photocraft_codecs::encode(&img, photocraft_codecs::Format::Tiff, &photocraft_codecs::EncodeOptions::default()).unwrap()
+        talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Tiff, &talos_photoshop_codecs::EncodeOptions::default()).unwrap()
     };
     let err = import("deep.tif", &tiff_nested(101)).unwrap_err();
     assert!(err.to_string().contains("nested deeper than 100"), "{err}");
@@ -399,7 +399,7 @@ fn layered_tiff_nested_past_the_cap_is_rejected() {
 fn spot_channels_export_with_tiff_extra_samples() {
     let mut doc = Document::new("tiff_spot", Size::new(4, 4), ColorMode::Cmyk, SampleType::U8);
     let bg = Surface::with_default(doc.pixel_format(), &[0.0, 0.0, 0.0, 0.0, 1.0]);
-    doc.layers.push(photocraft_doc::Layer::new("Background", photocraft_doc::LayerContent::Raster(bg)));
+    doc.layers.push(talos_photoshop_doc::Layer::new("Background", talos_photoshop_doc::LayerContent::Raster(bg)));
 
     let fmt = PixelFormat::new(ColorMode::Grayscale, SampleType::U8, false);
     let mut spot = Surface::new(fmt);
@@ -410,11 +410,11 @@ fn spot_channels_export_with_tiff_extra_samples() {
     });
 
     let r = export(&doc, "spot.tif", &ExportOptions { tiff_layers: true, ..Default::default() }).expect("export");
-    let info = photocraft_codecs::tiff_info(&r.bytes).expect("tiff info");
+    let info = talos_photoshop_codecs::tiff_info(&r.bytes).expect("tiff info");
     assert_eq!(info.pages[0].width, 4);
     assert_eq!(info.pages[0].height, 4);
 
-    let flat = photocraft_codecs::decode(&r.bytes).expect("flat decode");
+    let flat = talos_photoshop_codecs::decode(&r.bytes).expect("flat decode");
     assert_eq!(flat.dimensions(), (4, 4));
     assert!(r.warnings.iter().any(|w| w.contains("alpha channel(s) are not written")));
 }

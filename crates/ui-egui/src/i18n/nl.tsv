@@ -3425,7 +3425,7 @@ cameraRaw	Color	Kleur
 	Modify Date	Wijzigingsdatum
 	Mosaic	Mozaïek
 	Motion Blur	Bewegingsonscherpte
-	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= photocraft`.	Bestanden slepen en neerzetten wordt nog niet ondersteund onder Wayland. Gebruik Bestand › Openen, of start Talos Photoshop onder XWayland met `WAYLAND_DISPLAY= photocraft`.
+	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= talos-photoshop`.	Bestanden slepen en neerzetten wordt nog niet ondersteund onder Wayland. Gebruik Bestand › Openen, of start Talos Photoshop onder XWayland met `WAYLAND_DISPLAY= talos-photoshop`.
 	Neon Glow	Neongloed
 	New Guide Layout	Nieuwe hulplijnindeling
 	New Path	Nieuw pad
@@ -4067,3 +4067,8 @@ curves	Smooth	Vloeiend maken
 	Tight Short	Strak kort
 	Title:	Titel:
 	View Release Notes	Releaseopmerkingen bekijken
+	Official website: https://talos.giize.com/	Officiële website: https://talos.giize.com/
+	Report an issue or bug with Talos Photoshop to ducoi1596@gmail.com. Review the diagnostic details below before submitting.	Meld een probleem of bug in Talos Photoshop aan ducoi1596@gmail.com. Controleer de diagnosegegevens hieronder voordat u verzendt.
+	Send Support Email	Ondersteuningsmail verzenden
+	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — afbeeldingseditor door Talos-photoshop.
+	Visit Website	Website bezoeken

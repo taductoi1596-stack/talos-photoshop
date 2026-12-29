@@ -2,7 +2,7 @@
 //! visual saliency + skin-tone protection, subject framing, non-distorting aspect fit,
 //! protected background seam compression, and uncovered outpaint mask generation.
 
-use photocraft_raster::Interrupt;
+use talos_photoshop_raster::Interrupt;
 
 use crate::seam::{carve_with, energy, skin_mask};
 

@@ -1,8 +1,8 @@
 //! Generative Remove setup: what the local model and ONNX Runtime are, an explicit confirmation
 //! before each download (never automatic), progress, and Cancel. Native only; see
-//! `photocraft_engine::lama` for the pins and the verification.
+//! `talos_photoshop_engine::lama` for the pins and the verification.
 
-use photocraft_engine::lama::{self, Component, DownloadCtl, DownloadError, Part};
+use talos_photoshop_engine::lama::{self, Component, DownloadCtl, DownloadError, Part};
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// One download in progress on a worker thread.
@@ -34,8 +34,8 @@ struct Setup {
     /// Optional local loopback server URL (`http://127.0.0.1:7860` or `:8188`).
     server_url_input: String,
     /// Last checked local server probe status and background probe handle.
-    server_probe: Option<photocraft_engine::local_sd::ProbeStatus>,
-    probe_running: Option<Arc<Mutex<Option<photocraft_engine::local_sd::ProbeStatus>>>>,
+    server_probe: Option<talos_photoshop_engine::local_sd::ProbeStatus>,
+    probe_running: Option<Arc<Mutex<Option<talos_photoshop_engine::local_sd::ProbeStatus>>>>,
 }
 
 static SETUP: Mutex<Setup> = Mutex::new(Setup {
@@ -58,7 +58,7 @@ pub(crate) fn open() {
     s.open = true;
     s.checks = Default::default();
     if s.server_url_input.is_empty()
-        && let Some((url, _)) = photocraft_engine::local_sd::configured_url()
+        && let Some((url, _)) = talos_photoshop_engine::local_sd::configured_url()
     {
         s.server_url_input = url;
     }
@@ -77,7 +77,7 @@ fn slot(c: Component) -> usize {
 fn begin_check(s: &mut Setup, c: Component) {
     let result = Arc::new(Mutex::new(None));
     let r2 = result.clone();
-    let spawned = std::thread::Builder::new().name("photocraft-ai-check".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("talos-photoshop-ai-check".into()).spawn(move || {
         let outcome = lama::check_installed(c, || false).map_err(|e| e.to_string());
         *r2.lock().unwrap_or_else(PoisonError::into_inner) = Some(outcome);
     });
@@ -116,8 +116,8 @@ fn begin_server_probe(s: &mut Setup) {
     }
     let slot = Arc::new(Mutex::new(None));
     let slot_bg = slot.clone();
-    let _ = std::thread::Builder::new().name("photocraft-local-sd-probe".into()).spawn(move || {
-        let st = photocraft_engine::local_sd::probe_server(None);
+    let _ = std::thread::Builder::new().name("talos-photoshop-local-sd-probe".into()).spawn(move || {
+        let st = talos_photoshop_engine::local_sd::probe_server(None);
         *slot_bg.lock().unwrap_or_else(PoisonError::into_inner) = Some(st);
     });
     s.probe_running = Some(slot);
@@ -147,7 +147,7 @@ fn start(s: &mut Setup, component: Component) {
     let ctl = Arc::new(DownloadCtl::default());
     let result = Arc::new(Mutex::new(None));
     let (c2, r2) = (ctl.clone(), result.clone());
-    let spawned = std::thread::Builder::new().name("photocraft-ai-download".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("talos-photoshop-ai-download".into()).spawn(move || {
         let outcome = lama::install(component, &c2).map(|_| ());
         *r2.lock().unwrap_or_else(PoisonError::into_inner) = Some(outcome);
     });
@@ -255,7 +255,7 @@ fn confirm(ui: &mut egui::Ui, s: &mut Setup, c: Component, installed: bool) {
 
 /// The local SD WebUI / ComfyUI server section (100% local loopback, zero API keys).
 fn local_server_section(ui: &mut egui::Ui, s: &mut Setup) {
-    use photocraft_engine::local_sd;
+    use talos_photoshop_engine::local_sd;
     ui.separator();
     ui.strong("Local FLUX / ComfyUI / SD WebUI Server (No API Key)");
     ui.label("Runs FLUX.1 dev, FLUX.1 Fill, FLUX.1 Kontext, Z-Image & SD locally (127.0.0.1 / localhost only; Gemini/cloud keys removed).");

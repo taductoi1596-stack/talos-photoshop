@@ -3381,7 +3381,7 @@ fontWeight	Italic	斜体
 	Mouse Controls	マウス操作
 	Mouse Coordinates	マウス座標
 	NTSC (1953)	NTSC (1953)
-	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= photocraft`.	Wayland ではネイティブのファイルのドラッグ&ドロップにまだ対応していません。ファイル › 開く を使うか、XWayland 上で `WAYLAND_DISPLAY= photocraft` として Talos Photoshop を実行してください。
+	Native file drag-and-drop is not supported on Wayland yet. Use File › Open, or run Talos Photoshop under XWayland with `WAYLAND_DISPLAY= talos-photoshop`.	Wayland ではネイティブのファイルのドラッグ&ドロップにまだ対応していません。ファイル › 開く を使うか、XWayland 上で `WAYLAND_DISPLAY= talos-photoshop` として Talos Photoshop を実行してください。
 	New Brush	新規ブラシ
 	New Channel	新規チャンネル
 	New Layer from Brush	ブラシから新規レイヤー
@@ -3984,3 +3984,8 @@ curves	Smooth	スムーズ
 	Tight Short	細かい（短）
 	Title:	タイトル:
 	View Release Notes	リリースノートを表示
+	Official website: https://talos.giize.com/	公式サイト: https://talos.giize.com/
+	Report an issue or bug with Talos Photoshop to ducoi1596@gmail.com. Review the diagnostic details below before submitting.	Talos Photoshop の不具合やバグを ducoi1596@gmail.com までご報告ください。送信前に以下の診断詳細をご確認ください。
+	Send Support Email	サポートメールを送信
+	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — Talos-photoshop 製画像エディター。
+	Visit Website	ウェブサイトを開く

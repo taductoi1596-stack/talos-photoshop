@@ -2,19 +2,19 @@
 
 use serde_json::{Value, json};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 
 pub const COMMAND: &str = "help.checkForUpdates";
 pub const RELEASES_URL: &str = crate::links::WEBSITE;
 
 /// Check if periodic release-feed update checks are enabled on this desktop.
-pub fn is_periodic_check_enabled(app: &PhotocraftApp) -> bool {
+pub fn is_periodic_check_enabled(app: &TalosPhotoshopApp) -> bool {
     app.session.prefs().general.check_for_updates
 }
 
 /// Render the Check for Updates dialog body.
-pub fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, _fields: &mut serde_json::Map<String, Value>) {
-    let version = photocraft_engine::build_info::long_version();
+pub fn body(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, _fields: &mut serde_json::Map<String, Value>) {
+    let version = talos_photoshop_engine::build_info::long_version();
     ui.label(egui::RichText::new(format!("Talos Photoshop v{version}")).font(crate::theme::semibold(14.0)));
     ui.add_space(4.0);
     let template = "You are currently running Talos Photoshop v{version}.";
@@ -34,14 +34,14 @@ pub fn body(app: &mut PhotocraftApp, ui: &mut egui::Ui, _fields: &mut serde_json
 }
 
 /// Confirm action: open the website in browser and return JSON update status.
-pub fn confirm(app: &mut PhotocraftApp, _fields: &serde_json::Map<String, Value>) -> Result<Value, String> {
+pub fn confirm(app: &mut TalosPhotoshopApp, _fields: &serde_json::Map<String, Value>) -> Result<Value, String> {
     if let Some(open) = app.services.open_url.as_ref() {
         let _ = open(RELEASES_URL);
     }
     app.ui.status = "Opened website in browser".into();
     Ok(json!({
         "url": RELEASES_URL,
-        "version": photocraft_engine::build_info::long_version(),
+        "version": talos_photoshop_engine::build_info::long_version(),
         "periodicCheck": is_periodic_check_enabled(app),
     }))
 }
@@ -52,9 +52,9 @@ mod tests {
 
     #[test]
     fn periodic_check_reflects_preference() {
-        let mut session = photocraft_engine::Session::new();
+        let mut session = talos_photoshop_engine::Session::new();
         session.execute("prefs.set", json!({"path": "general.checkForUpdates", "value": false})).unwrap();
-        let app = PhotocraftApp::new(session, crate::Services::default());
+        let app = TalosPhotoshopApp::new(session, crate::Services::default());
         assert!(!is_periodic_check_enabled(&app));
     }
 }

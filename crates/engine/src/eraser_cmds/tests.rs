@@ -1,5 +1,5 @@
 use super::*;
-use photocraft_raster::Surface;
+use talos_photoshop_raster::Surface;
 
 const MODES: [&str; 3] = ["rgb", "cmyk", "gray"];
 const DEPTHS: [u32; 3] = [8, 16, 32];
@@ -255,9 +255,9 @@ fn live_background_eraser_matches_release_and_selection_clipping() {
         "protectForegroundColor": false,
     });
     let mut live = LiveBackgroundEraser::begin(&s, &params).unwrap();
-    let rest = [photocraft_paint::StrokePoint::new(24.0, 20.0, 0.8), photocraft_paint::StrokePoint::new(28.0, 20.0, 1.0)];
+    let rest = [talos_photoshop_paint::StrokePoint::new(24.0, 20.0, 0.8), talos_photoshop_paint::StrokePoint::new(28.0, 20.0, 1.0)];
     let points = json!([[18.0, 20.0, 1.0], [24.0, 20.0, 0.8], [28.0, 20.0, 1.0]]);
-    live.set_seed(photocraft_paint::rng::seed_from_bytes(points.to_string().as_bytes()));
+    live.set_seed(talos_photoshop_paint::rng::seed_from_bytes(points.to_string().as_bytes()));
     live.push(&rest).unwrap();
     params["points"] = points;
     s.execute("paint.backgroundEraser", params).unwrap();
@@ -268,7 +268,7 @@ fn live_background_eraser_matches_release_and_selection_clipping() {
     assert_eq!(live.doc.layer(id).unwrap().name, "Layer 0");
 }
 
-/// `cargo test --release -p photocraft-engine --lib bench_magic_eraser -- --ignored --nocapture`
+/// `cargo test --release -p talos-photoshop-engine --lib bench_magic_eraser -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn bench_magic_eraser_24mp() {
@@ -298,7 +298,7 @@ fn bench_magic_eraser_24mp() {
     let region = sel::wand_region(&img, area, (10, 10), 32.0, true, true).unwrap();
     let t2 = t0.elapsed().as_secs_f64() * 1000.0;
     let mut surf = surface(&s).clone();
-    photocraft_algo::erase::magic_erase(&mut surf, &region, 1.0, None, None);
+    talos_photoshop_algo::erase::magic_erase(&mut surf, &region, 1.0, None, None);
     let t3 = t0.elapsed().as_secs_f64() * 1000.0;
     println!("phases: sample {t1:.1} ms, wand {:.1} ms, erase {:.1} ms", t2 - t1, t3 - t2);
 }

@@ -7,10 +7,10 @@
 //!   handle to steer Directional / Spot rays in real time.
 
 use egui::{Align2, Color32, Pos2, Stroke, vec2};
-use photocraft_algo::{MAX_RELIGHT_LIGHTS, RelightLight3d, RelightLightKind};
+use talos_photoshop_algo::{MAX_RELIGHT_LIGHTS, RelightLight3d, RelightLightKind};
 use serde_json::{Map, Value, json};
 
-use crate::PhotocraftApp;
+use crate::TalosPhotoshopApp;
 use crate::canvas::ViewXform;
 
 pub const COMMAND: &str = "filter.relightLayer";
@@ -29,7 +29,7 @@ pub fn owns(fields: &Map<String, Value>) -> bool {
     fields.get("__command").and_then(Value::as_str) == Some(COMMAND)
 }
 
-fn bounds_from_app(app: &PhotocraftApp) -> Option<[f64; 4]> {
+fn bounds_from_app(app: &TalosPhotoshopApp) -> Option<[f64; 4]> {
     let d = &app.session.active()?.doc;
     let c = d.bounds();
     let r = d
@@ -82,7 +82,7 @@ pub fn reset(fields: &mut Map<String, Value>) {
     fields.insert("__selected".into(), json!(0));
 }
 
-pub fn init(app: &PhotocraftApp, fields: &mut Map<String, Value>) {
+pub fn init(app: &TalosPhotoshopApp, fields: &mut Map<String, Value>) {
     if let Some(b) = bounds_from_app(app) {
         fields.insert("__bounds".into(), json!(b));
     }
@@ -351,7 +351,7 @@ fn grab(fields: &Map<String, Value>, xf: &ViewXform, at: Pos2) -> Grab {
 }
 
 /// Handles pointer interactions on the canvas while Relight Layer 3D is open.
-pub fn canvas(app: &mut PhotocraftApp, ctx: &egui::Context, xf: &ViewXform, over: Pos2, press: Option<Pos2>) -> bool {
+pub fn canvas(app: &mut TalosPhotoshopApp, ctx: &egui::Context, xf: &ViewXform, over: Pos2, press: Option<Pos2>) -> bool {
     let Some(d) = app.ui.dialogs.last_mut().filter(|d| owns(&d.fields)) else {
         return false;
     };
@@ -441,7 +441,7 @@ pub fn canvas(app: &mut PhotocraftApp, ctx: &egui::Context, xf: &ViewXform, over
 }
 
 /// Paints the interactive 1–3 colored 3D light gizmos over the canvas viewport.
-pub fn draw(app: &PhotocraftApp, painter: &egui::Painter, xf: &ViewXform) {
+pub fn draw(app: &TalosPhotoshopApp, painter: &egui::Painter, xf: &ViewXform) {
     let Some(d) = app.ui.dialogs.last().filter(|d| owns(&d.fields)) else {
         return;
     };
@@ -503,7 +503,7 @@ mod tests {
 
     #[test]
     fn relight_ui_initializes_adds_up_to_three_lights_and_renders_gizmos() {
-        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), Services::default());
+        let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), Services::default());
         app.run("file.new", json!({"width": 120, "height": 80, "background": "white"})).unwrap();
 
         let id = crate::filter_dialog::open(&mut app, COMMAND).expect("relightLayer dialog opened");

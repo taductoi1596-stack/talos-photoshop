@@ -3,26 +3,26 @@
 //!
 //! - `image.generativeUpscale`: Super-resolution up to 4x with JPEG artifact reduction, detail
 //!   preservation, optional local ONNX Real-ESRGAN (when an `.onnx` model + ONNX Runtime exist in
-//!   `PHOTOCRAFT_AI_DIR`), and clean-room tiled edge-directed fallback (`photocraft_algo::upscale`).
-//! - `edit.skyReplacement`: Detects sky via `photocraft_algo::segment::sky::select_sky` +
+//!   `TALOS_PHOTOSHOP_AI_DIR`), and clean-room tiled edge-directed fallback (`talos_photoshop_algo::upscale`).
+//! - `edit.skyReplacement`: Detects sky via `talos_photoshop_algo::segment::sky::select_sky` +
 //!   guided-filter mask refinement, places a preset or custom sky, harmonizes foreground lighting &
 //!   color, and outputs a non-destructive `"Sky Replacement"` group layer in one Undo step.
 
 use std::collections::HashMap;
 
-use photocraft_algo::matting::{RefineParams, refine_mask, region_reader};
-use photocraft_algo::resample::Resample;
-use photocraft_algo::segment::Sampler;
-use photocraft_algo::segment::sky::{self, SkyParams};
-use photocraft_algo::sky_replace::{
+use talos_photoshop_algo::matting::{RefineParams, refine_mask, region_reader};
+use talos_photoshop_algo::resample::Resample;
+use talos_photoshop_algo::segment::Sampler;
+use talos_photoshop_algo::segment::sky::{self, SkyParams};
+use talos_photoshop_algo::sky_replace::{
     SkyPreset, SkyReplaceParams, compute_sky_ambient_stats, harmonize_foreground, place_and_grade_sky,
     render_preset_sky,
 };
-use photocraft_algo::upscale::{UpscaleParams, upscale_surface};
-use photocraft_color::{ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, LayerId, LayerMask, MAX_GROUP_DEPTH};
-use photocraft_geom::Rect;
-use photocraft_raster::Surface;
+use talos_photoshop_algo::upscale::{UpscaleParams, upscale_surface};
+use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
+use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId, LayerMask, MAX_GROUP_DEPTH};
+use talos_photoshop_geom::Rect;
+use talos_photoshop_raster::Surface;
 use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
@@ -64,7 +64,7 @@ struct CompositeSampler<'a>(&'a Document);
 
 impl Sampler for CompositeSampler<'_> {
     fn rgba(&self, r: Rect) -> Vec<[f32; 4]> {
-        photocraft_compose::render(self.0, r).px
+        talos_photoshop_compose::render(self.0, r).px
     }
 }
 
@@ -182,7 +182,7 @@ fn try_local_esrgan_onnx(
 
     let env = ort::init_from(&runtime_path)
         .ok()?
-        .with_name("photocraft-upscale")
+        .with_name("talos-photoshop-upscale")
         .build()
         .ok()?;
     let mut sess = ort::session::Session::builder(&env)
@@ -252,7 +252,7 @@ fn try_local_esrgan_onnx(
     if ow as u32 == dst_w && oh as u32 == dst_h {
         Some(esrgan_surf)
     } else {
-        Some(photocraft_algo::resample::resize_surface(
+        Some(talos_photoshop_algo::resample::resize_surface(
             &esrgan_surf,
             dst_w as f64 / ow.max(1) as f64,
             dst_h as f64 / oh.max(1) as f64,
@@ -363,7 +363,7 @@ fn generative_upscale(s: &mut Session, p: &Value) -> Result<Value> {
 
     if (nw, nh) != (ow, oh) {
         let (sx, sy) = (f64::from(nw) / f64::from(ow), f64::from(nh) / f64::from(oh));
-        s.set_sampler_map(photocraft_geom::Affine { m: [sx, 0.0, 0.0, sy, 0.0, 0.0] });
+        s.set_sampler_map(talos_photoshop_geom::Affine { m: [sx, 0.0, 0.0, sy, 0.0, 0.0] });
     }
 
     s.edit("Generative Upscale", |doc, _| {
@@ -390,7 +390,7 @@ fn decode_sky_image_bytes(spec: &str) -> std::result::Result<Vec<u8>, String> {
             .split_once(";base64,")
             .ok_or_else(|| "skyImage data URI must contain `;base64,`".to_string())?;
         let cleaned: String = b64.chars().filter(|c| !c.is_whitespace()).collect();
-        return photocraft_paint::tile::b64_decode(&cleaned)
+        return talos_photoshop_paint::tile::b64_decode(&cleaned)
             .filter(|b| !b.is_empty())
             .ok_or_else(|| "skyImage base64 payload is invalid".to_string());
     }
@@ -409,7 +409,7 @@ fn decode_sky_image_bytes(spec: &str) -> std::result::Result<Vec<u8>, String> {
 
 fn load_custom_sky_rgba(spec: &str) -> std::result::Result<(Vec<f32>, usize, usize), String> {
     let raw = decode_sky_image_bytes(spec)?;
-    let img = photocraft_codecs::decode(&raw).map_err(|e| format!("cannot decode skyImage: {e}"))?;
+    let img = talos_photoshop_codecs::decode(&raw).map_err(|e| format!("cannot decode skyImage: {e}"))?;
     let (w, h) = (img.width() as usize, img.height() as usize);
     if w == 0 || h == 0 || (w as u64).saturating_mul(h as u64) > MAX_SKY_PIXELS {
         return Err("skyImage dimensions are invalid or too large".into());
@@ -543,7 +543,7 @@ fn sky_replacement(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let ambient = compute_sky_ambient_stats(&sky_rgba, uw, uh);
 
-    let comp_px = photocraft_compose::render(&doc_clone, canvas).px;
+    let comp_px = talos_photoshop_compose::render(&doc_clone, canvas).px;
     let comp_rgba: Vec<f32> = comp_px.into_iter().flat_map(|p| p.into_iter()).collect();
     let (fg_rgba, fg_mask_vals) = harmonize_foreground(
         &comp_rgba,
