@@ -2,9 +2,9 @@
 //! canvas: at every bit depth and colour mode, for pixel layers and groups, following edits made
 //! while the box is open, and matching what the commit leaves.
 
+use serde_json::json;
 use talos_photoshop_compose::Buffer;
 use talos_photoshop_doc::{Layer, LayerId};
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::transform_fx::Plan;

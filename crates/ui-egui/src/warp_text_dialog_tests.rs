@@ -4,9 +4,9 @@
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use serde_json::{Map, Value, json};
 use talos_photoshop_doc::text::TextWarp;
 use talos_photoshop_doc::{Document, LayerContent};
-use serde_json::{Map, Value, json};
 
 use crate::TalosPhotoshopApp;
 

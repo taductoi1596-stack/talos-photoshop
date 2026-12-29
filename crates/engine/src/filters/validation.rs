@@ -177,8 +177,8 @@ pub(crate) fn validate_params(id: &str, params: &Value) -> Result<()> {
 mod tests {
     use std::sync::Arc;
 
-    use talos_photoshop_geom::Rect;
     use serde_json::json;
+    use talos_photoshop_geom::Rect;
 
     use super::*;
     use crate::Session;

@@ -1,5 +1,5 @@
-use talos_photoshop_engine::Session;
 use serde_json::{Value, json};
+use talos_photoshop_engine::Session;
 
 fn fixture() -> Session {
     let mut s = Session::new();

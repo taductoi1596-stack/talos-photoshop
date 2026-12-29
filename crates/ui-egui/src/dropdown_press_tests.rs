@@ -4,8 +4,8 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use talos_photoshop_doc::BlendMode;
 use serde_json::json;
+use talos_photoshop_doc::BlendMode;
 
 use crate::TalosPhotoshopApp;
 use crate::state::Tool;

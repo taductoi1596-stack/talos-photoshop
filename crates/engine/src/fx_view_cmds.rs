@@ -2,8 +2,8 @@
 //! the fx badge, #144). View state ([`crate::DocState::fx_collapsed`]): no history step, and a
 //! clean document stays clean.
 
-use talos_photoshop_doc::LayerId;
 use serde_json::{Value, json};
+use talos_photoshop_doc::LayerId;
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

@@ -581,8 +581,8 @@ impl Sampler for TileReads<'_> {
 
 #[test]
 fn finish_region_cancel_stops_inside_the_band_cut() {
-    use talos_photoshop_raster::{Cancelled, Interrupt};
     use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    use talos_photoshop_raster::{Cancelled, Interrupt};
     // One 180-pixel window is one band tile, and nothing asks after the band re-cut, so a cancel
     // seen after the tile's own check can only have been seen inside its min cut.
     let (n, step) = (180, 3);
@@ -612,8 +612,8 @@ fn finish_region_cancel_stops_inside_the_band_cut() {
 
 #[test]
 fn select_subject_cancelled_in_the_band_recut_reads_no_more_tiles() {
-    use talos_photoshop_raster::{Cancelled, Interrupt};
     use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    use talos_photoshop_raster::{Cancelled, Interrupt};
     let (w, h) = (3000, 2000);
     let (img, truth) = disc_scene(w, h, 1500.0, 1000.0, 700.0, 6);
     let canvas = Rect::new(0, 0, w as i32, h as i32);

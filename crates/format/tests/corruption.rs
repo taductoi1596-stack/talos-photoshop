@@ -2,10 +2,10 @@
 
 mod common;
 use common::*;
-use talos_photoshop_color::{ColorMode, SampleType};
-use talos_photoshop_format::*;
 use proptest::prelude::*;
 use std::io::Read;
+use talos_photoshop_color::{ColorMode, SampleType};
+use talos_photoshop_format::*;
 
 fn sample() -> Vec<u8> {
     save_to_bytes(&rich_doc(ColorMode::Rgb, SampleType::U8), &SaveOptions::default()).unwrap()

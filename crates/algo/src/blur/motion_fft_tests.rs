@@ -3,9 +3,9 @@
 //! source premultiplication, then performs convolution and accumulation in f64.
 
 use super::*;
+use std::collections::BTreeMap;
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_raster::Surface;
-use std::collections::BTreeMap;
 
 fn offsets(angle: f32, distance: f32) -> Vec<(f64, f64)> {
     let distance = distance.abs();

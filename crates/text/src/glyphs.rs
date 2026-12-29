@@ -1,11 +1,11 @@
 //! Glyphs panel support: the characters a face maps (its `cmap`), Photoshop's "Show" categories,
 //! and small glyph previews.
 
+use skrifa::MetadataProvider;
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::TextLayer;
 use talos_photoshop_doc::text::{CharStyle, TextRun};
 use talos_photoshop_geom::Affine;
-use skrifa::MetadataProvider;
 
 use crate::FontDb;
 

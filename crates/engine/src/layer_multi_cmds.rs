@@ -5,10 +5,10 @@
 //! The selection itself lives in [`DocState::selected_layers`] (UI state, like the active layer):
 //! changing it never adds a history step. Every structural change below is one history step.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::PixelFormat;
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, int_i32};
 use crate::{DocState, EngineError, Result, Session};
@@ -585,9 +585,10 @@ fn smarts_equal(a: &talos_photoshop_doc::SmartObject, b: &talos_photoshop_doc::S
         && a.perspective == b.perspective
         && a.warp == b.warp
         && match (&a.source, &b.source) {
-            (talos_photoshop_doc::SmartSource::Embedded { file_name: x, bytes: xb }, talos_photoshop_doc::SmartSource::Embedded { file_name: y, bytes: yb }) => {
-                x == y && blob_equal(xb, yb)
-            }
+            (
+                talos_photoshop_doc::SmartSource::Embedded { file_name: x, bytes: xb },
+                talos_photoshop_doc::SmartSource::Embedded { file_name: y, bytes: yb },
+            ) => x == y && blob_equal(xb, yb),
             (talos_photoshop_doc::SmartSource::Linked { path: x }, talos_photoshop_doc::SmartSource::Linked { path: y }) => x == y,
             _ => false,
         }
@@ -815,7 +816,8 @@ pub fn step_damage(a: &Document, b: &Document) -> Option<Rect> {
             }
             if !layer_pixels_equal(x, y) {
                 // Both sides' extents: a move changes pixels where it left and where it landed.
-                let (Some(bx), Some(by)) = (talos_photoshop_compose::change_bounds(x, a.bounds()), talos_photoshop_compose::change_bounds(y, b.bounds())) else {
+                let (Some(bx), Some(by)) = (talos_photoshop_compose::change_bounds(x, a.bounds()), talos_photoshop_compose::change_bounds(y, b.bounds()))
+                else {
                     return false;
                 };
                 *out = if out.is_empty() { bx.union(&by) } else { out.union(&bx).union(&by) };

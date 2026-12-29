@@ -5,10 +5,10 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use egui::{Color32, Rect, Stroke, StrokeKind, pos2, vec2};
+use serde_json::{Map, Value, json};
 use talos_photoshop_color::Color;
 use talos_photoshop_doc::{DocId, Document, Fill, LayerContent, LayerId};
 use talos_photoshop_engine::solid_fill_cmds as cmds;
-use serde_json::{Map, Value, json};
 
 use crate::{TalosPhotoshopApp, color_picker_ui, theme::Tokens};
 

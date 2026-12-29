@@ -239,8 +239,8 @@ fn tiled_refinement_release_comparison() {
         segment::{ImageSampler, RgbImage, trim_region},
         selection::Region,
     };
-    use talos_photoshop_geom::Rect;
     use std::{hint::black_box, time::Instant};
+    use talos_photoshop_geom::Rect;
     assert!(!cfg!(debug_assertions), "run with --release");
     for (w, h) in [(6000usize, 4000usize), (7200, 5000)] {
         let image = RgbImage::from_fn(w, h, |x, y| {

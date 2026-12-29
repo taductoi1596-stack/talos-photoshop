@@ -16,10 +16,10 @@
 
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use talos_photoshop_color::PixelFormat;
 use talos_photoshop_doc::{Document, LayerContent, LayerId};
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{DocState, EngineError, Result, Session};

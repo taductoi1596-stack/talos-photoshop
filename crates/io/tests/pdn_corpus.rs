@@ -24,7 +24,8 @@ fn real_pdn_layers_and_native_saves() {
     assert!(!paths.is_empty(), "no PDN files found");
     let mut worst = 0.0f32;
     for path in &paths {
-        let doc = talos_photoshop_io::import(&path.to_string_lossy(), &std::fs::read(path).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", path.display())).document;
+        let doc =
+            talos_photoshop_io::import(&path.to_string_lossy(), &std::fs::read(path).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", path.display())).document;
         let flat = talos_photoshop_compose::flatten(&doc);
         let native = talos_photoshop_io::export(&doc, "copy.pcraft", &Default::default()).unwrap();
         let back = talos_photoshop_io::import("copy.pcraft", &native.bytes).unwrap().document;

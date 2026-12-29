@@ -4,6 +4,7 @@
 //! the first point of that stroke. Impressionist jitters each dab's phase with a seeded RNG so a
 //! replay of the same points is identical.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{BlendMode, PixelFormat};
 use talos_photoshop_compose::pattern::{Placement, Tile, render};
 use talos_photoshop_doc::Pattern;
@@ -11,7 +12,6 @@ use talos_photoshop_geom::Rect;
 use talos_photoshop_paint::retouch::{Footprint, Region, apply_coverage, apply_dab_stroke, over_native, stroke_coverage};
 use talos_photoshop_paint::{Stroke, StrokePoint};
 use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
-use serde_json::{Value, json};
 
 use super::{bad, blend_param, damage_json, flag, has_pixel_layer, parse_brush};
 use crate::{Result, Session};
@@ -111,10 +111,9 @@ impl LivePatternStamp {
         let phase = stamp_phase(p, CMD, flag(p, "aligned", true), first)?;
         let tile = Tile::new(&pat).ok_or_else(|| bad(CMD, "the pattern is empty or too large to paint"))?;
         reject_huge_stroke(CMD, &stroke)?;
-        let seed = p
-            .get("seed")
-            .and_then(Value::as_u64)
-            .unwrap_or_else(|| talos_photoshop_paint::rng::seed_from_bytes(p.get("points").map(std::string::ToString::to_string).unwrap_or_default().as_bytes()));
+        let seed = p.get("seed").and_then(Value::as_u64).unwrap_or_else(|| {
+            talos_photoshop_paint::rng::seed_from_bytes(p.get("points").map(std::string::ToString::to_string).unwrap_or_default().as_bytes())
+        });
         let pre = s.active().ok_or(crate::EngineError::NoDocument)?.doc.clone();
         let mut live = Self {
             doc: pre.clone(),

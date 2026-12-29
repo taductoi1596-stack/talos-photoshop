@@ -43,9 +43,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Read;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_paint::tile::PREVIEW_SIDE;
 use talos_photoshop_paint::{BrushPreset, BrushSettings, GrayTile, Pattern, PresetCaptures, StoredTile, TipShape};
-use serde::{Deserialize, Serialize};
 
 use crate::Session;
 
@@ -67,6 +67,10 @@ pub const MAX_INDEX_BYTES: u64 = 4 << 20;
 pub const ACTIONS_FILE: &str = "actions.json";
 /// Largest Actions file read or written.
 pub const MAX_ACTIONS_BYTES: u64 = 16 << 20;
+/// The Local Libraries store (`libraries.json`).
+pub const LIBRARIES_FILE: &str = "libraries.json";
+/// Largest Local Libraries file read or written.
+pub const MAX_LIBRARIES_BYTES: u64 = 64 << 20;
 /// The whole store never grows beyond this; further groups are skipped with a warning.
 pub const MAX_STORE_BYTES: u64 = 2 << 30;
 /// Largest tip side accepted from disk.
@@ -550,6 +554,10 @@ pub struct PresetStore {
     actions_rev: u64,
     /// `actions.json` exists but failed to load: left on disk untouched, so it is never written.
     actions_skipped: bool,
+    /// [`crate::libraries_cmds::LibrariesState::rev`] last written (or loaded).
+    libraries_rev: u64,
+    /// `libraries.json` exists but failed to load: left on disk untouched.
+    libraries_skipped: bool,
     warnings: Vec<String>,
     /// Full tips loaded for brushes in use (behind a lock so `&Session` paths can load).
     cache: Mutex<TipCache>,
@@ -568,6 +576,8 @@ pub struct Opened {
     pub warnings: Vec<String>,
     /// Recorded actions (`actions.json`). Empty when the file is missing or unreadable.
     pub actions: Vec<crate::actions_cmds::Action>,
+    /// Saved Local Libraries (`libraries.json`). Empty when missing or unreadable.
+    pub libraries: Vec<crate::libraries_cmds::LocalLibrary>,
 }
 
 /// Load a store (any thread; the desktop app does this in the background at start).
@@ -644,6 +654,9 @@ pub fn open(backend: Box<dyn PresetBackend>) -> Opened {
     let loaded_actions = load_actions(backend.as_ref(), &mut warnings);
     let actions_skipped = loaded_actions.is_none();
     let actions = loaded_actions.unwrap_or_default();
+    let loaded_libraries = load_libraries(backend.as_ref(), &mut warnings);
+    let libraries_skipped = loaded_libraries.is_none();
+    let libraries = loaded_libraries.unwrap_or_default();
     let mut store = PresetStore {
         backend,
         synced_rev: None,
@@ -653,6 +666,8 @@ pub fn open(backend: Box<dyn PresetBackend>) -> Opened {
         index: None,
         actions_rev: 0,
         actions_skipped,
+        libraries_rev: 0,
+        libraries_skipped,
         warnings: Vec::new(),
         cache: Mutex::new(TipCache { limit: TIP_CACHE_BYTES, ..Default::default() }),
     };
@@ -710,7 +725,29 @@ pub fn open(backend: Box<dyn PresetBackend>) -> Opened {
     let hidden_builtins = index.as_ref().map(|i| i.hidden_builtins.clone()).unwrap_or_default();
     let order = index.as_ref().map(|i| i.order.clone()).unwrap_or_default();
     store.index = index;
-    Opened { store, presets, hidden_builtins, order, warnings, actions }
+    Opened { store, presets, hidden_builtins, order, warnings, actions, libraries }
+}
+
+fn load_libraries(backend: &dyn PresetBackend, warnings: &mut Vec<String>) -> Option<Vec<crate::libraries_cmds::LocalLibrary>> {
+    let bytes = match backend.read(LIBRARIES_FILE, MAX_LIBRARIES_BYTES) {
+        Ok(b) => b,
+        Err(e) if missing_file(&e) => return Some(Vec::new()),
+        Err(e) => {
+            warnings.push(format!("libraries: {LIBRARIES_FILE} skipped: {e}"));
+            return None;
+        }
+    };
+    match serde_json::from_slice::<crate::libraries_cmds::LibrariesFile>(&bytes) {
+        Ok(file) if file.version == 1 => Some(file.libraries),
+        Ok(file) => {
+            warnings.push(format!("libraries: {LIBRARIES_FILE} skipped: unsupported version {}", file.version));
+            None
+        }
+        Err(e) => {
+            warnings.push(format!("libraries: {LIBRARIES_FILE} skipped: {e}"));
+            None
+        }
+    }
 }
 
 /// `actions.json`: a missing file is an empty list. Anything else unreadable is a warning.
@@ -1073,6 +1110,36 @@ impl PresetStore {
             Err(e) => self.warnings.push(format!("Couldn't save actions: {e}")),
         }
     }
+
+    /// Write pending Local Libraries changes to the store (called via `Session::sync_preset_store`).
+    pub fn sync_libraries(&mut self, list: &[crate::libraries_cmds::LocalLibrary], rev: u64) {
+        if self.libraries_rev == rev {
+            return;
+        }
+        if self.libraries_skipped {
+            self.warnings.push(format!("Couldn't save libraries: {LIBRARIES_FILE} could not be read, so it was left unchanged"));
+            self.libraries_rev = rev;
+            return;
+        }
+        let file = crate::libraries_cmds::LibrariesFile { version: 1, libraries: list.to_vec() };
+        let bytes = match serde_json::to_vec_pretty(&file) {
+            Ok(b) => b,
+            Err(e) => {
+                self.warnings.push(format!("Couldn't save libraries: {e}"));
+                self.libraries_rev = rev;
+                return;
+            }
+        };
+        if bytes.len() as u64 > MAX_LIBRARIES_BYTES {
+            self.warnings.push(format!("libraries: exceeds {} MB limit", MAX_LIBRARIES_BYTES >> 20));
+            self.libraries_rev = rev;
+            return;
+        }
+        match self.backend.write(LIBRARIES_FILE, &bytes) {
+            Ok(()) => self.libraries_rev = rev,
+            Err(e) => self.warnings.push(format!("Couldn't save libraries: {e}")),
+        }
+    }
 }
 
 fn builtin_names() -> &'static [String] {
@@ -1091,7 +1158,7 @@ impl Session {
     /// built-in of the same name; presets created before the store finished loading win), hide
     /// deleted built-ins, then sync. Returns the load warnings.
     pub fn attach_preset_store(&mut self, opened: Opened) -> Vec<String> {
-        let Opened { store, presets, hidden_builtins, order, mut warnings, actions: disk } = opened;
+        let Opened { store, presets, hidden_builtins, order, mut warnings, actions: disk, libraries: disk_libs } = opened;
         let lib = &mut self.tools.presets;
         lib.retain(|p| !(p.builtin && hidden_builtins.iter().any(|h| h.eq_ignore_ascii_case(&p.name))));
         for p in presets {
@@ -1123,6 +1190,23 @@ impl Session {
             }
             self.actions.rev = self.actions.rev.saturating_add(1).max(1);
         }
+        if !disk_libs.is_empty() {
+            if self.libraries.libraries.iter().all(|l| l.items.is_empty()) {
+                self.libraries.libraries = disk_libs;
+                self.libraries.active_id = self.libraries.libraries.first().map(|l| l.id.clone());
+                self.libraries.rev = 1;
+                if let Some(st) = self.preset_store.as_mut() {
+                    st.libraries_rev = 1;
+                }
+            } else {
+                for lib in disk_libs {
+                    if !self.libraries.libraries.iter().any(|have| have.id == lib.id || have.name == lib.name) {
+                        self.libraries.libraries.push(lib);
+                    }
+                }
+                self.libraries.mark_changed();
+            }
+        }
         self.brush_presets_changed();
         self.sync_preset_store();
         // A brush remembered from the previous run (or picked before the store loaded) may be
@@ -1151,6 +1235,7 @@ impl Session {
                 }
             }
             st.sync_actions(&self.actions.list, actions_rev);
+            st.sync_libraries(&self.libraries.libraries, self.libraries.rev);
         }
     }
 

@@ -4231,3 +4231,15 @@ cameraRaw	Yellow	Sárga
 	Send Support Email	Támogatási e-mail küldése
 	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — képszerkesztő a Talos-photoshoptól.
 	Visit Website	Webhely megnyitása
+	+ Color	+ Szín
+	+ Image…	+ Kép…
+	+ Layer	+ Réteg
+	+ Pattern	+ Mintázat
+	Brand / Campaign...	Márka / Kampány...
+	Click and drag on the image to add a motion path; drag endpoints to reshape, the line to move, or the ring to adjust Speed. Delete removes the selected path.	Kattintson és húzzon a képen mozgásgörbe hozzáadásához; húzza a végpontokat az alakításhoz, a vonalat az áthelyezéshez vagy a gyűrűt a Sebességhez. A Delete törli a kijelölt görbét.
+	Empty library. Capture a color, active layer, pattern, or import an image above.	A könyvtár üres. Rögzítsen fent egy színt, aktív réteget, mintázatot vagy importáljon képet.
+	Extract Editable Content (Text & Layers)	Szerkeszthető tartalom kinyerése (Szöveg és rétegek)
+	New Name:	Új név:
+	No path selected	Nincs kijelölt görbe
+	Split baked text, foreground subject & clean background into editable layers	Beégetett szöveg, előtérobjektum és tiszta háttér szétválasztása szerkeszthető rétegekre
+	Sync Linked	Csatoltak szinkronizálása

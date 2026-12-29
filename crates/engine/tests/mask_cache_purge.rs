@@ -1,13 +1,13 @@
 //! One integration-test process keeps its global mask cache isolated from parallel unit tests.
 use std::sync::Arc;
 
+use serde_json::json;
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_compose::masks;
 use talos_photoshop_doc::{Layer, LayerMask};
 use talos_photoshop_engine::Session;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::json;
 
 #[test]
 fn purge_all_is_enabled_by_cached_masks_and_releases_them_at_every_depth() {

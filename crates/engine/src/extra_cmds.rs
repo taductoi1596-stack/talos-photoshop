@@ -4,11 +4,11 @@
 //! Delete Hidden / Empty Layers, Ungroup, Hide/Show Layers, Show Only This Layer (⌥-click an eye),
 //! Average and Clouds.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::selection as sel;
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId, LayerMask};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{from_rgba_into, to_rgba};
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, color_param, layer_param};
 use crate::{EngineError, Result, Session};

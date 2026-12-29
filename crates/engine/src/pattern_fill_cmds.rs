@@ -1,8 +1,8 @@
 //! Editing a Pattern Fill layer: Photoshop's Pattern Fill dialog (pattern, Angle, Scale, Link with
 //! Layer, Snap to Origin) commits one undoable content edit, independent of the layer's masks.
 
-use talos_photoshop_doc::{Document, Fill, LayerContent, Pattern};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Document, Fill, LayerContent, Pattern};
 
 use crate::commands::{CommandSpec, check_pixels_unlocked, layer_param};
 use crate::{EngineError, Result, Session};
@@ -147,8 +147,8 @@ pub fn specs() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use talos_photoshop_doc::LayerId;
     use std::sync::Arc;
+    use talos_photoshop_doc::LayerId;
 
     fn session(depth: u64) -> (Session, LayerId) {
         let mut s = Session::new();

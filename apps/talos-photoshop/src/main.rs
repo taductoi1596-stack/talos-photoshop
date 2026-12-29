@@ -173,11 +173,8 @@ fn main() -> eframe::Result {
     crash_guard::install_hook();
     // The system font scan can take seconds (minutes on some Macs): run it off the UI thread.
     talos_photoshop_ui_egui::type_tool::warm_fonts();
-    let startup_prefs: talos_photoshop_engine::prefs::Preferences = services::prefs_file()
-        .as_deref()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default();
+    let startup_prefs: talos_photoshop_engine::prefs::Preferences =
+        services::prefs_file().as_deref().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
     let mut control_port: Option<u16> = None;
     if startup_prefs.integrations.allow_agent_control && startup_prefs.integrations.control_port > 0 {
         control_port = Some(startup_prefs.integrations.control_port as u16);
@@ -379,162 +376,174 @@ fn main() -> eframe::Result {
     let app_created = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let created_in_callback = app_created.clone();
     let started_sentinel = sentinel.clone();
-    let result = eframe::run_native(
-        "Talos Photoshop",
-        options,
-        Box::new(move |cc| {
-            created_in_callback.store(true, std::sync::atomic::Ordering::Relaxed);
-            let automation = control.as_ref().map(|(_, _, workspace)| workspace.clone());
-            let mut services = services::native(automation);
-            services.preset_store = presets;
-            #[cfg(target_os = "linux")]
-            let display = tablet::DisplayKind::of(cc);
-            #[cfg(target_os = "linux")]
-            {
-                services.is_wayland = display == Some(tablet::DisplayKind::Wayland);
-                file_dialog_probe::start();
-                if services.is_wayland {
-                    let var = |name| std::env::var(name).ok();
-                    services.xwayland_command =
-                        services::xwayland_command(var("FLATPAK_ID").as_deref(), var("APPIMAGE").as_deref(), std::env::var_os("DISPLAY").is_some());
-                }
-            }
-            let mut app = TalosPhotoshopApp::new(Session::new(), services);
-            app.integrated_titlebar = cfg!(target_os = "macos");
-            app.custom_titlebar = custom_titlebar;
-            app.full_window_home = true;
-            // Only the title bar's free gap drags the window, never the menus (mac_window.rs).
-            #[cfg(target_os = "macos")]
-            mac_window::disable_native_title_drag();
-            // Long commands and file opens run as background jobs with progress and Cancel (#210).
-            app.background_jobs = std::env::var_os("TALOS_PHOTOSHOP_INLINE_JOBS").is_none();
-            // Displays and their profiles (#569): wait briefly so the first frames already use
-            // the right profile; a slower reading is applied when it arrives, and the shell reads
-            // again when the displays may have changed.
-            if let Some(rx) = monitor {
+    crash_guard::clear_last_panic();
+    let run_outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        eframe::run_native(
+            "Talos Photoshop",
+            options,
+            Box::new(move |cc| {
+                created_in_callback.store(true, std::sync::atomic::Ordering::Relaxed);
+                let automation = control.as_ref().map(|(_, _, workspace)| workspace.clone());
+                let mut services = services::native(automation);
+                services.preset_store = presets;
+                #[cfg(target_os = "linux")]
+                let display = tablet::DisplayKind::of(cc);
                 #[cfg(target_os = "linux")]
                 {
-                    app.services.read_displays = Some(std::sync::Arc::new(move || monitor_profile::detect_async_for_session(native_session)));
-                }
-                #[cfg(not(target_os = "linux"))]
-                {
-                    app.services.read_displays = Some(std::sync::Arc::new(monitor_profile::detect_async));
-                }
-                match rx.recv_timeout(std::time::Duration::from_secs(2)) {
-                    Ok(r) => talos_photoshop_ui_egui::monitor_status::apply(&mut app, r),
-                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => talos_photoshop_ui_egui::monitor_status::pending(&mut app, rx),
-                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                        talos_photoshop_ui_egui::monitor_status::apply(&mut app, Err("the display profile reader stopped without an answer".into()));
+                    services.is_wayland = display == Some(tablet::DisplayKind::Wayland);
+                    file_dialog_probe::start();
+                    if services.is_wayland {
+                        let var = |name| std::env::var(name).ok();
+                        services.xwayland_command =
+                            services::xwayland_command(var("FLATPAK_ID").as_deref(), var("APPIMAGE").as_deref(), std::env::var_os("DISPLAY").is_some());
                     }
                 }
-            }
-            // Preferences › Performance › Use Graphics Processor (and the GPU backend: `cpu`
-            // composites on the CPU).
-            let info = &mut app.perf.gpu_info;
-            info.preference = pref.name().to_string();
-            info.selected = if plan.env.is_some() { "env".into() } else { plan.backend.name().to_string() };
-            info.fallback = match (plan.reason.clone(), gpu_note.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()) {
-                (Some(reason), Some(note)) => Some(format!("{reason}. {note}")),
-                (reason, note) => reason.or(note),
-            };
-            info.canvas = "cpu".into();
-            if let Some(rs) = cc.wgpu_render_state.clone() {
-                app.perf.gpu_info.set_adapter(&rs.adapter.get_info());
-                let software_window = rs.adapter.get_info().device_type == eframe::wgpu::DeviceType::Cpu;
-                if software_window && mode != talos_photoshop_engine::prefs::RenderingMode::Cpu {
-                    app.perf.gpu_info.fallback = Some("No compatible hardware graphics adapter; using software graphics.".into());
+                let mut app = TalosPhotoshopApp::new(Session::new(), services);
+                app.integrated_titlebar = cfg!(target_os = "macos");
+                app.custom_titlebar = custom_titlebar;
+                app.full_window_home = true;
+                // Only the title bar's free gap drags the window, never the menus (mac_window.rs).
+                #[cfg(target_os = "macos")]
+                mac_window::disable_native_title_drag();
+                // Long commands and file opens run as background jobs with progress and Cancel (#210).
+                app.background_jobs = std::env::var_os("TALOS_PHOTOSHOP_INLINE_JOBS").is_none();
+                // Displays and their profiles (#569): wait briefly so the first frames already use
+                // the right profile; a slower reading is applied when it arrives, and the shell reads
+                // again when the displays may have changed.
+                if let Some(rx) = monitor {
+                    #[cfg(target_os = "linux")]
+                    {
+                        app.services.read_displays = Some(std::sync::Arc::new(move || monitor_profile::detect_async_for_session(native_session)));
+                    }
+                    #[cfg(not(target_os = "linux"))]
+                    {
+                        app.services.read_displays = Some(std::sync::Arc::new(monitor_profile::detect_async));
+                    }
+                    match rx.recv_timeout(std::time::Duration::from_secs(2)) {
+                        Ok(r) => talos_photoshop_ui_egui::monitor_status::apply(&mut app, r),
+                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => talos_photoshop_ui_egui::monitor_status::pending(&mut app, rx),
+                        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                            talos_photoshop_ui_egui::monitor_status::apply(&mut app, Err("the display profile reader stopped without an answer".into()));
+                        }
+                    }
                 }
-                if !software_window
-                    && plan.backend != talos_photoshop_engine::prefs::GpuBackend::Cpu
-                    && std::env::var_os("TALOS_PHOTOSHOP_CPU_CANVAS").is_none()
-                    && app.session.prefs().performance.effective_rendering_mode() != talos_photoshop_engine::prefs::RenderingMode::Cpu
+                // Preferences › Performance › Use Graphics Processor (and the GPU backend: `cpu`
+                // composites on the CPU).
+                let info = &mut app.perf.gpu_info;
+                info.preference = pref.name().to_string();
+                info.selected = if plan.env.is_some() { "env".into() } else { plan.backend.name().to_string() };
+                info.fallback = match (plan.reason.clone(), gpu_note.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()) {
+                    (Some(reason), Some(note)) => Some(format!("{reason}. {note}")),
+                    (reason, note) => reason.or(note),
+                };
+                info.canvas = "cpu".into();
+                if let Some(rs) = cc.wgpu_render_state.clone() {
+                    app.perf.gpu_info.set_adapter(&rs.adapter.get_info());
+                    let software_window = rs.adapter.get_info().device_type == eframe::wgpu::DeviceType::Cpu;
+                    if software_window && mode != talos_photoshop_engine::prefs::RenderingMode::Cpu {
+                        app.perf.gpu_info.fallback = Some("No compatible hardware graphics adapter; using software graphics.".into());
+                    }
+                    if !software_window
+                        && plan.backend != talos_photoshop_engine::prefs::GpuBackend::Cpu
+                        && std::env::var_os("TALOS_PHOTOSHOP_CPU_CANVAS").is_none()
+                        && app.session.prefs().performance.effective_rendering_mode() != talos_photoshop_engine::prefs::RenderingMode::Cpu
+                    {
+                        app.set_wgpu(rs);
+                    } else {
+                        // The window still draws with wgpu: record its errors instead of panicking.
+                        let _ = talos_photoshop_ui_egui::gpu_canvas::DeviceHealth::watch(&rs.device);
+                    }
+                }
+                let fallback_reason = std::env::var("TALOS_PHOTOSHOP_GPU_STARTUP_FAILURE").ok().or_else(|| {
+                    (app.perf.gpu_info.canvas == "cpu" && mode != talos_photoshop_engine::prefs::RenderingMode::Cpu)
+                        .then(|| app.perf.gpu_info.fallback.clone())
+                        .flatten()
+                });
+                if let Some(reason) = fallback_reason {
+                    talos_photoshop_ui_egui::gpu_status::queue_fallback_notice(&mut app, &reason);
+                }
+                app.perf.span("gpuSentinel", sentinel_ms);
+                // CPU rendering after a failed GPU start is temporary. Only the
+                // recovery-dialog choice may persist it (#3483).
+                let remember = gpu_startup::backend_to_remember(&plan);
+                app.on_started(move |app| {
+                    if let Some(s) = started_sentinel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
+                        s.finish();
+                    }
+                    if let Some(b) = remember
+                        && app.session.prefs().performance.gpu_backend != b
+                        && let Err(e) = app.run("prefs.set", serde_json::json!({"path": "performance.gpuBackend", "value": b.name()}))
+                    {
+                        log::warn!("couldn't remember GPU backend {}: {e}", b.name());
+                    }
+                });
+                if let Some((port, token, _)) = control {
+                    let rx = control_server::start(port, token, cc.egui_ctx.clone());
+                    app = app.with_control(rx);
+                }
+                #[cfg(target_os = "macos")]
                 {
-                    app.set_wgpu(rs);
-                } else {
-                    // The window still draws with wgpu: record its errors instead of panicking.
-                    let _ = talos_photoshop_ui_egui::gpu_canvas::DeviceHealth::watch(&rs.device);
+                    app.services.os_events = Some(apple_events.connect(&cc.egui_ctx));
+                    // Quit through AppKit, not by closing the window (Touch Bar Macs, #1575, #1458).
+                    app.services.quit = Some(Box::new(mac_window::terminate_later));
+                    // The macOS menu bar, installed now so winit's default menu doesn't stay up.
+                    if !in_window_menus {
+                        app.services.native_menu = mac_menu::install(&cc.egui_ctx, &app);
+                    }
                 }
-            }
-            let fallback_reason = std::env::var("TALOS_PHOTOSHOP_GPU_STARTUP_FAILURE").ok().or_else(|| {
-                (app.perf.gpu_info.canvas == "cpu" && mode != talos_photoshop_engine::prefs::RenderingMode::Cpu)
-                    .then(|| app.perf.gpu_info.fallback.clone())
-                    .flatten()
-            });
-            if let Some(reason) = fallback_reason {
-                talos_photoshop_ui_egui::gpu_status::queue_fallback_notice(&mut app, &reason);
-            }
-            app.perf.span("gpuSentinel", sentinel_ms);
-            // CPU rendering after a failed GPU start is temporary. Only the
-            // recovery-dialog choice may persist it (#3483).
-            let remember = gpu_startup::backend_to_remember(&plan);
-            app.on_started(move |app| {
-                if let Some(s) = started_sentinel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
-                    s.finish();
+                #[cfg(not(target_os = "macos"))]
+                let _ = in_window_menus;
+                // Where file drags and drops are (winit 0.30 doesn't say).
+                app.services.cursor_pos = cursor::service(cc);
+                // The custom title bar's undecorated window must stay borderless, or its caption and
+                // border offset the content and the pointer on some Windows systems (#2246).
+                app.services.window_frame = window_frame::service(cc, custom_titlebar);
+                // Linux: the desktop's caption buttons (GNOME's, KDE's) on the sides its layout puts them.
+                if custom_titlebar {
+                    app.services.caption_style = caption_style::service();
                 }
-                if let Some(b) = remember
-                    && app.session.prefs().performance.gpu_backend != b
-                    && let Err(e) = app.run("prefs.set", serde_json::json!({"path": "performance.gpuBackend", "value": b.name()}))
-                {
-                    log::warn!("couldn't remember GPU backend {}: {e}", b.name());
+                // Caps Lock state (X11/Windows/macOS; `None` on native Wayland): the canvas shows the
+                // precise crosshair for painting tools while it is toggled on (#1758).
+                app.services.caps_lock = caps_lock::service(cc);
+                app.services.screen_pick = screen_color::service(cc, app.services.is_wayland);
+                // Tablet pressure/tilt/eraser (winit drops them): the macOS monitor and the X11 reader
+                // write into the stylus feed. The monitor goes in here, not before the event loop:
+                // AppKit's shared application only exists once winit created it (#759).
+                #[cfg(target_os = "macos")]
+                if let Some(monitor) = tablet::install_macos(&app.stylus.feed) {
+                    let _ = tablet_monitor.set(monitor);
                 }
-            });
-            if let Some((port, token, _)) = control {
-                let rx = control_server::start(port, token, cc.egui_ctx.clone());
-                app = app.with_control(rx);
-            }
-            #[cfg(target_os = "macos")]
-            {
-                app.services.os_events = Some(apple_events.connect(&cc.egui_ctx));
-                // Quit through AppKit, not by closing the window (Touch Bar Macs, #1575, #1458).
-                app.services.quit = Some(Box::new(mac_window::terminate_later));
-                // The macOS menu bar, installed now so winit's default menu doesn't stay up.
-                if !in_window_menus {
-                    app.services.native_menu = mac_menu::install(&cc.egui_ctx, &app);
+                #[cfg(target_os = "linux")]
+                tablet::spawn_x11(&app.stylus.feed, display);
+                // Paths on the command line (Linux/Windows file associations, `photocraft a.psd`).
+                app.open_paths(&files);
+                if !unreadable_paths.is_empty() {
+                    use talos_photoshop_ui_egui::i18n;
+                    let line = i18n::t("{path}: the path is not valid Unicode; rename the file and open it again.");
+                    let lines = unreadable_paths.iter().map(|p| i18n::fmt(line, &[("path", p.as_str())])).collect();
+                    talos_photoshop_ui_egui::notices::post(&mut app, i18n::t("Could not open"), lines, true, None);
                 }
-            }
-            #[cfg(not(target_os = "macos"))]
-            let _ = in_window_menus;
-            // Where file drags and drops are (winit 0.30 doesn't say).
-            app.services.cursor_pos = cursor::service(cc);
-            // The custom title bar's undecorated window must stay borderless, or its caption and
-            // border offset the content and the pointer on some Windows systems (#2246).
-            app.services.window_frame = window_frame::service(cc, custom_titlebar);
-            // Linux: the desktop's caption buttons (GNOME's, KDE's) on the sides its layout puts them.
-            if custom_titlebar {
-                app.services.caption_style = caption_style::service();
-            }
-            // Caps Lock state (X11/Windows/macOS; `None` on native Wayland): the canvas shows the
-            // precise crosshair for painting tools while it is toggled on (#1758).
-            app.services.caps_lock = caps_lock::service(cc);
-            app.services.screen_pick = screen_color::service(cc, app.services.is_wayland);
-            // Tablet pressure/tilt/eraser (winit drops them): the macOS monitor and the X11 reader
-            // write into the stylus feed. The monitor goes in here, not before the event loop:
-            // AppKit's shared application only exists once winit created it (#759).
-            #[cfg(target_os = "macos")]
-            if let Some(monitor) = tablet::install_macos(&app.stylus.feed) {
-                let _ = tablet_monitor.set(monitor);
-            }
-            #[cfg(target_os = "linux")]
-            tablet::spawn_x11(&app.stylus.feed, display);
-            // Paths on the command line (Linux/Windows file associations, `photocraft a.psd`).
-            app.open_paths(&files);
-            if !unreadable_paths.is_empty() {
-                use talos_photoshop_ui_egui::i18n;
-                let line = i18n::t("{path}: the path is not valid Unicode; rename the file and open it again.");
-                let lines = unreadable_paths.iter().map(|p| i18n::fmt(line, &[("path", p.as_str())])).collect();
-                talos_photoshop_ui_egui::notices::post(&mut app, i18n::t("Could not open"), lines, true, None);
-            }
-            // Portable marker found but its data folder isn't writable (#228): say where settings went.
-            if let Some(w) = &app_dirs::current().warning {
-                talos_photoshop_ui_egui::notices::post(&mut app, "Portable mode is off", vec![w.clone()], false, None);
-            }
-            Ok(Box::new(app))
-        }),
-    );
+                // Portable marker found but its data folder isn't writable (#228): say where settings went.
+                if let Some(w) = &app_dirs::current().warning {
+                    talos_photoshop_ui_egui::notices::post(&mut app, "Portable mode is off", vec![w.clone()], false, None);
+                }
+                Ok(Box::new(app))
+            }),
+        )
+    }));
+    let panic_msg = match &run_outcome {
+        Ok(_) => None,
+        Err(_) => crash_guard::last_panic().or_else(|| Some("Talos Photoshop UI panicked".to_string())),
+    };
+    let gpu_runtime_panic = panic_msg.as_deref().filter(|m| crash_guard::is_gpu_renderer_panic(m)).map(ToString::to_string);
+    let result: eframe::Result = match run_outcome {
+        Ok(res) => res,
+        Err(_) => Err(eframe::Error::AppCreation(Box::new(std::io::Error::other(panic_msg.unwrap_or_else(|| "Talos Photoshop UI panicked".to_string()))))),
+    };
     // Closed or failed outside graphics initialization: not a driver crash. A renderer error
     // keeps the marker, so the next start tries a safer backend, unless there is no safer one:
     // a failed CPU start would otherwise pin every later start to CPU.
-    let renderer_error = gpu_startup::keep_marker_after_run(&result);
+    let renderer_error = gpu_startup::keep_marker_after_run(&result) || gpu_runtime_panic.is_some();
     if !(renderer_error && keep_marker)
         && let Some(mut s) = sentinel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take()
     {
@@ -552,9 +561,12 @@ fn main() -> eframe::Result {
         }
     }
     // Retry in a fresh process: winit event loops cannot be recreated reliably in-process.
-    // Only renderer initialization failures qualify; never restart after editing has begun.
-    if retry_cpu && !app_created.load(std::sync::atomic::Ordering::Relaxed) && matches!(&result, Err(eframe::Error::Wgpu(_))) {
-        let reason = result.as_ref().err().map(ToString::to_string).unwrap_or_default();
+    // Recover both startup Wgpu errors and runtime egui_wgpu device-lost panics cleanly in `--safe-gpu`
+    // (Recovery autosaves restore unsaved work instead of exiting with code 101).
+    let should_retry_safe_gpu = retry_cpu
+        && ((!app_created.load(std::sync::atomic::Ordering::Relaxed) && matches!(&result, Err(eframe::Error::Wgpu(_)))) || gpu_runtime_panic.is_some());
+    if should_retry_safe_gpu {
+        let reason = gpu_runtime_panic.unwrap_or_else(|| result.as_ref().err().map(ToString::to_string).unwrap_or_default());
         if let Some(s) = sentinel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
             s.finish();
         }

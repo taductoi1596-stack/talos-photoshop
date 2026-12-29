@@ -6,8 +6,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use talos_photoshop_ui_egui::TalosPhotoshopApp;
 use serde_json::json;
+use talos_photoshop_ui_egui::TalosPhotoshopApp;
 
 /// Renders the UI with one 512² document of `rgb` tagged with `profile`; returns the median
 /// colour of a patch at the centre of the canvas, for the GPU and the CPU canvas.

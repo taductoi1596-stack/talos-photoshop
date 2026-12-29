@@ -7,6 +7,7 @@
 //! open documents (Photoshop's *Add Open Files*). Each command creates new documents; the
 //! sources are untouched.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::exif;
 use talos_photoshop_algo::hdr::{self, MergeOptions, ToneMethod};
 use talos_photoshop_algo::panorama::{self, AlignOptions, Alignment, Layout, Placement, RoiImage};
@@ -18,7 +19,6 @@ use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerMask, Size};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, to_rgba};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::file_cmds::{file_name, flattened, import, list_images, read_file};

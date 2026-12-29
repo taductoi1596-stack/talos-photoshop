@@ -9,10 +9,10 @@
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
-use talos_photoshop_color::PixelFormat;
-use talos_photoshop_doc::{Document, GenerativeData, Layer, LayerId};
-use talos_photoshop_geom::Rect;
 use serde_json::{Value, json};
+use talos_photoshop_color::PixelFormat;
+use talos_photoshop_doc::{Document, GenerativeData, Layer, LayerContent, LayerId};
+use talos_photoshop_geom::Rect;
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -39,18 +39,18 @@ struct VariationEntry {
     thumb: Option<VariationThumb>,
 }
 
-static VARIATIONS_STORE: LazyLock<Mutex<HashMap<(u64, usize), VariationEntry>>> =
-    LazyLock::new(|| Mutex::new(HashMap::new()));
+static VARIATIONS_STORE: LazyLock<Mutex<HashMap<(u64, usize), VariationEntry>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+type DecomposedVarMap = HashMap<(u64, usize), Vec<Layer>>;
+
+static DECOMPOSED_VAR_STORE: LazyLock<Mutex<DecomposedVarMap>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Returns cached variation thumbnails for `layer_id`, sorted by variation index.
 pub fn layer_variation_thumbnails(layer_id: u64) -> Vec<VariationThumb> {
     let Ok(store) = VARIATIONS_STORE.lock() else {
         return Vec::new();
     };
-    let mut thumbs: Vec<VariationThumb> = store
-        .iter()
-        .filter_map(|((lid, _), entry)| (*lid == layer_id).then(|| entry.thumb.clone()).flatten())
-        .collect();
+    let mut thumbs: Vec<VariationThumb> = store.iter().filter_map(|((lid, _), entry)| (*lid == layer_id).then(|| entry.thumb.clone()).flatten()).collect();
     thumbs.sort_by_key(|t| t.index);
     thumbs
 }
@@ -71,23 +71,14 @@ fn build_variation_thumb(index: usize, win_w: usize, win_h: usize, n_ch: usize, 
             let r = (data.get(base).copied().unwrap_or(0.0).clamp(0.0, 1.0) * 255.0).round() as u8;
             let g = (data.get(base + 1).copied().unwrap_or(0.0).clamp(0.0, 1.0) * 255.0).round() as u8;
             let b = (data.get(base + 2).copied().unwrap_or(0.0).clamp(0.0, 1.0) * 255.0).round() as u8;
-            let a = if n_ch >= 4 {
-                (data.get(base + 3).copied().unwrap_or(1.0).clamp(0.0, 1.0) * 255.0).round() as u8
-            } else {
-                255
-            };
+            let a = if n_ch >= 4 { (data.get(base + 3).copied().unwrap_or(1.0).clamp(0.0, 1.0) * 255.0).round() as u8 } else { 255 };
             rgba.push(r);
             rgba.push(g);
             rgba.push(b);
             rgba.push(a);
         }
     }
-    Some(VariationThumb {
-        index,
-        width: tw as u32,
-        height: th as u32,
-        rgba,
-    })
+    Some(VariationThumb { index, width: tw as u32, height: th as u32, rgba })
 }
 
 #[derive(Clone, Debug)]
@@ -110,8 +101,7 @@ struct RestyleCacheEntry {
     mask: Option<Vec<bool>>,
 }
 
-static RESTYLE_STORE: LazyLock<Mutex<HashMap<u64, RestyleCacheEntry>>> =
-    LazyLock::new(|| Mutex::new(HashMap::new()));
+static RESTYLE_STORE: LazyLock<Mutex<HashMap<u64, RestyleCacheEntry>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 fn decode_reference_bytes(spec: &str) -> std::result::Result<Vec<u8>, String> {
     let trimmed = spec.trim();
@@ -119,9 +109,7 @@ fn decode_reference_bytes(spec: &str) -> std::result::Result<Vec<u8>, String> {
         return Err("referenceImage cannot be empty".into());
     }
     if let Some(rest) = trimmed.strip_prefix("data:") {
-        let (_, b64) = rest
-            .split_once(";base64,")
-            .ok_or_else(|| "referenceImage data URI must contain `;base64,`".to_string())?;
+        let (_, b64) = rest.split_once(";base64,").ok_or_else(|| "referenceImage data URI must contain `;base64,`".to_string())?;
         let cleaned: String = b64.chars().filter(|c| !c.is_whitespace()).collect();
         return talos_photoshop_paint::tile::b64_decode(&cleaned)
             .filter(|b| !b.is_empty())
@@ -204,27 +192,16 @@ fn parse_reference_style(spec: &str) -> std::result::Result<ReferenceStyle, Stri
         let mr = (sum_r / count) as f32;
         let mg = (sum_g / count) as f32;
         let mb = (sum_b / count) as f32;
-        let std_of = |sq: f64, m: f32| -> f32 {
-            ((sq / count - f64::from(m) * f64::from(m)).max(0.0025).sqrt() as f32).clamp(0.05, 0.45)
-        };
+        let std_of = |sq: f64, m: f32| -> f32 { ((sq / count - f64::from(m) * f64::from(m)).max(0.0025).sqrt() as f32).clamp(0.05, 0.45) };
         (
             mr,
             mg,
             mb,
             (sum_sat / count) as f32,
-            talos_photoshop_algo::restyle::ColorMoments {
-                mean: [mr, mg, mb],
-                std: [std_of(sq_r, mr), std_of(sq_g, mg), std_of(sq_b, mb)],
-            },
+            talos_photoshop_algo::restyle::ColorMoments { mean: [mr, mg, mb], std: [std_of(sq_r, mr), std_of(sq_g, mg), std_of(sq_b, mb)] },
         )
     } else {
-        (
-            0.5,
-            0.5,
-            0.5,
-            0.1,
-            talos_photoshop_algo::restyle::ColorMoments { mean: [0.5, 0.5, 0.5], std: [0.18, 0.18, 0.18] },
-        )
+        (0.5, 0.5, 0.5, 0.1, talos_photoshop_algo::restyle::ColorMoments { mean: [0.5, 0.5, 0.5], std: [0.18, 0.18, 0.18] })
     };
     let luma = 0.2126 * mr + 0.7152 * mg + 0.0722 * mb;
     let light_mood = if luma > 0.68 {
@@ -247,22 +224,11 @@ fn parse_reference_style(spec: &str) -> std::result::Result<ReferenceStyle, Stri
     };
     let summary = format!("{color_mood}, {light_mood}");
     let prompt_clause = format!("styled matching reference image lighting and palette ({summary})");
-    let png_bytes = talos_photoshop_codecs::Image::from_u8(
-        rw as u32,
-        rh as u32,
-        talos_photoshop_codecs::ChannelLayout::Rgb,
-        thumb_rgb,
-    )
-    .ok()
-    .and_then(|im| talos_photoshop_codecs::encode(&im, talos_photoshop_codecs::Format::Png, &Default::default()).ok())
-    .unwrap_or_default();
-    Ok(ReferenceStyle {
-        tint: [mr, mg, mb],
-        moments,
-        summary,
-        prompt_clause,
-        png_bytes,
-    })
+    let png_bytes = talos_photoshop_codecs::Image::from_u8(rw as u32, rh as u32, talos_photoshop_codecs::ChannelLayout::Rgb, thumb_rgb)
+        .ok()
+        .and_then(|im| talos_photoshop_codecs::encode(&im, talos_photoshop_codecs::Format::Png, &Default::default()).ok())
+        .unwrap_or_default();
+    Ok(ReferenceStyle { tint: [mr, mg, mb], moments, summary, prompt_clause, png_bytes })
 }
 
 fn apply_reference_tint_to_pixels(data: &mut [f32], hole: &[bool], n_ch: usize, tint: [f32; 3]) {
@@ -378,9 +344,7 @@ pub fn normalize_vietnamese_telex_and_context(prompt: &str) -> String {
 
     // Strip trailing variation digits like " 1", " 2", " 3" before checking conversational suffixes & truncated endings
     let trimmed = s.trim();
-    let without_num = trimmed
-        .trim_end_matches(|c: char| c.is_ascii_digit() || c.is_whitespace())
-        .trim();
+    let without_num = trimmed.trim_end_matches(|c: char| c.is_ascii_digit() || c.is_whitespace()).trim();
 
     let mut padded = format!(" {} ", without_num);
     // Strip conversational filler phrases ("cho t", "cho tôi", "cho mình", "giúp t", "nhé", etc.)
@@ -498,9 +462,7 @@ pub fn is_scene_or_contextual_prompt(prompt: &str) -> bool {
     if is_explicit_background_scene(prompt) {
         return true;
     }
-    let l = format!(" {} ", normalize_vietnamese_telex_and_context(prompt))
-        .replace(" máy bay ", " aircraft ")
-        .replace(" cảnh sát ", " police ");
+    let l = format!(" {} ", normalize_vietnamese_telex_and_context(prompt)).replace(" máy bay ", " aircraft ").replace(" cảnh sát ", " police ");
     let scene_keywords = [
         "panel",
         "banner",
@@ -671,26 +633,12 @@ pub fn classify_vehicle_prompt(prompt: &str) -> VehicleCategory {
     {
         return VehicleCategory::Motorcycle;
     }
-    if ["xe đạp", "xe dap", "bicycle", "mountain bike", "road bike", "e-bike"]
-        .iter()
-        .any(|kw| l.contains(kw))
-    {
+    if ["xe đạp", "xe dap", "bicycle", "mountain bike", "road bike", "e-bike"].iter().any(|kw| l.contains(kw)) {
         return VehicleCategory::Bicycle;
     }
-    if [
-        "máy bay",
-        "may bay",
-        "phi cơ",
-        "trực thăng",
-        "truc thang",
-        "airplane",
-        "aircraft",
-        "jetliner",
-        "helicopter",
-        "fighter jet",
-    ]
-    .iter()
-    .any(|kw| l.contains(kw))
+    if ["máy bay", "may bay", "phi cơ", "trực thăng", "truc thang", "airplane", "aircraft", "jetliner", "helicopter", "fighter jet"]
+        .iter()
+        .any(|kw| l.contains(kw))
     {
         return VehicleCategory::Aircraft;
     }
@@ -779,15 +727,7 @@ pub fn clean_prompt_safe(prompt: Option<&str>) -> std::result::Result<String, St
 }
 
 /// Inpaint using Content-Aware sampling and organic texture synthesis.
-fn inpaint_variation(
-    win_w: usize,
-    win_h: usize,
-    n_ch: usize,
-    window_hole: &[bool],
-    base_data: &[f32],
-    prompt: &str,
-    variation_idx: usize,
-) -> Vec<f32> {
+fn inpaint_variation(win_w: usize, win_h: usize, n_ch: usize, window_hole: &[bool], base_data: &[f32], prompt: &str, variation_idx: usize) -> Vec<f32> {
     use talos_photoshop_algo::content_aware::{FillOptions, color_level, fill, rotation_level};
 
     let len = win_w * win_h;
@@ -800,9 +740,7 @@ fn inpaint_variation(
         source[i] = !is_h;
     }
 
-    let seed = 0x5a17_u64
-        .wrapping_add(prompt.len() as u64)
-        .wrapping_add((variation_idx as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
+    let seed = 0x5a17_u64.wrapping_add(prompt.len() as u64).wrapping_add((variation_idx as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
 
     // If there are surrounding source pixels to sample from, use Content-Aware inpainting
     if source.iter().any(|&s| s) {
@@ -810,13 +748,18 @@ fn inpaint_variation(
             color_adaptation: color_level("default"),
             rotations: if variation_idx % 2 == 1 { rotation_level("full") } else { rotation_level("none") },
             scale: variation_idx > 0,
-            mirror: variation_idx > 1,
+            mirror: false,
             seed,
         };
         fill(win_w, win_h, n_ch, base_data, window_hole, &source, &opts)
     } else {
-        // If whole area is selected (e.g. blank canvas Text-to-Image), synthesize a pleasant rich background gradient based on the prompt
+        // Whole area selected (e.g. blank canvas local fallback): synthesize visibly distinct studio gradients per variation
         let mut out = base_data.to_vec();
+        let (top_a, top_b, bot_a, bot_b) = match variation_idx % 3 {
+            0 => ([0.20f32, 0.45, 0.85], [0.40, 0.65, 0.92], [0.18, 0.35, 0.25], [0.30, 0.50, 0.32]),
+            1 => ([0.88f32, 0.48, 0.22], [0.95, 0.72, 0.35], [0.28, 0.16, 0.26], [0.42, 0.24, 0.34]),
+            _ => ([0.16f32, 0.20, 0.42], [0.45, 0.26, 0.68], [0.08, 0.32, 0.36], [0.16, 0.46, 0.48]),
+        };
         for y in 0..win_h {
             let ty = y as f32 / win_h.max(1) as f32;
             for x in 0..win_w {
@@ -824,19 +767,12 @@ fn inpaint_variation(
                 let idx = y * win_w + x;
                 let offset = idx * n_ch;
                 if offset + 3 < out.len() {
-                    // Sky / ground natural landscape transition
-                    let sky_r = 0.35 + 0.15 * tx;
-                    let sky_g = 0.55 + 0.10 * ty;
-                    let sky_b = 0.85;
-
-                    let ground_r = 0.25 + 0.10 * tx;
-                    let ground_g = 0.40 + 0.15 * (1.0 - ty);
-                    let ground_b = 0.20;
-
-                    let blend = (ty * 1.8 - 0.4).clamp(0.0, 1.0);
-                    out[offset] = sky_r * (1.0 - blend) + ground_r * blend;
-                    out[offset + 1] = sky_g * (1.0 - blend) + ground_g * blend;
-                    out[offset + 2] = sky_b * (1.0 - blend) + ground_b * blend;
+                    let blend = (ty * 1.6 - 0.3).clamp(0.0, 1.0);
+                    for c in 0..3 {
+                        let top = top_a[c] * (1.0 - tx) + top_b[c] * tx;
+                        let bot = bot_a[c] * (1.0 - tx) + bot_b[c] * tx;
+                        out[offset + c] = top * (1.0 - blend) + bot * blend;
+                    }
                     out[offset + 3] = 1.0;
                 }
             }
@@ -847,14 +783,7 @@ fn inpaint_variation(
 
 /// Seamlessly blend AI-generated image with surrounding pixels in the context window.
 #[cfg(not(target_arch = "wasm32"))]
-fn blend_generated_with_surroundings(
-    base: &[f32],
-    generated: &[f32],
-    hole: &[bool],
-    w: usize,
-    h: usize,
-    n_ch: usize,
-) -> Vec<f32> {
+fn blend_generated_with_surroundings(base: &[f32], generated: &[f32], hole: &[bool], w: usize, h: usize, n_ch: usize) -> Vec<f32> {
     let len = w * h;
     let mut out = base.to_vec();
     if generated.len() != len * n_ch || base.len() != len * n_ch || hole.len() != len {
@@ -942,9 +871,8 @@ fn blend_generated_with_surroundings(
 fn has_explicit_color(prompt: &str) -> bool {
     let l = prompt.to_lowercase();
     let colors = [
-        "đỏ", "xanh", "vàng", "đen", "trắng", "bạc", "xám", "cam", "tím", "hồng", "nâu",
-        "red", "blue", "green", "yellow", "gold", "black", "white", "silver", "gray", "grey",
-        "orange", "purple", "pink", "brown", "bronze", "cyan", "teal",
+        "đỏ", "xanh", "vàng", "đen", "trắng", "bạc", "xám", "cam", "tím", "hồng", "nâu", "red", "blue", "green", "yellow", "gold", "black", "white", "silver",
+        "gray", "grey", "orange", "purple", "pink", "brown", "bronze", "cyan", "teal",
     ];
     colors.iter().any(|&c| l.contains(c))
 }
@@ -978,10 +906,7 @@ pub fn translate_and_enrich_prompt_variation(prompt: &str, variation_idx: usize)
     let is_subject = is_subject_prompt(&s);
 
     // Clean out the cutout phrases from subject prompt so model focuses on the object
-    for cut_word in [
-        "tách nền", "tach nen", "không nền", "khong nen", "xóa nền", "xoa nen",
-        "tách", "tach", "png", "cutout", "isolated",
-    ] {
+    for cut_word in ["tách nền", "tach nen", "không nền", "khong nen", "xóa nền", "xoa nen", "tách", "tach", "png", "cutout", "isolated"] {
         s = s.replace(cut_word, " ");
     }
     let mut s = s.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -1028,18 +953,54 @@ pub fn translate_and_enrich_prompt_variation(prompt: &str, variation_idx: usize)
         ("lung linh", "shimmering festive glow"),
         ("quà tặng", "gift box"),
         ("mùa lễ hội", "festive holiday"),
-        ("làm panel về 1 trận bóng đá", "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights"),
-        ("làm panel về 1 trận bóng", "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights"),
-        ("tạo panel về 1 trận bóng đá", "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights"),
-        ("tạo panel về 1 trận bóng", "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights"),
-        ("panel về 1 trận bóng đá", "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights"),
-        ("panel về 1 trận bóng", "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights"),
-        ("tạo panel sân bóng đá", "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere"),
-        ("làm panel sân bóng đá", "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere"),
-        ("panel sân bóng đá", "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere"),
-        ("tạo panel sân bóng", "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere"),
-        ("làm panel sân bóng", "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere"),
-        ("panel sân bóng", "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere"),
+        (
+            "làm panel về 1 trận bóng đá",
+            "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights",
+        ),
+        (
+            "làm panel về 1 trận bóng",
+            "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights",
+        ),
+        (
+            "tạo panel về 1 trận bóng đá",
+            "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights",
+        ),
+        (
+            "tạo panel về 1 trận bóng",
+            "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights",
+        ),
+        (
+            "panel về 1 trận bóng đá",
+            "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights",
+        ),
+        (
+            "panel về 1 trận bóng",
+            "thrilling soccer football match in a packed stadium, players in dynamic action kicking the ball on lush green grass under bright stadium floodlights",
+        ),
+        (
+            "tạo panel sân bóng đá",
+            "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere",
+        ),
+        (
+            "làm panel sân bóng đá",
+            "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere",
+        ),
+        (
+            "panel sân bóng đá",
+            "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere",
+        ),
+        (
+            "tạo panel sân bóng",
+            "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere",
+        ),
+        (
+            "làm panel sân bóng",
+            "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere",
+        ),
+        (
+            "panel sân bóng",
+            "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands glowing under bright floodlights, dramatic cinematic atmosphere",
+        ),
         ("làm panel về", "vivid cinematic full-frame scene of"),
         ("tạo panel về", "vivid cinematic full-frame scene of"),
         ("thiết kế panel về", "vivid cinematic full-frame scene of"),
@@ -1059,8 +1020,14 @@ pub fn translate_and_enrich_prompt_variation(prompt: &str, variation_idx: usize)
         ("tạo poster", "vivid cinematic full-frame scene of"),
         ("poster", "vivid cinematic full-frame scene"),
         ("ảnh bìa", "vivid cinematic full-frame scene"),
-        ("sân bóng đá", "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands under bright floodlights"),
-        ("sân bóng", "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands under bright floodlights"),
+        (
+            "sân bóng đá",
+            "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands under bright floodlights",
+        ),
+        (
+            "sân bóng",
+            "grand professional soccer football stadium pitch, lush green grass field with crisp white markings, packed stadium grandstands under bright floodlights",
+        ),
         ("sân cỏ", "lush green grass sports field"),
         ("quả bóng đá", "official FIFA Telstar leather soccer ball, spherical, black pentagons and white hexagons"),
         ("quả bóng rổ", "vibrant orange textured leather basketball with black ribs, spherical"),
@@ -1338,18 +1305,9 @@ pub fn translate_and_enrich_prompt_variation(prompt: &str, variation_idx: usize)
         )
     } else {
         // Contextual scene, graphic panel, banner, poster, commercial ad, or action scene
-        let is_sports_arena = [
-            "stadium",
-            "floodlight",
-            "soccer",
-            "football",
-            "match",
-            "arena",
-            "sân bóng",
-            "trận ",
-        ]
-        .iter()
-        .any(|kw| normalized.contains(kw) || effective_base.to_lowercase().contains(kw));
+        let is_sports_arena = ["stadium", "floodlight", "soccer", "football", "match", "arena", "sân bóng", "trận "]
+            .iter()
+            .any(|kw| normalized.contains(kw) || effective_base.to_lowercase().contains(kw));
         let gen_variant = if is_sports_arena {
             match variation_idx % 3 {
                 0 => "dramatic wide-angle cinematic composition, vibrant rich colors, glowing stadium or atmospheric lighting, high-impact visual storytelling",
@@ -1358,9 +1316,13 @@ pub fn translate_and_enrich_prompt_variation(prompt: &str, variation_idx: usize)
             }
         } else {
             match variation_idx % 3 {
-                0 => "cinematic commercial studio lighting, vibrant rich colors, crisp contrast, polished depth and clean layout",
-                1 => "warm golden rim lighting, deep atmospheric gradient depth, sleek commercial advertising finish",
-                _ => "dramatic studio spotlighting, glossy highlights, high-contrast sharp commercial composition",
+                0 => {
+                    "balanced editorial studio layout, cool sapphire and cyan neon rim lighting, vibrant rich colors, crisp contrast, left-to-right legible typography"
+                }
+                1 => "dynamic asymmetric diagonal perspective composition, warm golden sunset amber key lighting, rich atmospheric depth, bold modern layout",
+                _ => {
+                    "high-contrast minimalist editorial framing, emerald and violet dramatic spotlighting, glossy metallic reflections, crisp sharp typography"
+                }
             }
         };
         format!(
@@ -1374,13 +1336,7 @@ pub fn translate_and_enrich_prompt_variation(prompt: &str, variation_idx: usize)
 /// ceiling arches, watermarks, and any secondary split-panel duplicates.
 #[cfg(not(target_arch = "wasm32"))]
 #[cfg(test)]
-fn compute_studio_alpha_mask_and_bbox(
-    sw: usize,
-    sh: usize,
-    samples: &[f32],
-    ch: usize,
-    is_enclosed_car: bool,
-) -> (Vec<f32>, (usize, usize, usize, usize)) {
+fn compute_studio_alpha_mask_and_bbox(sw: usize, sh: usize, samples: &[f32], ch: usize, is_enclosed_car: bool) -> (Vec<f32>, (usize, usize, usize, usize)) {
     compute_studio_alpha_mask_and_bbox_with_mode(sw, sh, samples, ch, is_enclosed_car, !is_enclosed_car)
 }
 
@@ -1701,10 +1657,7 @@ fn compute_studio_alpha_mask_and_bbox_with_mode(
                             x_end += 1;
                         }
                         // Advance `x_end` along the continuous rising A-pillar slope toward the roof header
-                        while x_end < peak_x
-                            && col_top[x_end + 1] < effective_sh
-                            && col_top[x_end + 1] <= col_top[x_end] + 1
-                            && (x_end - run_min_x) < ch_w / 2
+                        while x_end < peak_x && col_top[x_end + 1] < effective_sh && col_top[x_end + 1] <= col_top[x_end] + 1 && (x_end - run_min_x) < ch_w / 2
                         {
                             x_end += 1;
                         }
@@ -1747,11 +1700,7 @@ fn compute_studio_alpha_mask_and_bbox_with_mode(
                         while x_end > peak_x && col_top[x_end] > r_min_y {
                             x_end -= 1;
                         }
-                        while x_end > peak_x
-                            && col_top[x_end - 1] < effective_sh
-                            && col_top[x_end - 1] <= col_top[x_end] + 1
-                            && (r_min_x - x_end) < ch_w / 2
-                        {
+                        while x_end > peak_x && col_top[x_end - 1] < effective_sh && col_top[x_end - 1] <= col_top[x_end] + 1 && (r_min_x - x_end) < ch_w / 2 {
                             x_end -= 1;
                         }
                         let y1 = r_min_y as f32;
@@ -1824,12 +1773,7 @@ fn compute_studio_alpha_mask_and_bbox_with_mode(
             while let Some((cx, cy)) = q.pop_front() {
                 let (cr, cg, cb) = get_rgb(cx, cy);
                 let c_lum = 0.299 * cr + 0.587 * cg + 0.114 * cb;
-                for (nx, ny) in [
-                    (cx.wrapping_sub(1), cy),
-                    (cx + 1, cy),
-                    (cx, cy.wrapping_sub(1)),
-                    (cx, cy + 1),
-                ] {
+                for (nx, ny) in [(cx.wrapping_sub(1), cy), (cx + 1, cy), (cx, cy.wrapping_sub(1)), (cx, cy + 1)] {
                     if nx >= box_x0 && nx < box_x1 && ny >= box_y0 && ny < rocker_y {
                         let nidx = ny * sw + nx;
                         if box_bg[nidx] || solid_car[nidx] || cabin_shield[nidx] {
@@ -1854,8 +1798,7 @@ fn compute_studio_alpha_mask_and_bbox_with_mode(
 
                         let is_smooth_studio = n_sat < 0.115
                             && n_lum + 0.13 >= top_bg_lum[nx]
-                            && ((step_sq <= 0.055 * 0.055 && lum_step <= 0.038 && min_bg_dist_sq <= 0.22 * 0.22)
-                                || min_bg_dist_sq <= 0.11 * 0.11);
+                            && ((step_sq <= 0.055 * 0.055 && lum_step <= 0.038 && min_bg_dist_sq <= 0.22 * 0.22) || min_bg_dist_sq <= 0.11 * 0.11);
 
                         if is_smooth_studio {
                             box_bg[nidx] = true;
@@ -1962,12 +1905,7 @@ fn compute_studio_alpha_mask_and_bbox_with_mode(
 
         while let Some((cx, cy)) = queue.pop_front() {
             let (cr, cg, cb) = get_rgb(cx, cy);
-            for (nx, ny) in [
-                (cx.wrapping_sub(1), cy),
-                (cx + 1, cy),
-                (cx, cy.wrapping_sub(1)),
-                (cx, cy + 1),
-            ] {
+            for (nx, ny) in [(cx.wrapping_sub(1), cy), (cx + 1, cy), (cx, cy.wrapping_sub(1)), (cx, cy + 1)] {
                 if nx < sw && ny < effective_sh {
                     let nidx = ny * sw + nx;
                     if !bg_visited[nidx] && matches_row_bg(nx, ny) {
@@ -1995,17 +1933,9 @@ fn compute_studio_alpha_mask_and_bbox_with_mode(
                     let (r, g, b) = get_rgb(x, y);
                     let p_sat = r.max(g).max(b) - r.min(g).min(b);
                     let p_lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                    let is_corner_watermark = sh >= 384
-                        && sw >= 384
-                        && x >= watermark_x0
-                        && y >= watermark_y0
-                        && !chroma_mask[idx];
-                    let is_floor_shadow = (is_vehicle || !close_convex_ball)
-                        && y >= shadow_y0
-                        && !chroma_mask[idx]
-                        && p_sat < 0.06
-                        && p_lum > 0.30
-                        && p_lum + 0.04 < r_lum;
+                    let is_corner_watermark = sh >= 384 && sw >= 384 && x >= watermark_x0 && y >= watermark_y0 && !chroma_mask[idx];
+                    let is_floor_shadow =
+                        (is_vehicle || !close_convex_ball) && y >= shadow_y0 && !chroma_mask[idx] && p_sat < 0.06 && p_lum > 0.30 && p_lum + 0.04 < r_lum;
                     if !is_floor_shadow && !is_corner_watermark {
                         fg[idx] = true;
                     }
@@ -2244,12 +2174,7 @@ fn compute_studio_alpha_mask_and_bbox_with_mode(
         }
     }
     while let Some((cx, cy)) = ext_q.pop_front() {
-        for (nx, ny) in [
-            (cx.wrapping_sub(1), cy),
-            (cx + 1, cy),
-            (cx, cy.wrapping_sub(1)),
-            (cx, cy + 1),
-        ] {
+        for (nx, ny) in [(cx.wrapping_sub(1), cy), (cx + 1, cy), (cx, cy.wrapping_sub(1)), (cx, cy + 1)] {
             if nx < sw && ny < effective_sh {
                 let nidx = ny * sw + nx;
                 if !fg[nidx] && !exterior[nidx] {
@@ -2314,12 +2239,7 @@ fn compute_studio_alpha_mask_and_bbox_with_mode(
 /// 2-panel split-screen divider bars in non-isolated scene/panel generations, returning
 /// the clean single-frame crop rectangle `(x0, y0, x1, y1)`.
 #[cfg(not(target_arch = "wasm32"))]
-fn sanitize_scene_crop_bounds(
-    sw: usize,
-    sh: usize,
-    samples: &[f32],
-    ch: usize,
-) -> (usize, usize, usize, usize) {
+fn sanitize_scene_crop_bounds(sw: usize, sh: usize, samples: &[f32], ch: usize) -> (usize, usize, usize, usize) {
     if sw < 16 || sh < 16 || samples.len() < sw * sh * ch {
         return (0, 0, sw.max(1), sh.max(1));
     }
@@ -2437,9 +2357,7 @@ fn sanitize_scene_crop_bounds(
 
         let search_y0 = y0 + cur_h / 4;
         let search_y1 = y1.saturating_sub(cur_h / 4);
-        let is_div_row = |y: usize| -> bool {
-            row_lums[y] > 0.90 && row_spreads[y] < 0.022
-        };
+        let is_div_row = |y: usize| -> bool { row_lums[y] > 0.90 && row_spreads[y] < 0.022 };
 
         let mut div_band: Option<(usize, usize)> = None;
         let mut y = search_y0;
@@ -2492,9 +2410,7 @@ fn sanitize_scene_crop_bounds(
 
         let search_x0 = x0 + cur_w / 4;
         let search_x1 = x1.saturating_sub(cur_w / 4);
-        let is_div_col = |x: usize| -> bool {
-            col_lums[x] > 0.90 && col_spreads[x] < 0.022
-        };
+        let is_div_col = |x: usize| -> bool { col_lums[x] > 0.90 && col_spreads[x] < 0.022 };
 
         let mut div_band: Option<(usize, usize)> = None;
         let mut x = search_x0;
@@ -2548,8 +2464,7 @@ fn encode_pixels_to_png(pixels: &[f32], w: usize, h: usize, n_ch: usize) -> std:
     }
     let img = talos_photoshop_codecs::Image::from_u8(w as u32, h as u32, talos_photoshop_codecs::ChannelLayout::Rgb, rgb)
         .map_err(|e| format!("can't encode init image: {e}"))?;
-    talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default())
-        .map_err(|e| format!("can't encode init PNG: {e}"))
+    talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default()).map_err(|e| format!("can't encode init PNG: {e}"))
 }
 
 /// Encodes a boolean selection hole mask into grayscale PNG bytes (white = edit).
@@ -2558,8 +2473,7 @@ fn encode_hole_mask_png(hole: &[bool], w: usize, h: usize) -> std::result::Resul
     let gray: Vec<u8> = hole.iter().take(w.saturating_mul(h)).map(|&m| if m { 255 } else { 0 }).collect();
     let img = talos_photoshop_codecs::Image::from_u8(w as u32, h as u32, talos_photoshop_codecs::ChannelLayout::Gray, gray)
         .map_err(|e| format!("can't encode mask image: {e}"))?;
-    talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default())
-        .map_err(|e| format!("can't encode mask PNG: {e}"))
+    talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default()).map_err(|e| format!("can't encode mask PNG: {e}"))
 }
 
 /// Synthesizes an image variation using a local self-hosted SD WebUI / Forge or ComfyUI server on `127.0.0.1`.
@@ -2626,7 +2540,8 @@ fn fetch_local_sd_variation(
         _ => None,
     };
 
-    let negative_prompt = "split screen, collage, diptych, two frames, horizontal divider bar, white border, watermark, blurry, deformed, ugly, lowres, text gibberish";
+    let negative_prompt =
+        "split screen, collage, diptych, two frames, horizontal divider bar, white border, watermark, blurry, deformed, ugly, lowres, text gibberish";
     let (raw_bytes, backend) = crate::local_sd::generate_image(
         &effective_prompt,
         negative_prompt,
@@ -2641,15 +2556,7 @@ fn fetch_local_sd_variation(
         ctx,
     )?;
 
-    let decoded = decode_and_fit_ai_image_bytes(
-        &raw_bytes,
-        target_w,
-        target_h,
-        n_ch,
-        is_isolated,
-        is_enclosed_car,
-        is_ball,
-    )?;
+    let decoded = decode_and_fit_ai_image_bytes(&raw_bytes, target_w, target_h, n_ch, is_isolated, is_enclosed_car, is_ball)?;
     Ok((decoded, backend.as_str()))
 }
 
@@ -2665,8 +2572,7 @@ fn decode_and_fit_ai_image_bytes(
     is_enclosed_car: bool,
     close_convex_ball: bool,
 ) -> std::result::Result<Vec<f32>, String> {
-    let img = talos_photoshop_codecs::decode(raw_bytes)
-        .map_err(|e| format!("Can't decode AI image: {e}"))?;
+    let img = talos_photoshop_codecs::decode(raw_bytes).map_err(|e| format!("Can't decode AI image: {e}"))?;
 
     let sw = img.width() as usize;
     let sh = img.height() as usize;
@@ -2689,8 +2595,7 @@ fn decode_and_fit_ai_image_bytes(
     let mut out = vec![1.0f32; target_w * target_h * n_ch];
 
     if is_isolated {
-        let (alpha_mask, (fg_x0, fg_y0, fg_x1, fg_y1)) =
-            compute_studio_alpha_mask_and_bbox_with_mode(sw, sh, &samples, ch, is_enclosed_car, close_convex_ball);
+        let (alpha_mask, (fg_x0, fg_y0, fg_x1, fg_y1)) = compute_studio_alpha_mask_and_bbox_with_mode(sw, sh, &samples, ch, is_enclosed_car, close_convex_ball);
         let at_alpha = |x: usize, y: usize| -> f32 {
             let x = x.min(sw.saturating_sub(1));
             let y = y.min(sh.saturating_sub(1));
@@ -2725,7 +2630,9 @@ fn decode_and_fit_ai_image_bytes(
                             *d = v.clamp(0.0, 1.0);
                         }
                     }
-                    if n_ch >= 4 && let Some(a) = out.get_mut(dst_offset + 3) {
+                    if n_ch >= 4
+                        && let Some(a) = out.get_mut(dst_offset + 3)
+                    {
                         let val_a = (at_alpha(bx, by) * (1.0 - tx) + at_alpha(bx + 1, by) * tx) * (1.0 - ty)
                             + (at_alpha(bx, by + 1) * (1.0 - tx) + at_alpha(bx + 1, by + 1) * tx) * ty;
                         *a = val_a.clamp(0.0, 1.0);
@@ -2736,7 +2643,9 @@ fn decode_and_fit_ai_image_bytes(
                             *d = 0.0;
                         }
                     }
-                    if n_ch >= 4 && let Some(a) = out.get_mut(dst_offset + 3) {
+                    if n_ch >= 4
+                        && let Some(a) = out.get_mut(dst_offset + 3)
+                    {
                         *a = 0.0;
                     }
                 }
@@ -2745,8 +2654,7 @@ fn decode_and_fit_ai_image_bytes(
     } else {
         // Full background scene / landscape / panel: sanitize borders & any 2-panel split divider bar,
         // then apply aspect-preserving center-cover scaling to fill target_w x target_h edge-to-edge.
-        let (crop_x0, crop_y0, crop_x1, crop_y1) =
-            sanitize_scene_crop_bounds(sw, sh, &samples, ch);
+        let (crop_x0, crop_y0, crop_x1, crop_y1) = sanitize_scene_crop_bounds(sw, sh, &samples, ch);
         let cw = (crop_x1.saturating_sub(crop_x0)).max(2) as f64;
         let ch_crop = (crop_y1.saturating_sub(crop_y0)).max(2) as f64;
         let tw = target_w.max(1) as f64;
@@ -2772,8 +2680,8 @@ fn decode_and_fit_ai_image_bytes(
                 let tx = (fx - bx as f64).clamp(0.0, 1.0) as f32;
                 let dst_offset = (j * target_w + i) * n_ch;
                 for c in 0..n_ch.min(3) {
-                    let v = (at(bx, by, c) * (1.0 - tx) + at(bx + 1, by, c) * tx) * (1.0 - ty)
-                        + (at(bx, by + 1, c) * (1.0 - tx) + at(bx + 1, by + 1, c) * tx) * ty;
+                    let v =
+                        (at(bx, by, c) * (1.0 - tx) + at(bx + 1, by, c) * tx) * (1.0 - ty) + (at(bx, by + 1, c) * (1.0 - tx) + at(bx + 1, by + 1, c) * tx) * ty;
                     if let Some(d) = out.get_mut(dst_offset + c) {
                         *d = v.clamp(0.0, 1.0);
                     }
@@ -2841,6 +2749,8 @@ struct GenFillPrep {
     model_req: Option<String>,
     ref_style: Option<ReferenceStyle>,
     new_layer: bool,
+    edit_existing: bool,
+    structured: bool,
     variations_count: usize,
     is_isolated: bool,
     wants_cutout: bool,
@@ -2848,27 +2758,83 @@ struct GenFillPrep {
     stored_rect_opt: Option<(LayerId, Rect)>,
 }
 
+/// Non-mirrored fallback variation synthesis when a secondary AI call is unavailable.
+/// Uses distinct focal framing + color/contrast grading and NEVER mirrors pixels left-to-right.
+fn synthesize_distinct_fallback_variation(
+    base_var: &[f32],
+    win_w: usize,
+    win_h: usize,
+    n_ch: usize,
+    var_idx: usize,
+    is_isolated: bool,
+    is_veh: bool,
+) -> Vec<f32> {
+    let mut synth = vec![0.0f32; win_w.saturating_mul(win_h).saturating_mul(n_ch)];
+    if !is_isolated && win_w >= 8 && win_h >= 8 && synth.len() == base_var.len() {
+        let zoom = if var_idx % 2 == 1 { 0.88f64 } else { 0.92f64 };
+        let sub_w = (win_w as f64 * zoom).max(2.0);
+        let sub_h = (win_h as f64 * zoom).max(2.0);
+        let ox = if var_idx % 2 == 1 { 0.25 } else { 0.75 } * (win_w as f64 - sub_w);
+        let oy = if var_idx % 2 == 1 { 0.35 } else { 0.70 } * (win_h as f64 - sub_h);
+        for y in 0..win_h {
+            let sy = (oy + (y as f64 / win_h.max(1) as f64) * sub_h).floor().clamp(0.0, (win_h - 1) as f64) as usize;
+            for x in 0..win_w {
+                let sx = (ox + (x as f64 / win_w.max(1) as f64) * sub_w).floor().clamp(0.0, (win_w - 1) as f64) as usize;
+                let dst_i = (y * win_w + x) * n_ch;
+                let src_i = (sy * win_w + sx) * n_ch;
+                synth[dst_i..(dst_i + n_ch)].copy_from_slice(&base_var[src_i..(src_i + n_ch)]);
+            }
+        }
+    } else if synth.len() == base_var.len() {
+        synth.copy_from_slice(base_var);
+    }
+
+    if n_ch >= 3 {
+        for px in synth.chunks_exact_mut(n_ch) {
+            let r = px[0];
+            let g = px[1];
+            let b = px[2];
+            let sat = r.max(g).max(b) - r.min(g).min(b);
+            if is_veh && sat > 0.08 {
+                if var_idx % 2 == 1 {
+                    px[0] = b;
+                    px[1] = (g * 0.75 + r * 0.25).clamp(0.0, 1.0);
+                    px[2] = r;
+                } else {
+                    px[0] = g;
+                    px[1] = r;
+                    px[2] = b;
+                }
+            } else if !is_veh {
+                if var_idx % 2 == 1 {
+                    px[0] = (r * 1.14 + 0.02).clamp(0.0, 1.0);
+                    px[1] = (g * 1.03).clamp(0.0, 1.0);
+                    px[2] = (b * 0.84).clamp(0.0, 1.0);
+                } else {
+                    px[0] = ((r - 0.45) * 1.18 + 0.42).clamp(0.0, 1.0);
+                    px[1] = ((g - 0.45) * 1.15 + 0.47).clamp(0.0, 1.0);
+                    px[2] = ((b - 0.45) * 1.22 + 0.54).clamp(0.0, 1.0);
+                }
+            }
+        }
+    }
+    synth
+}
+
 struct GenFillWork {
     win_rect: Rect,
     window_hole: Vec<bool>,
     n_ch: usize,
     generated_variations: Vec<Vec<f32>>,
+    decomposed_var0: Option<Vec<Layer>>,
     actual_engine: String,
     gen_meta: GenerativeData,
 }
 
-fn prepare_gen_fill(
-    doc: &Document,
-    active_id: Option<LayerId>,
-    stored_rect_opt: Option<(LayerId, Rect)>,
-    p: &Value,
-) -> Result<GenFillPrep> {
+fn prepare_gen_fill(doc: &Document, active_id: Option<LayerId>, stored_rect_opt: Option<(LayerId, Rect)>, p: &Value) -> Result<GenFillPrep> {
     let (doc_w, doc_h) = (doc.size.width as usize, doc.size.height as usize);
     if doc_w == 0 || doc_h == 0 {
-        return Err(EngineError::BadParams {
-            cmd: "edit.generativeFill".into(),
-            msg: "cannot fill an empty document".into(),
-        });
+        return Err(EngineError::BadParams { cmd: "edit.generativeFill".into(), msg: "cannot fill an empty document".into() });
     }
 
     let raw_prompt = p.get("prompt").and_then(Value::as_str);
@@ -2880,8 +2846,20 @@ fn prepare_gen_fill(
     let resolved_user_prompt = if !is_blank_prompt {
         let norm_p = normalize_vietnamese_telex_and_context(raw_p_initial);
         let is_followup_modifier = [
-            "đổi ", "thay ", "sửa ", "cho ", "thêm ", "làm cho ", "màu ", "kiểu ", "phong cách ",
-            "vào ban đêm", "ban đêm", "buổi tối", "trời mưa", "dưới trời mưa",
+            "đổi ",
+            "thay ",
+            "sửa ",
+            "cho ",
+            "thêm ",
+            "làm cho ",
+            "màu ",
+            "kiểu ",
+            "phong cách ",
+            "vào ban đêm",
+            "ban đêm",
+            "buổi tối",
+            "trời mưa",
+            "dưới trời mưa",
         ]
         .iter()
         .any(|&prefix| norm_p.starts_with(prefix) || norm_p == prefix.trim());
@@ -2891,40 +2869,22 @@ fn prepare_gen_fill(
             .filter(|l| l.name.starts_with("Generative - "))
             .or_else(|| doc.layers.iter().rev().find(|l| l.name.starts_with("Generative - ")))
             .and_then(|l| {
-                let s = l
-                    .name
-                    .strip_prefix("Generative - ")
-                    .unwrap_or("")
-                    .trim_end_matches(|c: char| c.is_ascii_digit() || c.is_whitespace())
-                    .trim();
-                if s.is_empty() || s == "Remove" {
-                    None
-                } else {
-                    Some(s.to_string())
-                }
+                let s = l.name.strip_prefix("Generative - ").unwrap_or("").trim_end_matches(|c: char| c.is_ascii_digit() || c.is_whitespace()).trim();
+                if s.is_empty() || s == "Remove" { None } else { Some(s.to_string()) }
             });
 
-        if is_followup_modifier && let Some(prev) = prev_gen_subject {
-            format!("{prev} {norm_p}")
-        } else {
-            raw_p_initial.to_string()
-        }
+        if is_followup_modifier && let Some(prev) = prev_gen_subject { format!("{prev} {norm_p}") } else { raw_p_initial.to_string() }
     } else {
         String::new()
     };
 
     let raw_p = resolved_user_prompt.as_str();
     let is_scene = is_scene_or_contextual_prompt(raw_p);
-    let is_isolated = (is_subject_prompt(raw_p) || is_vehicle_prompt(raw_p) || is_cutout_requested(raw_p))
-        && !is_scene;
-    let wants_cutout = is_isolated
-        || p.get("cutout").and_then(Value::as_bool).unwrap_or(false)
-        || p.get("removeBackground").and_then(Value::as_bool).unwrap_or(false);
+    let is_isolated = (is_subject_prompt(raw_p) || is_vehicle_prompt(raw_p) || is_cutout_requested(raw_p)) && !is_scene;
+    let wants_cutout =
+        is_isolated || p.get("cutout").and_then(Value::as_bool).unwrap_or(false) || p.get("removeBackground").and_then(Value::as_bool).unwrap_or(false);
     let prompt = clean_prompt_safe(if is_blank_prompt { None } else { Some(raw_p) })
-        .map_err(|m| EngineError::BadParams {
-            cmd: "edit.generativeFill".into(),
-            msg: m,
-        })?;
+        .map_err(|m| EngineError::BadParams { cmd: "edit.generativeFill".into(), msg: m })?;
 
     let engine_req = p.get("engine").and_then(Value::as_str).unwrap_or("auto").to_string();
     if engine_req == "cloud" {
@@ -2934,10 +2894,7 @@ fn prepare_gen_fill(
         ));
     }
     if !matches!(engine_req.as_str(), "auto" | "local") {
-        return Err(EngineError::BadParams {
-            cmd: "edit.generativeFill".into(),
-            msg: "`engine` must be `auto` or `local`".into(),
-        });
+        return Err(EngineError::BadParams { cmd: "edit.generativeFill".into(), msg: "`engine` must be `auto` or `local`".into() });
     }
 
     let model_req: Option<String> = match p.get("model") {
@@ -2945,26 +2902,17 @@ fn prepare_gen_fill(
         Some(Value::String(s)) if s.trim().is_empty() => None,
         Some(Value::String(s)) if s.len() <= 128 => Some(s.trim().to_ascii_lowercase()),
         Some(Value::String(_)) => {
-            return Err(EngineError::BadParams {
-                cmd: "edit.generativeFill".into(),
-                msg: "`model` exceeds 128 characters".into(),
-            });
+            return Err(EngineError::BadParams { cmd: "edit.generativeFill".into(), msg: "`model` exceeds 128 characters".into() });
         }
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: "edit.generativeFill".into(),
-                msg: "`model` must be a string".into(),
-            });
+            return Err(EngineError::BadParams { cmd: "edit.generativeFill".into(), msg: "`model` must be a string".into() });
         }
     };
 
     let ref_style = match p.get("referenceImage") {
         None | Some(Value::Null) => None,
         Some(Value::String(s)) if s.trim().is_empty() => None,
-        Some(Value::String(s)) => Some(parse_reference_style(s).map_err(|m| EngineError::BadParams {
-            cmd: "edit.generativeFill".into(),
-            msg: m,
-        })?),
+        Some(Value::String(s)) => Some(parse_reference_style(s).map_err(|m| EngineError::BadParams { cmd: "edit.generativeFill".into(), msg: m })?),
         Some(_) => {
             return Err(EngineError::BadParams {
                 cmd: "edit.generativeFill".into(),
@@ -2974,6 +2922,11 @@ fn prepare_gen_fill(
     };
 
     let new_layer = p.get("newLayer").and_then(Value::as_bool).unwrap_or(true);
+    let edit_existing = p
+        .get("editExisting")
+        .and_then(Value::as_bool)
+        .unwrap_or_else(|| active_id.and_then(|id| doc.layer(id)).is_some_and(Layer::is_generative) && !is_blank_prompt);
+    let structured = p.get("structured").and_then(Value::as_bool).unwrap_or(true);
     let variations_count = p.get("variations").and_then(Value::as_u64).unwrap_or(3).clamp(1, 4) as usize;
 
     Ok(GenFillPrep {
@@ -2984,6 +2937,8 @@ fn prepare_gen_fill(
         model_req,
         ref_style,
         new_layer,
+        edit_existing,
+        structured,
         variations_count,
         is_isolated,
         wants_cutout,
@@ -2996,13 +2951,7 @@ fn lookup_fill_stored_rect(doc: &Document, active_id: Option<LayerId>) -> Option
     let store = VARIATIONS_STORE.lock().ok()?;
     active_id
         .and_then(|lid| store.get(&(lid.0, 0)).map(|entry| (lid, entry.rect)))
-        .or_else(|| {
-            doc.layers
-                .iter()
-                .rev()
-                .find(|l| l.name.starts_with("Generative - "))
-                .and_then(|l| store.get(&(l.id.0, 0)).map(|entry| (l.id, entry.rect)))
-        })
+        .or_else(|| doc.layers.iter().rev().find(|l| l.is_generative()).and_then(|l| store.get(&(l.id.0, 0)).map(|entry| (l.id, entry.rect))))
 }
 
 fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobCtx) -> Result<GenFillWork> {
@@ -3019,6 +2968,7 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
         model_req,
         ref_style,
         new_layer,
+        edit_existing,
         variations_count,
         is_isolated,
         active_id,
@@ -3027,6 +2977,8 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
     } = prep;
     let is_blank_prompt = *is_blank_prompt;
     let new_layer = *new_layer;
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+    let edit_existing = *edit_existing;
     let variations_count = *variations_count;
     let is_isolated = *is_isolated;
     let active_id = *active_id;
@@ -3048,11 +3000,7 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
                     }
                 }
             }
-            if !mask.iter().any(|&m| m) {
-                vec![true; doc_w * doc_h]
-            } else {
-                mask
-            }
+            if !mask.iter().any(|&m| m) { vec![true; doc_w * doc_h] } else { mask }
         }
         None => {
             if let Some((ref_lid, srect)) = *stored_rect_opt {
@@ -3060,9 +3008,7 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
                 if new_layer
                     && is_isolated
                     && let Some(ref_layer) = doc.layer(ref_lid)
-                    && is_scene_or_contextual_prompt(
-                        ref_layer.name.strip_prefix("Generative - ").unwrap_or(&ref_layer.name),
-                    )
+                    && is_scene_or_contextual_prompt(ref_layer.name.strip_prefix("Generative - ").unwrap_or(&ref_layer.name))
                     && bounds.width() >= 80
                     && bounds.height() >= 80
                 {
@@ -3070,8 +3016,7 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
                     let sub_h = ((bounds.height() as f32 * 0.54).round() as i32).max(48);
                     let cx = bounds.x0 + bounds.width() as i32 / 2;
                     let cy = bounds.y0 + (bounds.height() as i32 * 58) / 100;
-                    bounds = Rect::new(cx - sub_w / 2, cy - sub_h / 2, cx + sub_w / 2, cy + sub_h / 2)
-                        .intersect(&bounds);
+                    bounds = Rect::new(cx - sub_w / 2, cy - sub_h / 2, cx + sub_w / 2, cy + sub_h / 2).intersect(&bounds);
                 }
                 if !bounds.is_empty() {
                     let mut mask = vec![false; doc_w * doc_h];
@@ -3143,22 +3088,14 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
         let mr = border_samples.iter().map(|c| c.0).sum::<f32>() / n_f;
         let mg = border_samples.iter().map(|c| c.1).sum::<f32>() / n_f;
         let mb = border_samples.iter().map(|c| c.2).sum::<f32>() / n_f;
-        let var = border_samples
-            .iter()
-            .map(|(r, g, b)| (r - mr) * (r - mr) + (g - mg) * (g - mg) + (b - mb) * (b - mb))
-            .sum::<f32>()
-            / n_f;
+        let var = border_samples.iter().map(|(r, g, b)| (r - mr) * (r - mr) + (g - mg) * (g - mg) + (b - mb) * (b - mb)).sum::<f32>() / n_f;
         let is_nearly_white = mr > 0.94 && mg > 0.94 && mb > 0.94 && var < 0.005;
         !is_nearly_white && var > 0.002
     } else {
         false
     };
 
-    let pad = if is_isolated || (!is_blank_prompt && !surrounding_has_varied_scene) {
-        0
-    } else {
-        24
-    };
+    let pad = if is_isolated || (!is_blank_prompt && !surrounding_has_varied_scene) { 0 } else { 24 };
     let win_x0 = min_x.saturating_sub(pad);
     let win_y0 = min_y.saturating_sub(pad);
     let win_x1 = (max_x + pad).min(doc_w);
@@ -3210,141 +3147,93 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
         let ref_clause = ref_style.as_ref().map(|r| r.prompt_clause.as_str());
         let ref_png = ref_style.as_ref().map(|r| r.png_bytes.as_slice()).filter(|b| !b.is_empty());
 
+        let active_has_content = n_ch >= 4 && current_window_pixels.chunks_exact(n_ch).any(|px| px[3] > 0.05) && {
+            let mut mn = [1.0f32; 3];
+            let mut mx = [0.0f32; 3];
+            for px in current_window_pixels.chunks_exact(n_ch).step_by(7) {
+                if px[3] > 0.05 {
+                    for c in 0..3 {
+                        mn[c] = mn[c].min(px[c]);
+                        mx[c] = mx[c].max(px[c]);
+                    }
+                }
+            }
+            (mx[0] - mn[0]).max(mx[1] - mn[1]).max(mx[2] - mn[2]) > 0.04
+        };
+
+        let use_init_edit = !surrounding_has_varied_scene && edit_existing && active_has_content;
+        let (init_px, mask_arg, denoise_strength) = if surrounding_has_varied_scene {
+            (Some(current_window_pixels.as_slice()), Some(window_hole.as_slice()), 0.78f32)
+        } else if use_init_edit {
+            (Some(current_window_pixels.as_slice()), None, 0.72f32)
+        } else {
+            (None, Some(window_hole.as_slice()), 0.78f32)
+        };
+
         if engine_req == "auto" && has_user_prompt {
             let seq = AI_GENERATION_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let seed = 101_u64
-                .wrapping_add(seq.wrapping_mul(7919))
-                .wrapping_add(prompt.len() as u64);
-            let init_px = if surrounding_has_varied_scene {
-                Some(current_window_pixels.as_slice())
-            } else {
-                None
-            };
-            match fetch_local_sd_variation(
-                prompt,
-                0,
-                seed,
-                win_w,
-                win_h,
-                n_ch,
-                init_px,
-                Some(&window_hole),
-                0.78,
-                ref_clause,
-                ref_png,
-                model_req.as_deref(),
-                ctx,
-            ) {
-                Ok((ai_data, backend_id)) => {
-                    let final_data = if is_isolated || !surrounding_has_varied_scene {
-                        ai_data
-                    } else {
-                        blend_generated_with_surroundings(
-                            &current_window_pixels,
-                            &ai_data,
-                            &window_hole,
-                            win_w,
-                            win_h,
-                            n_ch,
-                        )
-                    };
-                    actual_engine = backend_id;
-                    generated_variations.push(final_data);
-                }
-                Err(e) => {
-                    if ctx.cancelled() {
-                        return Err(EngineError::Cancelled);
+            let base_seed = 101_u64.wrapping_add(seq.wrapping_mul(7919)).wrapping_add(prompt.len() as u64);
+
+            // Generate every requested variation independently so 1, 2, 3 are genuinely distinct
+            // compositions/palettes and never a naive horizontal flip of Variation 1.
+            for var_idx in 0..variations_count {
+                ctx.check()?;
+                ctx.progress(
+                    0.10 + 0.76 * (var_idx as f32 / variations_count.max(1) as f32),
+                    &format!("Generating variation {}/{variations_count}…", var_idx + 1),
+                );
+                let var_seed = base_seed.wrapping_add((var_idx as u64).wrapping_mul(1_048_573));
+                match fetch_local_sd_variation(
+                    prompt,
+                    var_idx,
+                    var_seed,
+                    win_w,
+                    win_h,
+                    n_ch,
+                    init_px,
+                    mask_arg,
+                    denoise_strength,
+                    ref_clause,
+                    ref_png,
+                    model_req.as_deref(),
+                    ctx,
+                ) {
+                    Ok((ai_data, backend_id)) => {
+                        let final_data = if is_isolated || !surrounding_has_varied_scene {
+                            ai_data
+                        } else {
+                            blend_generated_with_surroundings(&current_window_pixels, &ai_data, &window_hole, win_w, win_h, n_ch)
+                        };
+                        actual_engine = backend_id;
+                        generated_variations.push(final_data);
                     }
-                    local_sd_err = Some(e);
+                    Err(e) => {
+                        if ctx.cancelled() {
+                            return Err(EngineError::Cancelled);
+                        }
+                        if var_idx == 0 {
+                            local_sd_err = Some(e);
+                            break;
+                        }
+                        // Transient error on secondary variation: produce non-mirrored fallback.
+                        let is_veh = is_vehicle_prompt(raw_p);
+                        let synth = synthesize_distinct_fallback_variation(&generated_variations[0], win_w, win_h, n_ch, var_idx, is_isolated, is_veh);
+                        generated_variations.push(synth);
+                    }
                 }
             }
         }
     }
 
     ctx.check()?;
-    ctx.progress(0.86, "Refining variations…");
+    ctx.progress(0.88, "Refining variations…");
 
-    // Synthesize distinct variations 2 & 3 (framing/zoom/perspective + lighting/color) from the primary AI image
     if !generated_variations.is_empty() {
         let is_veh = is_vehicle_prompt(raw_p);
         while generated_variations.len() < variations_count {
             ctx.check()?;
             let var_idx = generated_variations.len();
-            let base_var = &generated_variations[0];
-            let mut synth = vec![0.0f32; win_w * win_h * n_ch];
-
-            if !is_isolated && win_w >= 8 && win_h >= 8 {
-                let zoom = if var_idx % 2 == 1 { 0.86f64 } else { 0.88f64 };
-                let sub_w = (win_w as f64 * zoom).max(2.0);
-                let sub_h = (win_h as f64 * zoom).max(2.0);
-                let ox = 0.5 * (win_w as f64 - sub_w);
-                let oy = if var_idx % 2 == 1 {
-                    0.5 * (win_h as f64 - sub_h)
-                } else {
-                    0.75 * (win_h as f64 - sub_h)
-                };
-                for y in 0..win_h {
-                    let sy = (oy + (y as f64 / win_h.max(1) as f64) * sub_h)
-                        .floor()
-                        .clamp(0.0, (win_h - 1) as f64) as usize;
-                    for x in 0..win_w {
-                        let norm_x = if var_idx % 2 == 1 {
-                            (win_w - 1 - x) as f64 / win_w.max(1) as f64
-                        } else {
-                            x as f64 / win_w.max(1) as f64
-                        };
-                        let sx = (ox + norm_x * sub_w)
-                            .floor()
-                            .clamp(0.0, (win_w - 1) as f64) as usize;
-                        let dst_i = (y * win_w + x) * n_ch;
-                        let src_i = (sy * win_w + sx) * n_ch;
-                        synth[dst_i..(dst_i + n_ch)].copy_from_slice(&base_var[src_i..(src_i + n_ch)]);
-                    }
-                }
-            } else {
-                synth.copy_from_slice(base_var);
-                if var_idx % 2 == 1 {
-                    for y in 0..win_h {
-                        for x in 0..(win_w / 2) {
-                            let left_idx = (y * win_w + x) * n_ch;
-                            let right_idx = (y * win_w + (win_w - 1 - x)) * n_ch;
-                            for c in 0..n_ch {
-                                synth.swap(left_idx + c, right_idx + c);
-                            }
-                        }
-                    }
-                }
-            }
-
-            if n_ch >= 3 {
-                for px in synth.chunks_exact_mut(n_ch) {
-                    let r = px[0];
-                    let g = px[1];
-                    let b = px[2];
-                    let sat = r.max(g).max(b) - r.min(g).min(b);
-                    if is_veh && sat > 0.08 {
-                        if var_idx % 2 == 1 {
-                            px[0] = b;
-                            px[1] = (g * 0.75 + r * 0.25).clamp(0.0, 1.0);
-                            px[2] = r;
-                        } else {
-                            px[0] = g;
-                            px[1] = r;
-                            px[2] = b;
-                        }
-                    } else if !is_veh {
-                        if var_idx % 2 == 1 {
-                            px[0] = (r * 1.14 + 0.02).clamp(0.0, 1.0);
-                            px[1] = (g * 1.03).clamp(0.0, 1.0);
-                            px[2] = (b * 0.84).clamp(0.0, 1.0);
-                        } else {
-                            px[0] = ((r - 0.45) * 1.16 + 0.43).clamp(0.0, 1.0);
-                            px[1] = ((g - 0.45) * 1.14 + 0.46).clamp(0.0, 1.0);
-                            px[2] = ((b - 0.45) * 1.18 + 0.50).clamp(0.0, 1.0);
-                        }
-                    }
-                }
-            }
+            let synth = synthesize_distinct_fallback_variation(&generated_variations[0], win_w, win_h, n_ch, var_idx, is_isolated, is_veh);
             generated_variations.push(synth);
         }
     } else {
@@ -3358,15 +3247,7 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
         while generated_variations.len() < variations_count {
             ctx.check()?;
             let v_idx = generated_variations.len();
-            let mut local_var = inpaint_variation(
-                win_w,
-                win_h,
-                n_ch,
-                &window_hole,
-                &current_window_pixels,
-                prompt,
-                v_idx,
-            );
+            let mut local_var = inpaint_variation(win_w, win_h, n_ch, &window_hole, &current_window_pixels, prompt, v_idx);
             if let Some(ref rs) = *ref_style {
                 apply_reference_tint_to_pixels(&mut local_var, &window_hole, n_ch, rs.tint);
             }
@@ -3375,7 +3256,46 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
     }
 
     ctx.check()?;
-    ctx.progress(0.95, "Applying generative layer…");
+    ctx.progress(0.90, "Building editable Photoshop layers…");
+
+    let mut decomposed_var0: Option<Vec<Layer>> = None;
+    if prep.structured
+        && !is_blank_prompt
+        && win_w >= 120
+        && win_h >= 80
+        && let Some(first_var) = generated_variations.first()
+    {
+        let masked_first = if new_layer {
+            let mut m = vec![0.0f32; window_hole.len().saturating_mul(n_ch)];
+            for ((dst, src), flag) in m.chunks_exact_mut(n_ch).zip(first_var.chunks_exact(n_ch)).zip(&window_hole) {
+                if *flag {
+                    dst.copy_from_slice(src);
+                }
+            }
+            m
+        } else {
+            first_var.clone()
+        };
+        if masked_first.len() == win_w.saturating_mul(win_h).saturating_mul(n_ch)
+            && let Ok(bundle) = crate::generative_decompose::decompose_pixels_to_layers(
+                doc,
+                win_rect,
+                fmt,
+                &masked_first,
+                "Original AI Render (Backup)",
+                !is_isolated,
+                true,
+                None,
+                ctx,
+            )
+            && bundle.has_editable_elements
+        {
+            decomposed_var0 = Some(bundle.children);
+        }
+    }
+
+    ctx.check()?;
+    ctx.progress(0.96, "Applying generative layer…");
 
     let actual_var_count = generated_variations.len().max(1);
     let ref_summary = ref_style.as_ref().map(|r| r.summary.clone());
@@ -3393,30 +3313,11 @@ fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobC
         ..Default::default()
     };
 
-    Ok(GenFillWork {
-        win_rect,
-        window_hole,
-        n_ch,
-        generated_variations,
-        actual_engine: actual_engine.to_string(),
-        gen_meta,
-    })
+    Ok(GenFillWork { win_rect, window_hole, n_ch, generated_variations, decomposed_var0, actual_engine: actual_engine.to_string(), gen_meta })
 }
 
-fn apply_gen_fill_result(
-    s: &mut Session,
-    label: &str,
-    prep: &GenFillPrep,
-    work: GenFillWork,
-) -> Result<Value> {
-    let GenFillWork {
-        win_rect,
-        window_hole,
-        n_ch,
-        generated_variations,
-        actual_engine,
-        gen_meta,
-    } = work;
+fn apply_gen_fill_result(s: &mut Session, label: &str, prep: &GenFillPrep, work: GenFillWork) -> Result<Value> {
+    let GenFillWork { win_rect, window_hole, n_ch, generated_variations, decomposed_var0, actual_engine, gen_meta } = work;
     let win_w = win_rect.width() as usize;
     let win_h = win_rect.height() as usize;
     let actual_var_count = generated_variations.len().max(1);
@@ -3428,34 +3329,69 @@ fn apply_gen_fill_result(
     let wants_cutout = prep.wants_cutout;
 
     let active_fill_data = generated_variations.first().map(|v| v.as_slice()).unwrap_or(&[]);
+    let cached_decomposed = decomposed_var0.clone();
+    let is_structured = decomposed_var0.is_some();
 
     let (damage, target_layer_id) = s.edit(label, |d, active| {
-        if new_layer {
-            let (rect, nid) = fill_to_generative_layer(
-                d,
-                active_id,
-                win_rect,
-                active_fill_data,
-                &window_hole,
-                &prompt,
-                gen_meta.clone(),
-            )?;
+        if let Some(children) = decomposed_var0 {
+            let group_label = if is_blank_prompt {
+                "Generative - Remove".to_string()
+            } else {
+                let clean = prompt.replace(['\\', '\"', '\''], "");
+                let short_prompt: String = clean.chars().take(24).collect();
+                format!("Generative - {}", short_prompt.trim())
+            };
+            let mut grp = Layer::group(d.next_layer_name(&group_label), children);
+            grp.generative = Some(gen_meta.clone());
+            let nid = if new_layer {
+                let id = d.insert_above(active_id, grp);
+                d.selection = None;
+                id
+            } else {
+                let tid = active_id.ok_or_else(|| EngineError::Other("no active layer to fill".into()))?;
+                let Some(slot) = d.layer_mut(tid) else {
+                    return Err(EngineError::NoLayer(tid));
+                };
+                grp.id = tid;
+                *slot = grp;
+                tid
+            };
+            *active = Some(nid);
+            Ok((win_rect, nid))
+        } else if new_layer {
+            let (rect, nid) = fill_to_generative_layer(d, active_id, win_rect, active_fill_data, &window_hole, &prompt, gen_meta.clone())?;
             *active = Some(nid);
             d.selection = None;
             Ok((rect, nid))
         } else {
             let tid = active_id.ok_or_else(|| EngineError::Other("no active layer to fill".into()))?;
+            let base = d.pixel_format();
+            let fmt = PixelFormat::new(base.mode, base.sample, true);
             let layer = d.layer_mut(tid).ok_or(EngineError::NoLayer(tid))?;
-            if !is_blank_prompt && layer.name.starts_with("Generative - ") {
+            if !is_blank_prompt && layer.is_generative() {
                 let clean = prompt.replace(['\\', '\"', '\''], "");
                 let short_prompt: String = clean.chars().take(24).collect();
                 layer.name = format!("Generative - {}", short_prompt.trim());
             }
             layer.generative = Some(gen_meta.clone());
-            crate::pixels_mut(layer)?.write_region(win_rect, active_fill_data);
+            if matches!(layer.content, LayerContent::Group(_)) {
+                let mut rl = Layer::raster(layer.name.clone(), fmt);
+                rl.id = tid;
+                rl.generative = Some(gen_meta.clone());
+                crate::pixels_mut(&mut rl)?.write_region(win_rect, active_fill_data);
+                *layer = rl;
+            } else {
+                crate::pixels_mut(layer)?.write_region(win_rect, active_fill_data);
+            }
             Ok((win_rect, tid))
         }
     })?;
+
+    if let Some(children) = cached_decomposed
+        && let Ok(mut dstore) = DECOMPOSED_VAR_STORE.lock()
+    {
+        dstore.insert((target_layer_id.0, 0), children);
+    }
 
     if let Ok(mut store) = VARIATIONS_STORE.lock() {
         for (idx, var_data) in generated_variations.iter().enumerate() {
@@ -3471,11 +3407,7 @@ fn apply_gen_fill_result(
                 var_data.clone()
             };
             let thumb = build_variation_thumb(idx, win_w, win_h, n_ch, &stored_data);
-            store.insert((target_layer_id.0, idx), VariationEntry {
-                rect: win_rect,
-                data: stored_data,
-                thumb,
-            });
+            store.insert((target_layer_id.0, idx), VariationEntry { rect: win_rect, data: stored_data, thumb });
         }
     }
 
@@ -3483,7 +3415,7 @@ fn apply_gen_fill_result(
         st.last_damage = Some(damage);
     }
 
-    if wants_cutout && new_layer && actual_engine != "ai" {
+    if wants_cutout && !is_structured && new_layer && actual_engine != "ai" {
         let _ = s.execute("layer.removeBackground", json!({ "layer": target_layer_id.0 }));
     }
 
@@ -3493,6 +3425,7 @@ fn apply_gen_fill_result(
         "engine": actual_engine,
         "variationsCount": actual_var_count,
         "activeVariation": 0,
+        "structured": is_structured,
         "referenceSummary": ref_summary,
         "window": [win_rect.x0, win_rect.y0, win_rect.width(), win_rect.height()],
     }))
@@ -3507,13 +3440,7 @@ fn generative_fill(s: &mut Session, p: &Value) -> Result<Value> {
     let doc_snap = std::sync::Arc::clone(&active_st.doc);
     let prep_apply = prep.clone();
 
-    crate::jobs::run(
-        s,
-        label,
-        true,
-        move |ctx| run_gen_fill_work(&doc_snap, &prep, ctx),
-        move |s, out| apply_gen_fill_result(s, label, &prep_apply, out),
-    )
+    crate::jobs::run(s, label, true, move |ctx| run_gen_fill_work(&doc_snap, &prep, ctx), move |s, out| apply_gen_fill_result(s, label, &prep_apply, out))
 }
 
 /// Execute `edit.generativeExpand`.
@@ -3532,10 +3459,7 @@ fn generative_expand(s: &mut Session, p: &Value) -> Result<Value> {
         });
     }
     if target_w == 0 || target_h == 0 {
-        return Err(EngineError::BadParams {
-            cmd: "edit.generativeExpand".into(),
-            msg: "dimensions cannot be 0".into(),
-        });
+        return Err(EngineError::BadParams { cmd: "edit.generativeExpand".into(), msg: "dimensions cannot be 0".into() });
     }
 
     if target_w == old_w && target_h == old_h {
@@ -3579,12 +3503,15 @@ fn generative_expand(s: &mut Session, p: &Value) -> Result<Value> {
             Ok((prep, work))
         },
         move |s, (prep, work)| {
-            s.execute("image.canvasSize", json!({
-                "width": target_w,
-                "height": target_h,
-                "anchor": "center",
-                "extensionColor": "transparent"
-            }))?;
+            s.execute(
+                "image.canvasSize",
+                json!({
+                    "width": target_w,
+                    "height": target_h,
+                    "anchor": "center",
+                    "extensionColor": "transparent"
+                }),
+            )?;
             let fill_res = apply_gen_fill_result(s, "Generative Fill", &prep, work)?;
             Ok(json!({
                 "changed": true,
@@ -3603,15 +3530,9 @@ fn parse_pct(p: &Value, cmd: &str, key: &str, default: f32) -> Result<f32> {
     match p.get(key) {
         None | Some(Value::Null) => Ok(default),
         Some(v) => {
-            let num = v.as_f64().ok_or_else(|| EngineError::BadParams {
-                cmd: cmd.into(),
-                msg: format!("`{key}` must be a number in 0..=100"),
-            })?;
+            let num = v.as_f64().ok_or_else(|| EngineError::BadParams { cmd: cmd.into(), msg: format!("`{key}` must be a number in 0..=100") })?;
             if !num.is_finite() || !(0.0..=100.0).contains(&num) {
-                return Err(EngineError::BadParams {
-                    cmd: cmd.into(),
-                    msg: format!("`{key}` must be a finite number in 0..=100"),
-                });
+                return Err(EngineError::BadParams { cmd: cmd.into(), msg: format!("`{key}` must be a finite number in 0..=100") });
             }
             Ok(num as f32)
         }
@@ -3648,34 +3569,14 @@ fn mix_restyle_with_mask(
 }
 
 /// Refreshes thumbnail entries in `VARIATIONS_STORE` for a Restyle layer when sliders change.
-fn refresh_restyle_thumbs(
-    layer_id: u64,
-    win_rect: Rect,
-    entry: &RestyleCacheEntry,
-    params: talos_photoshop_algo::restyle::RestyleParams,
-) {
+fn refresh_restyle_thumbs(layer_id: u64, win_rect: Rect, entry: &RestyleCacheEntry, params: talos_photoshop_algo::restyle::RestyleParams) {
     let win_w = win_rect.width() as usize;
     let win_h = win_rect.height() as usize;
     if let Ok(mut vstore) = VARIATIONS_STORE.lock() {
         for (idx, styled_var) in entry.variations_styled.iter().enumerate() {
-            let mixed = mix_restyle_with_mask(
-                win_w,
-                win_h,
-                entry.n_ch,
-                &entry.orig,
-                styled_var,
-                entry.mask.as_deref(),
-                params,
-            );
+            let mixed = mix_restyle_with_mask(win_w, win_h, entry.n_ch, &entry.orig, styled_var, entry.mask.as_deref(), params);
             let thumb = build_variation_thumb(idx, win_w, win_h, entry.n_ch, &mixed);
-            vstore.insert(
-                (layer_id, idx),
-                VariationEntry {
-                    rect: win_rect,
-                    data: mixed,
-                    thumb,
-                },
-            );
+            vstore.insert((layer_id, idx), VariationEntry { rect: win_rect, data: mixed, thumb });
         }
     }
 }
@@ -3690,63 +3591,39 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = &active_st.doc;
     let (doc_w, doc_h) = (doc.size.width as usize, doc.size.height as usize);
     if doc_w == 0 || doc_h == 0 {
-        return Err(EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: "cannot restyle an empty document".into(),
-        });
+        return Err(EngineError::BadParams { cmd: CMD.into(), msg: "cannot restyle an empty document".into() });
     }
 
     let raw_prompt = match p.get("prompt") {
         None | Some(Value::Null) => "",
         Some(Value::String(st)) => st.trim(),
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`prompt` must be a string".into(),
-            });
+            return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`prompt` must be a string".into() });
         }
     };
     if raw_prompt.chars().count() > MAX_PROMPT_CHARS {
-        return Err(EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: format!("`prompt` exceeds {MAX_PROMPT_CHARS} characters"),
-        });
+        return Err(EngineError::BadParams { cmd: CMD.into(), msg: format!("`prompt` exceeds {MAX_PROMPT_CHARS} characters") });
     }
 
     let engine_req = p.get("engine").and_then(Value::as_str).unwrap_or("auto");
     if engine_req == "cloud" {
-        return Err(EngineError::Disabled(
-            CMD.into(),
-            "Cloud AI (cần API key) đã được gỡ bỏ; Talos Photoshop hiện chỉ chạy 100% Local.".into(),
-        ));
+        return Err(EngineError::Disabled(CMD.into(), "Cloud AI (cần API key) đã được gỡ bỏ; Talos Photoshop hiện chỉ chạy 100% Local.".into()));
     }
     if !matches!(engine_req, "auto" | "local") {
-        return Err(EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: "`engine` must be `auto` or `local`".into(),
-        });
+        return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`engine` must be `auto` or `local`".into() });
     }
 
     let ref_style = match p.get("referenceImage") {
         None | Some(Value::Null) => None,
         Some(Value::String(spec)) if spec.trim().is_empty() => None,
-        Some(Value::String(spec)) => Some(parse_reference_style(spec).map_err(|m| EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: m,
-        })?),
+        Some(Value::String(spec)) => Some(parse_reference_style(spec).map_err(|m| EngineError::BadParams { cmd: CMD.into(), msg: m })?),
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`referenceImage` must be a file path string or data URI".into(),
-            });
+            return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`referenceImage` must be a file path string or data URI".into() });
         }
     };
 
     if raw_prompt.is_empty() && ref_style.is_none() {
-        return Err(EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: "give a `prompt` or `referenceImage` describing the target style".into(),
-        });
+        return Err(EngineError::BadParams { cmd: CMD.into(), msg: "give a `prompt` or `referenceImage` describing the target style".into() });
     }
 
     let style_strength = parse_pct(p, CMD, "styleStrength", 75.0)?;
@@ -3756,11 +3633,7 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
     let variations_count = p.get("variations").and_then(Value::as_u64).unwrap_or(3).clamp(1, 6) as usize;
 
     let active_id = active_st.active_layer;
-    let sel_rect_opt = doc
-        .selection
-        .as_ref()
-        .map(|sel| sel.content_bounds().intersect(&doc.bounds()))
-        .filter(|r| !r.is_empty());
+    let sel_rect_opt = doc.selection.as_ref().map(|sel| sel.content_bounds().intersect(&doc.bounds())).filter(|r| !r.is_empty());
 
     let win_rect = sel_rect_opt
         .or_else(|| {
@@ -3773,10 +3646,7 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
         .unwrap_or_else(|| doc.bounds());
 
     if win_rect.is_empty() || (u64::from(win_rect.width()).saturating_mul(u64::from(win_rect.height()))) > MAX_REF_PIXELS {
-        return Err(EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: "restyle region is empty or exceeds pixel limit".into(),
-        });
+        return Err(EngineError::BadParams { cmd: CMD.into(), msg: "restyle region is empty or exceeds pixel limit".into() });
     }
 
     let win_w = win_rect.width() as usize;
@@ -3785,11 +3655,7 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
     let fmt = PixelFormat::new(base_fmt.mode, base_fmt.sample, true);
     let n_ch = fmt.channels();
 
-    let norm_prompt = if raw_prompt.is_empty() {
-        "Reference Image Style".to_string()
-    } else {
-        normalize_vietnamese_telex_and_context(raw_prompt)
-    };
+    let norm_prompt = if raw_prompt.is_empty() { "Reference Image Style".to_string() } else { normalize_vietnamese_telex_and_context(raw_prompt) };
     let preset = infer_preset(&norm_prompt);
     let styled_params = RestyleParams::from_percent(style_strength, preserve_color, preserve_detail);
     #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
@@ -3802,10 +3668,7 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
             (!trimmed.is_empty()).then(|| trimmed.to_string())
         }
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`model` must be a string".into(),
-            });
+            return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`model` must be a string".into() });
         }
     };
     let raw_prompt_owned = raw_prompt.to_string();
@@ -3887,23 +3750,8 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
             }
 
             ctx.check()?;
-            let active_data = mix_restyle_with_mask(
-                win_w,
-                win_h,
-                n_ch,
-                &orig_pixels,
-                &styled_variations[0],
-                mask_opt.as_deref(),
-                styled_params,
-            );
-            Ok((
-                orig_pixels,
-                styled_variations,
-                mask_opt,
-                active_data,
-                actual_engine.to_string(),
-                ref_style,
-            ))
+            let active_data = mix_restyle_with_mask(win_w, win_h, n_ch, &orig_pixels, &styled_variations[0], mask_opt.as_deref(), styled_params);
+            Ok((orig_pixels, styled_variations, mask_opt, active_data, actual_engine.to_string(), ref_style))
         },
         move |s, (orig_pixels, styled_variations, mask_opt, active_data, actual_engine, ref_style)| {
             let ref_summary = ref_style.as_ref().map(|r| r.summary.clone());
@@ -3920,11 +3768,8 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
             };
 
             let short_title: String = raw_prompt_owned.replace(['\\', '\"', '\''], "").chars().take(20).collect();
-            let layer_label = if short_title.trim().is_empty() {
-                "Generative - Restyle Ref".to_string()
-            } else {
-                format!("Generative - Restyle {}", short_title.trim())
-            };
+            let layer_label =
+                if short_title.trim().is_empty() { "Generative - Restyle Ref".to_string() } else { format!("Generative - Restyle {}", short_title.trim()) };
 
             let target_layer_id = s.edit(label, |d, active| {
                 if new_layer {
@@ -3944,13 +3789,7 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             })?;
 
-            let cache_entry = RestyleCacheEntry {
-                rect: win_rect,
-                n_ch,
-                orig: orig_pixels,
-                variations_styled: styled_variations,
-                mask: mask_opt,
-            };
+            let cache_entry = RestyleCacheEntry { rect: win_rect, n_ch, orig: orig_pixels, variations_styled: styled_variations, mask: mask_opt };
             refresh_restyle_thumbs(target_layer_id.0, win_rect, &cache_entry, styled_params);
             if let Ok(mut rstore) = RESTYLE_STORE.lock() {
                 rstore.insert(target_layer_id.0, cache_entry);
@@ -3989,10 +3828,7 @@ fn restyle_adjust(s: &mut Session, p: &Value) -> Result<Value> {
         .get("layerId")
         .and_then(Value::as_u64)
         .or_else(|| active_st.active_layer.map(|id| id.0))
-        .ok_or_else(|| EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: "give `layerId` or have an active Restyle layer".into(),
-        })?;
+        .ok_or_else(|| EngineError::BadParams { cmd: CMD.into(), msg: "give `layerId` or have an active Restyle layer".into() })?;
     let lid = LayerId(layer_id_raw);
     let layer = doc.layer(lid).ok_or(EngineError::NoLayer(lid))?;
     let existing_meta = layer.generative.clone().unwrap_or_default();
@@ -4010,25 +3846,15 @@ fn restyle_adjust(s: &mut Session, p: &Value) -> Result<Value> {
     let entry = match entry {
         Some(e) => e,
         None => {
-            let surf = layer
-                .surface()
-                .ok_or_else(|| EngineError::Other("active layer has no raster pixels".into()))?;
+            let surf = layer.surface().ok_or_else(|| EngineError::Other("active layer has no raster pixels".into()))?;
             let rect = surf.content_bounds().intersect(&doc.bounds());
             let rect = if rect.is_empty() { doc.bounds() } else { rect };
             let (ww, wh) = (rect.width() as usize, rect.height() as usize);
             let n_ch = surf.format().channels();
             let orig = surf.read_region(rect);
             let preset = infer_preset(&existing_meta.prompt);
-            let styled_vars = (0..existing_meta.variations_count.max(1))
-                .map(|i| stylize_local(ww, wh, n_ch, &orig, preset, None, i))
-                .collect();
-            let rebuilt = RestyleCacheEntry {
-                rect,
-                n_ch,
-                orig,
-                variations_styled: styled_vars,
-                mask: None,
-            };
+            let styled_vars = (0..existing_meta.variations_count.max(1)).map(|i| stylize_local(ww, wh, n_ch, &orig, preset, None, i)).collect();
+            let rebuilt = RestyleCacheEntry { rect, n_ch, orig, variations_styled: styled_vars, mask: None };
             if let Ok(mut guard) = RESTYLE_STORE.lock() {
                 guard.insert(layer_id_raw, rebuilt.clone());
             }
@@ -4044,15 +3870,7 @@ fn restyle_adjust(s: &mut Session, p: &Value) -> Result<Value> {
         .ok_or_else(|| EngineError::Other("missing styled variation buffer".into()))?;
     let win_w = entry.rect.width() as usize;
     let win_h = entry.rect.height() as usize;
-    let updated_pixels = mix_restyle_with_mask(
-        win_w,
-        win_h,
-        entry.n_ch,
-        &entry.orig,
-        styled_slice,
-        entry.mask.as_deref(),
-        mix_params,
-    );
+    let updated_pixels = mix_restyle_with_mask(win_w, win_h, entry.n_ch, &entry.orig, styled_slice, entry.mask.as_deref(), mix_params);
 
     s.edit("Adjust Generative Restyle", |d, _| {
         let l = d.layer_mut(lid).ok_or(EngineError::NoLayer(lid))?;
@@ -4118,10 +3936,7 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
     let old_w = doc.size.width;
     let old_h = doc.size.height;
     if old_w == 0 || old_h == 0 {
-        return Err(EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: "cannot recompose an empty document".into(),
-        });
+        return Err(EngineError::BadParams { cmd: CMD.into(), msg: "cannot recompose an empty document".into() });
     }
 
     let ratio_spec = match p.get("aspectRatio") {
@@ -4134,25 +3949,16 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
             Some((st.trim().to_string(), parsed))
         }
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`aspectRatio` must be a ratio string like \"16:9\"".into(),
-            });
+            return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`aspectRatio` must be a ratio string like \"16:9\"".into() });
         }
     };
 
     let req_w = match p.get("width") {
         None | Some(Value::Null) => None,
         Some(v) => {
-            let w = v.as_u64().ok_or_else(|| EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`width` must be a positive integer".into(),
-            })?;
+            let w = v.as_u64().ok_or_else(|| EngineError::BadParams { cmd: CMD.into(), msg: "`width` must be a positive integer".into() })?;
             if w == 0 || w > u64::from(MAX_SIDE) {
-                return Err(EngineError::BadParams {
-                    cmd: CMD.into(),
-                    msg: format!("`width` must be within 1..={MAX_SIDE}"),
-                });
+                return Err(EngineError::BadParams { cmd: CMD.into(), msg: format!("`width` must be within 1..={MAX_SIDE}") });
             }
             Some(w as u32)
         }
@@ -4160,15 +3966,9 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
     let req_h = match p.get("height") {
         None | Some(Value::Null) => None,
         Some(v) => {
-            let h = v.as_u64().ok_or_else(|| EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`height` must be a positive integer".into(),
-            })?;
+            let h = v.as_u64().ok_or_else(|| EngineError::BadParams { cmd: CMD.into(), msg: "`height` must be a positive integer".into() })?;
             if h == 0 || h > u64::from(MAX_SIDE) {
-                return Err(EngineError::BadParams {
-                    cmd: CMD.into(),
-                    msg: format!("`height` must be within 1..={MAX_SIDE}"),
-                });
+                return Err(EngineError::BadParams { cmd: CMD.into(), msg: format!("`height` must be within 1..={MAX_SIDE}") });
             }
             Some(h as u32)
         }
@@ -4192,58 +3992,37 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
             (w, h, lbl)
         }
         _ => {
-            return Err(EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "give `aspectRatio` (e.g. \"16:9\") or explicit `width` and `height`".into(),
-            });
+            return Err(EngineError::BadParams { cmd: CMD.into(), msg: "give `aspectRatio` (e.g. \"16:9\") or explicit `width` and `height`".into() });
         }
     };
 
     if u64::from(target_w).saturating_mul(u64::from(target_h)) > MAX_REF_PIXELS {
-        return Err(EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: "recomposed dimensions exceed memory budget".into(),
-        });
+        return Err(EngineError::BadParams { cmd: CMD.into(), msg: "recomposed dimensions exceed memory budget".into() });
     }
 
     let protect_subject = match p.get("protectSubject") {
         None | Some(Value::Null) => true,
         Some(Value::Bool(b)) => *b,
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`protectSubject` must be boolean".into(),
-            });
+            return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`protectSubject` must be boolean".into() });
         }
     };
     let seam_amount = parse_pct(p, CMD, "seamAmount", 35.0)?;
 
     let engine_req = p.get("engine").and_then(Value::as_str).unwrap_or("auto");
     if engine_req == "cloud" {
-        return Err(EngineError::Disabled(
-            CMD.into(),
-            "Cloud AI (cần API key) đã được gỡ bỏ; Talos Photoshop hiện chỉ chạy 100% Local.".into(),
-        ));
+        return Err(EngineError::Disabled(CMD.into(), "Cloud AI (cần API key) đã được gỡ bỏ; Talos Photoshop hiện chỉ chạy 100% Local.".into()));
     }
     if !matches!(engine_req, "auto" | "local") {
-        return Err(EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: "`engine` must be `auto` or `local`".into(),
-        });
+        return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`engine` must be `auto` or `local`".into() });
     }
 
     let ref_style = match p.get("referenceImage") {
         None | Some(Value::Null) => None,
         Some(Value::String(spec)) if spec.trim().is_empty() => None,
-        Some(Value::String(spec)) => Some(parse_reference_style(spec).map_err(|m| EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: m,
-        })?),
+        Some(Value::String(spec)) => Some(parse_reference_style(spec).map_err(|m| EngineError::BadParams { cmd: CMD.into(), msg: m })?),
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`referenceImage` must be a file path string or data URI".into(),
-            });
+            return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`referenceImage` must be a file path string or data URI".into() });
         }
     };
 
@@ -4251,17 +4030,11 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => "",
         Some(Value::String(st)) => st.trim(),
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`prompt` must be a string".into(),
-            });
+            return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`prompt` must be a string".into() });
         }
     };
     if raw_prompt.chars().count() > MAX_PROMPT_CHARS {
-        return Err(EngineError::BadParams {
-            cmd: CMD.into(),
-            msg: format!("`prompt` exceeds {MAX_PROMPT_CHARS} characters"),
-        });
+        return Err(EngineError::BadParams { cmd: CMD.into(), msg: format!("`prompt` exceeds {MAX_PROMPT_CHARS} characters") });
     }
 
     if target_w == old_w && target_h == old_h {
@@ -4295,10 +4068,7 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
             (!trimmed.is_empty()).then(|| trimmed.to_string())
         }
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`model` must be a string".into(),
-            });
+            return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`model` must be a string".into() });
         }
     };
     let raw_prompt_owned = raw_prompt.to_string();
@@ -4331,17 +4101,8 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
             });
 
             ctx.check()?;
-            let (plan, placed_pixels, hole_mask) = execute_recompose(
-                old_w as usize,
-                old_h as usize,
-                n_ch,
-                &old_pixels,
-                sel_mask.as_deref(),
-                tw,
-                th,
-                protect_subject,
-                seam_amount / 100.0,
-            );
+            let (plan, placed_pixels, hole_mask) =
+                execute_recompose(old_w as usize, old_h as usize, n_ch, &old_pixels, sel_mask.as_deref(), tw, th, protect_subject, seam_amount / 100.0);
 
             let has_holes = hole_mask.iter().any(|&h| h);
             let variations_count = 3usize;
@@ -4409,8 +4170,7 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
         },
         move |s, (plan, placed_pixels, hole_only_vars, actual_engine, ref_style)| {
             let single_raster = s.active().is_some_and(|st| {
-                st.doc.layers.len() == 1
-                    && matches!(st.doc.layers.first().map(|l| &l.content), Some(talos_photoshop_doc::LayerContent::Raster(_)))
+                st.doc.layers.len() == 1 && matches!(st.doc.layers.first().map(|l| &l.content), Some(talos_photoshop_doc::LayerContent::Raster(_)))
             });
 
             let ref_summary = ref_style.as_ref().map(|r| r.summary.clone());
@@ -4465,14 +4225,7 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
             {
                 for (idx, var_data) in hole_only_vars.iter().enumerate() {
                     let thumb = build_variation_thumb(idx, tw, th, n_ch, var_data);
-                    store.insert(
-                        (lid.0, idx),
-                        VariationEntry {
-                            rect: target_rect,
-                            data: var_data.clone(),
-                            thumb,
-                        },
-                    );
+                    store.insert((lid.0, idx), VariationEntry { rect: target_rect, data: var_data.clone(), thumb });
                 }
             }
 
@@ -4501,21 +4254,15 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
 /// Execute `edit.generative.selectVariation`.
 fn select_variation(s: &mut Session, p: &Value) -> Result<Value> {
     let active_st = s.active().ok_or(EngineError::NoDocument)?;
-    let layer_id_raw = p.get("layerId").and_then(Value::as_u64).ok_or_else(|| {
-        EngineError::BadParams {
-            cmd: "edit.generative.selectVariation".into(),
-            msg: "give `layerId`".into(),
-        }
-    })?;
+    let layer_id_raw = p
+        .get("layerId")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| EngineError::BadParams { cmd: "edit.generative.selectVariation".into(), msg: "give `layerId`".into() })?;
     let var_idx = p.get("variationIndex").and_then(Value::as_u64).unwrap_or(0) as usize;
 
     let lid = LayerId(layer_id_raw);
     let existing_layer = active_st.doc.layer(lid).ok_or(EngineError::NoLayer(lid))?;
-    let is_restyle = existing_layer
-        .generative
-        .as_ref()
-        .and_then(|g| g.kind.as_deref())
-        == Some("restyle");
+    let is_restyle = existing_layer.generative.as_ref().and_then(|g| g.kind.as_deref()) == Some("restyle");
     let restyle_sliders = existing_layer.generative.as_ref().map(|g| {
         talos_photoshop_algo::restyle::RestyleParams::from_percent(
             f32::from(g.style_strength.unwrap_or(75)),
@@ -4547,6 +4294,53 @@ fn select_variation(s: &mut Session, p: &Value) -> Result<Value> {
             crate::pixels_mut(layer)?.write_region(entry.rect, &mixed);
             Ok(entry.rect)
         })?;
+        return Ok(json!({
+            "layerId": layer_id_raw,
+            "activeVariation": var_idx,
+        }));
+    }
+
+    if existing_layer.is_group() {
+        let cached_children = DECOMPOSED_VAR_STORE.lock().ok().and_then(|s| s.get(&(layer_id_raw, var_idx)).cloned());
+        let var_entry_opt = VARIATIONS_STORE.lock().ok().and_then(|s| s.get(&(layer_id_raw, var_idx)).cloned());
+
+        let new_children = if let Some(c) = cached_children {
+            Some(c)
+        } else if let Some(ref ve) = var_entry_opt {
+            let base = active_st.doc.pixel_format();
+            let fmt = PixelFormat::new(base.mode, base.sample, true);
+            let ctx = crate::jobs::JobCtx::new();
+            let bundle = crate::generative_decompose::decompose_pixels_to_layers(
+                &active_st.doc,
+                ve.rect,
+                fmt,
+                &ve.data,
+                "Original AI Render (Backup)",
+                true,
+                true,
+                None,
+                &ctx,
+            )?;
+            if let Ok(mut dstore) = DECOMPOSED_VAR_STORE.lock() {
+                dstore.insert((layer_id_raw, var_idx), bundle.children.clone());
+            }
+            Some(bundle.children)
+        } else {
+            None
+        };
+
+        if let (Some(children), Some(ve)) = (new_children, var_entry_opt) {
+            s.edit("Select Generative Variation", |d, _| {
+                let layer = d.layer_mut(lid).ok_or(EngineError::NoLayer(lid))?;
+                if let Some(meta) = layer.generative.as_mut() {
+                    meta.active_variation = var_idx;
+                }
+                if let LayerContent::Group(g) = &mut layer.content {
+                    g.children = children;
+                }
+                Ok(ve.rect)
+            })?;
+        }
         return Ok(json!({
             "layerId": layer_id_raw,
             "activeVariation": var_idx,
@@ -4655,18 +4449,9 @@ mod tests {
 
     #[test]
     fn clean_prompt_safe_validates_length_and_fallbacks() {
-        assert_eq!(
-            clean_prompt_safe(None).unwrap(),
-            "Seamlessly blend and generate content matching the surrounding context."
-        );
-        assert_eq!(
-            clean_prompt_safe(Some("   ")).unwrap(),
-            "Seamlessly blend and generate content matching the surrounding context."
-        );
-        assert_eq!(
-            clean_prompt_safe(Some("a vintage sailboat on water")).unwrap(),
-            "a vintage sailboat on water"
-        );
+        assert_eq!(clean_prompt_safe(None).unwrap(), "Seamlessly blend and generate content matching the surrounding context.");
+        assert_eq!(clean_prompt_safe(Some("   ")).unwrap(), "Seamlessly blend and generate content matching the surrounding context.");
+        assert_eq!(clean_prompt_safe(Some("a vintage sailboat on water")).unwrap(), "a vintage sailboat on water");
         let detailed_banner = "x".repeat(1500);
         assert_eq!(clean_prompt_safe(Some(&detailed_banner)).unwrap().chars().count(), 1500);
         let too_long = "x".repeat(MAX_PROMPT_CHARS + 1);
@@ -4696,12 +4481,17 @@ mod tests {
         let mut s = session_with_doc(64, 64);
         let layers_before = s.active().unwrap().doc.layers.len();
 
-        let res = s.execute("edit.generativeFill", json!({
-            "prompt": "a green field with flowers",
-            "newLayer": true,
-            "variations": 3,
-            "engine": "local"
-        })).unwrap();
+        let res = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "a green field with flowers",
+                    "newLayer": true,
+                    "variations": 3,
+                    "engine": "local"
+                }),
+            )
+            .unwrap();
 
         assert!(res.get("layerId").is_some());
         assert_eq!(res["activeVariation"], 0);
@@ -4712,11 +4502,16 @@ mod tests {
     #[test]
     fn generative_fill_blank_prompt_creates_remove_layer() {
         let mut s = session_with_doc(64, 64);
-        let res = s.execute("edit.generativeFill", json!({
-            "prompt": "",
-            "newLayer": true,
-            "engine": "local"
-        })).unwrap();
+        let res = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "",
+                    "newLayer": true,
+                    "engine": "local"
+                }),
+            )
+            .unwrap();
 
         let layer_id = res["layerId"].as_u64().unwrap();
         let doc = &s.active().unwrap().doc;
@@ -4738,12 +4533,17 @@ mod tests {
     #[test]
     fn generative_expand_enlarges_canvas() {
         let mut s = session_with_doc(50, 50);
-        let res = s.execute("edit.generativeExpand", json!({
-            "width": 80,
-            "height": 70,
-            "prompt": "extend nature scenery",
-            "engine": "local"
-        })).unwrap();
+        let res = s
+            .execute(
+                "edit.generativeExpand",
+                json!({
+                    "width": 80,
+                    "height": 70,
+                    "prompt": "extend nature scenery",
+                    "engine": "local"
+                }),
+            )
+            .unwrap();
 
         assert_eq!(res["changed"], true);
         assert_eq!(res["width"], 80);
@@ -4757,17 +4557,27 @@ mod tests {
         let err = s.execute("edit.generative.selectVariation", json!({"layerId": 999999, "variationIndex": 1})).unwrap_err();
         assert!(matches!(err, EngineError::NoLayer(_)));
 
-        let fill_res = s.execute("edit.generativeFill", json!({
-            "prompt": "sunset",
-            "variations": 3,
-            "engine": "local"
-        })).unwrap();
+        let fill_res = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "sunset",
+                    "variations": 3,
+                    "engine": "local"
+                }),
+            )
+            .unwrap();
 
         let layer_id = fill_res["layerId"].as_u64().unwrap();
-        let res = s.execute("edit.generative.selectVariation", json!({
-            "layerId": layer_id,
-            "variationIndex": 2
-        })).unwrap();
+        let res = s
+            .execute(
+                "edit.generative.selectVariation",
+                json!({
+                    "layerId": layer_id,
+                    "variationIndex": 2
+                }),
+            )
+            .unwrap();
         assert_eq!(res["activeVariation"], 2);
     }
 
@@ -4794,11 +4604,16 @@ mod tests {
     #[test]
     fn generative_fill_sanitizes_slashes_and_supports_cutout() {
         let mut s = session_with_doc(100, 100);
-        let res = s.execute("edit.generativeFill", json!({
-            "prompt": "ô tô\\ tách nền",
-            "newLayer": true,
-            "engine": "local"
-        })).unwrap();
+        let res = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "ô tô\\ tách nền",
+                    "newLayer": true,
+                    "engine": "local"
+                }),
+            )
+            .unwrap();
 
         let layer_id = res["layerId"].as_u64().unwrap();
         let doc = &s.active().unwrap().doc;
@@ -4900,12 +4715,17 @@ mod tests {
         s.execute("file.new", json!({"width": w, "height": h, "background": "transparent"})).unwrap();
         s.execute("select.rect", json!({"x": 40, "y": 40, "width": 520, "height": 320})).unwrap();
 
-        let res = s.execute("edit.generativeFill", json!({
-            "prompt": "ô tô",
-            "newLayer": true,
-            "variations": 3,
-            "engine": "auto"
-        })).unwrap();
+        let res = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "ô tô",
+                    "newLayer": true,
+                    "variations": 3,
+                    "engine": "auto"
+                }),
+            )
+            .unwrap();
 
         assert_eq!(res["engine"], "ai", "Expected real AI engine to succeed");
         assert_eq!(res["variationsCount"], 3);
@@ -4915,10 +4735,14 @@ mod tests {
         let _ = std::fs::create_dir_all(&out_dir);
 
         for v_idx in 0..3 {
-            s.execute("edit.generative.selectVariation", json!({
-                "layerId": layer_id,
-                "variationIndex": v_idx
-            })).unwrap();
+            s.execute(
+                "edit.generative.selectVariation",
+                json!({
+                    "layerId": layer_id,
+                    "variationIndex": v_idx
+                }),
+            )
+            .unwrap();
 
             let doc = &s.active().unwrap().doc;
             let layer = doc.layer(talos_photoshop_doc::LayerId(layer_id)).unwrap();
@@ -4948,12 +4772,10 @@ mod tests {
                 talos_photoshop_codecs::ChannelLayout::Rgba,
                 talos_photoshop_codecs::SampleType::U8,
                 &rgba,
-            ).unwrap();
-            let png_bytes = talos_photoshop_codecs::encode(
-                &img,
-                talos_photoshop_codecs::Format::Png,
-                &talos_photoshop_codecs::EncodeOptions::default(),
-            ).unwrap();
+            )
+            .unwrap();
+            let png_bytes =
+                talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &talos_photoshop_codecs::EncodeOptions::default()).unwrap();
             let p = out_dir.join(format!("car_var_{}.png", v_idx + 1));
             std::fs::write(&p, png_bytes).unwrap();
             println!("Saved variation {} to {}", v_idx + 1, p.display());
@@ -4969,34 +4791,49 @@ mod tests {
         s.execute("select.rect", json!({"x": 10, "y": 10, "width": 80, "height": 80})).unwrap();
         assert!(s.active().unwrap().doc.selection.is_some());
 
-        let res1 = s.execute("edit.generativeFill", json!({
-            "prompt": "ô tô",
-            "newLayer": true,
-            "variations": 3,
-            "engine": "local"
-        })).unwrap();
+        let res1 = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "ô tô",
+                    "newLayer": true,
+                    "variations": 3,
+                    "engine": "local"
+                }),
+            )
+            .unwrap();
         let lid1 = res1["layerId"].as_u64().unwrap();
         assert!(s.active().unwrap().doc.selection.is_none(), "Selection must be cleared after newLayer Generative Fill");
 
         // 2. Select right region and generate prompt 2 ("con mèo")
         s.execute("select.rect", json!({"x": 100, "y": 10, "width": 80, "height": 80})).unwrap();
-        let res2 = s.execute("edit.generativeFill", json!({
-            "prompt": "con mèo",
-            "newLayer": true,
-            "variations": 3,
-            "engine": "local"
-        })).unwrap();
+        let res2 = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "con mèo",
+                    "newLayer": true,
+                    "variations": 3,
+                    "engine": "local"
+                }),
+            )
+            .unwrap();
         let lid2 = res2["layerId"].as_u64().unwrap();
         assert_ne!(lid1, lid2);
         assert!(s.active().unwrap().doc.selection.is_none());
 
         // 3. Generate prompt 3 ("quả táo") directly without selection (creates 3rd Generative layer)
-        let res3 = s.execute("edit.generativeFill", json!({
-            "prompt": "quả táo",
-            "newLayer": true,
-            "variations": 3,
-            "engine": "local"
-        })).unwrap();
+        let res3 = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "quả táo",
+                    "newLayer": true,
+                    "variations": 3,
+                    "engine": "local"
+                }),
+            )
+            .unwrap();
         let lid3 = res3["layerId"].as_u64().unwrap();
         assert_ne!(lid2, lid3);
         assert_eq!(s.active().unwrap().doc.layers.len(), initial_layers + 3);
@@ -5004,10 +4841,15 @@ mod tests {
         // Verify all 3 Generative layers exist on the same document and support variation switching
         for lid in [lid1, lid2, lid3] {
             for v in 0..3 {
-                let sw_res = s.execute("edit.generative.selectVariation", json!({
-                    "layerId": lid,
-                    "variationIndex": v
-                })).unwrap();
+                let sw_res = s
+                    .execute(
+                        "edit.generative.selectVariation",
+                        json!({
+                            "layerId": lid,
+                            "variationIndex": v
+                        }),
+                    )
+                    .unwrap();
                 assert_eq!(sw_res["activeVariation"], v);
             }
         }
@@ -5023,23 +4865,33 @@ mod tests {
 
         // Generation 1 on left half: "ô tô"
         s.execute("select.rect", json!({"x": 20, "y": 40, "width": 360, "height": 320})).unwrap();
-        let res1 = s.execute("edit.generativeFill", json!({
-            "prompt": "ô tô",
-            "newLayer": true,
-            "variations": 3,
-            "engine": "auto"
-        })).unwrap();
+        let res1 = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "ô tô",
+                    "newLayer": true,
+                    "variations": 3,
+                    "engine": "auto"
+                }),
+            )
+            .unwrap();
         assert_eq!(res1["engine"], "ai");
         let lid1 = res1["layerId"].as_u64().unwrap();
 
         // Generation 2 on right half of the SAME canvas: "con mèo"
         s.execute("select.rect", json!({"x": 420, "y": 40, "width": 360, "height": 320})).unwrap();
-        let res2 = s.execute("edit.generativeFill", json!({
-            "prompt": "con mèo",
-            "newLayer": true,
-            "variations": 3,
-            "engine": "auto"
-        })).unwrap();
+        let res2 = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "con mèo",
+                    "newLayer": true,
+                    "variations": 3,
+                    "engine": "auto"
+                }),
+            )
+            .unwrap();
         assert_eq!(res2["engine"], "ai");
         let lid2 = res2["layerId"].as_u64().unwrap();
 
@@ -5047,18 +4899,36 @@ mod tests {
         let _ = std::fs::create_dir_all(&out_dir);
 
         for v_idx in 0..3 {
-            s.execute("edit.generative.selectVariation", json!({
-                "layerId": lid1,
-                "variationIndex": v_idx
-            })).unwrap();
-            s.execute("edit.generative.selectVariation", json!({
-                "layerId": lid2,
-                "variationIndex": v_idx
-            })).unwrap();
+            s.execute(
+                "edit.generative.selectVariation",
+                json!({
+                    "layerId": lid1,
+                    "variationIndex": v_idx
+                }),
+            )
+            .unwrap();
+            s.execute(
+                "edit.generative.selectVariation",
+                json!({
+                    "layerId": lid2,
+                    "variationIndex": v_idx
+                }),
+            )
+            .unwrap();
 
             let doc = &s.active().unwrap().doc;
-            let raw1 = doc.layer(talos_photoshop_doc::LayerId(lid1)).unwrap().surface().unwrap().read_region(talos_photoshop_geom::Rect::new(0, 0, w as i32, h as i32));
-            let raw2 = doc.layer(talos_photoshop_doc::LayerId(lid2)).unwrap().surface().unwrap().read_region(talos_photoshop_geom::Rect::new(0, 0, w as i32, h as i32));
+            let raw1 = doc
+                .layer(talos_photoshop_doc::LayerId(lid1))
+                .unwrap()
+                .surface()
+                .unwrap()
+                .read_region(talos_photoshop_geom::Rect::new(0, 0, w as i32, h as i32));
+            let raw2 = doc
+                .layer(talos_photoshop_doc::LayerId(lid2))
+                .unwrap()
+                .surface()
+                .unwrap()
+                .read_region(talos_photoshop_geom::Rect::new(0, 0, w as i32, h as i32));
 
             let mut rgba = Vec::with_capacity((w * h * 4) as usize);
             for y in 0..(h as usize) {
@@ -5085,12 +4955,10 @@ mod tests {
                 talos_photoshop_codecs::ChannelLayout::Rgba,
                 talos_photoshop_codecs::SampleType::U8,
                 &rgba,
-            ).unwrap();
-            let png_bytes = talos_photoshop_codecs::encode(
-                &img,
-                talos_photoshop_codecs::Format::Png,
-                &talos_photoshop_codecs::EncodeOptions::default(),
-            ).unwrap();
+            )
+            .unwrap();
+            let png_bytes =
+                talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &talos_photoshop_codecs::EncodeOptions::default()).unwrap();
             let p = out_dir.join(format!("multi_prompt_var_{}.png", v_idx + 1));
             std::fs::write(&p, png_bytes).unwrap();
             println!("Saved multi-prompt composite variation {} to {}", v_idx + 1, p.display());
@@ -5153,10 +5021,7 @@ mod tests {
         assert_eq!(x0, 0);
         assert_eq!(y0, 0);
         assert_eq!(x1, sw);
-        assert!(
-            y1 <= 66,
-            "Expected horizontal split divider bar at y=66..74 to be cropped out, got y1={y1}"
-        );
+        assert!(y1 <= 66, "Expected horizontal split divider bar at y=66..74 to be cropped out, got y1={y1}");
     }
 
     #[test]
@@ -5169,12 +5034,17 @@ mod tests {
         // Select a near-square region (420x440) matching the user's screenshot
         s.execute("select.rect", json!({"x": 90, "y": 80, "width": 420, "height": 440})).unwrap();
 
-        let res = s.execute("edit.generativeFill", json!({
-            "prompt": "tạo panel sân bóng cho t",
-            "newLayer": true,
-            "variations": 3,
-            "engine": "auto"
-        })).unwrap();
+        let res = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "tạo panel sân bóng cho t",
+                    "newLayer": true,
+                    "variations": 3,
+                    "engine": "auto"
+                }),
+            )
+            .unwrap();
         assert_eq!(res["engine"], "ai");
         let lid = res["layerId"].as_u64().unwrap();
 
@@ -5182,10 +5052,14 @@ mod tests {
         let _ = std::fs::create_dir_all(&out_dir);
 
         for v_idx in 0..3 {
-            s.execute("edit.generative.selectVariation", json!({
-                "layerId": lid,
-                "variationIndex": v_idx
-            })).unwrap();
+            s.execute(
+                "edit.generative.selectVariation",
+                json!({
+                    "layerId": lid,
+                    "variationIndex": v_idx
+                }),
+            )
+            .unwrap();
 
             let doc = &s.active().unwrap().doc;
             let comp = talos_photoshop_compose::render(doc, doc.bounds()).px;
@@ -5202,28 +5076,35 @@ mod tests {
                 talos_photoshop_codecs::ChannelLayout::Rgba,
                 talos_photoshop_codecs::SampleType::U8,
                 &rgba,
-            ).unwrap();
-            let png_bytes = talos_photoshop_codecs::encode(
-                &img,
-                talos_photoshop_codecs::Format::Png,
-                &talos_photoshop_codecs::EncodeOptions::default(),
-            ).unwrap();
+            )
+            .unwrap();
+            let png_bytes =
+                talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &talos_photoshop_codecs::EncodeOptions::default()).unwrap();
             let p = out_dir.join(format!("stadium_panel_var_{}.png", v_idx + 1));
             std::fs::write(&p, png_bytes).unwrap();
             println!("Saved stadium panel variation {} (layer {}) to {}", v_idx + 1, lid, p.display());
         }
 
         // Step 2: Now generate "quả bóng" directly on top of the stadium panel (without selection, matching taskbar prompt workflow)
-        s.execute("edit.generative.selectVariation", json!({
-            "layerId": lid,
-            "variationIndex": 0
-        })).unwrap();
-        let res_ball = s.execute("edit.generativeFill", json!({
-            "prompt": "quả bóng",
-            "newLayer": true,
-            "variations": 1,
-            "engine": "auto"
-        })).unwrap();
+        s.execute(
+            "edit.generative.selectVariation",
+            json!({
+                "layerId": lid,
+                "variationIndex": 0
+            }),
+        )
+        .unwrap();
+        let res_ball = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "quả bóng",
+                    "newLayer": true,
+                    "variations": 1,
+                    "engine": "auto"
+                }),
+            )
+            .unwrap();
         assert_eq!(res_ball["engine"], "ai");
 
         let doc = &s.active().unwrap().doc;
@@ -5235,18 +5116,10 @@ mod tests {
             rgba.push(px[2]);
             rgba.push(1.0);
         }
-        let img = talos_photoshop_codecs::Image::from_normalized(
-            w,
-            h,
-            talos_photoshop_codecs::ChannelLayout::Rgba,
-            talos_photoshop_codecs::SampleType::U8,
-            &rgba,
-        ).unwrap();
-        let png_bytes = talos_photoshop_codecs::encode(
-            &img,
-            talos_photoshop_codecs::Format::Png,
-            &talos_photoshop_codecs::EncodeOptions::default(),
-        ).unwrap();
+        let img =
+            talos_photoshop_codecs::Image::from_normalized(w, h, talos_photoshop_codecs::ChannelLayout::Rgba, talos_photoshop_codecs::SampleType::U8, &rgba)
+                .unwrap();
+        let png_bytes = talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &talos_photoshop_codecs::EncodeOptions::default()).unwrap();
         let p_ball = out_dir.join("stadium_with_soccer_ball.png");
         std::fs::write(&p_ball, png_bytes).unwrap();
         println!("Saved stadium + soccer ball composite to {}", p_ball.display());
@@ -5271,12 +5144,17 @@ mod tests {
         let ref_png = talos_photoshop_codecs::encode(&ref_img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap();
         let ref_uri = format!("data:image/png;base64,{}", b64_encode(&ref_png));
 
-        let res = s.execute("edit.generativeFill", json!({
-            "prompt": "đèn lồng",
-            "engine": "local",
-            "variations": 3,
-            "referenceImage": ref_uri
-        })).unwrap();
+        let res = s
+            .execute(
+                "edit.generativeFill",
+                json!({
+                    "prompt": "đèn lồng",
+                    "engine": "local",
+                    "variations": 3,
+                    "referenceImage": ref_uri
+                }),
+            )
+            .unwrap();
 
         let lid = res["layerId"].as_u64().unwrap();
         assert_eq!(res["variationsCount"], 3);
@@ -5332,15 +5210,20 @@ mod tests {
         let ref_png = talos_photoshop_codecs::encode(&ref_img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap();
         let ref_uri = format!("data:image/png;base64,{}", b64_encode(&ref_png));
 
-        let res = s.execute("edit.generativeRestyle", json!({
-            "prompt": "Impressionist watercolor painting",
-            "styleStrength": 80,
-            "preserveColor": 25,
-            "preserveDetail": 60,
-            "engine": "local",
-            "variations": 3,
-            "referenceImage": ref_uri
-        })).unwrap();
+        let res = s
+            .execute(
+                "edit.generativeRestyle",
+                json!({
+                    "prompt": "Impressionist watercolor painting",
+                    "styleStrength": 80,
+                    "preserveColor": 25,
+                    "preserveDetail": 60,
+                    "engine": "local",
+                    "variations": 3,
+                    "referenceImage": ref_uri
+                }),
+            )
+            .unwrap();
 
         let lid = res["layerId"].as_u64().unwrap();
         assert_eq!(res["kind"], "restyle");
@@ -5353,12 +5236,17 @@ mod tests {
         assert_eq!(thumbs.len(), 3);
 
         // Live non-destructive slider adjustment
-        let adj = s.execute("edit.generative.restyleAdjust", json!({
-            "layerId": lid,
-            "styleStrength": 45,
-            "preserveColor": 90,
-            "preserveDetail": 85
-        })).unwrap();
+        let adj = s
+            .execute(
+                "edit.generative.restyleAdjust",
+                json!({
+                    "layerId": lid,
+                    "styleStrength": 45,
+                    "preserveColor": 90,
+                    "preserveDetail": 85
+                }),
+            )
+            .unwrap();
         assert_eq!(adj["styleStrength"], 45);
         assert_eq!(adj["preserveColor"], 90);
         assert_eq!(adj["preserveDetail"], 85);
@@ -5389,12 +5277,17 @@ mod tests {
         assert!(s.execute("image.generativeRecompose", json!({"aspectRatio": "9:16", "seamAmount": 999})).is_err());
 
         // 16:9 -> 9:16 portrait recomposition
-        let res_portrait = s.execute("image.generativeRecompose", json!({
-            "aspectRatio": "9:16",
-            "protectSubject": true,
-            "seamAmount": 40,
-            "engine": "local"
-        })).unwrap();
+        let res_portrait = s
+            .execute(
+                "image.generativeRecompose",
+                json!({
+                    "aspectRatio": "9:16",
+                    "protectSubject": true,
+                    "seamAmount": 40,
+                    "engine": "local"
+                }),
+            )
+            .unwrap();
         assert_eq!(res_portrait["changed"], true);
         let pw = res_portrait["width"].as_u64().unwrap();
         let ph = res_portrait["height"].as_u64().unwrap();
@@ -5426,11 +5319,7 @@ mod tests {
     #[test]
     fn vietnamese_vehicle_prompts_preserve_exact_category_never_turning_motorbike_into_car() {
         for moto_input in ["xe máy", "xe may", "chiếc xe máy", "mô tô", "xe tay ga", "xe phân khối lớn"] {
-            assert_eq!(
-                classify_vehicle_prompt(moto_input),
-                VehicleCategory::Motorcycle,
-                "expected Motorcycle for `{moto_input}`"
-            );
+            assert_eq!(classify_vehicle_prompt(moto_input), VehicleCategory::Motorcycle, "expected Motorcycle for `{moto_input}`");
             let en = translate_and_enrich_prompt_variation(moto_input, 0);
             assert!(
                 en.contains("two-wheeled") && (en.contains("motorcycle") || en.contains("scooter")),
@@ -5472,8 +5361,7 @@ mod tests {
                 samples[idx + 2] = shade;
             }
         }
-        let (alpha, (x0, y0, x1, y1)) =
-            compute_studio_alpha_mask_and_bbox_with_mode(sw, sh, &samples, ch, false, false);
+        let (alpha, (x0, y0, x1, y1)) = compute_studio_alpha_mask_and_bbox_with_mode(sw, sh, &samples, ch, false, false);
         assert_eq!((x0, y0, x1, y1), (35, 22, 85, 75));
         // Center of white cup must stay 100% solid (alpha == 1.0), never eaten!
         assert_eq!(alpha[48 * sw + 60], 1.0);
@@ -5487,9 +5375,7 @@ mod tests {
         let mut s = session_with_doc(64, 48);
         s.execute("select.rect", json!({"x": 8, "y": 8, "width": 32, "height": 24})).unwrap();
 
-        let started = s
-            .start("edit.generativeFill", json!({"prompt": "", "engine": "local", "newLayer": true}))
-            .unwrap();
+        let started = s.start("edit.generativeFill", json!({"prompt": "", "engine": "local", "newLayer": true})).unwrap();
         let crate::jobs::Started::Job(jid) = started else {
             panic!("expected edit.generativeFill to spawn a background job when started");
         };
@@ -5512,9 +5398,7 @@ mod tests {
 
         // Start a second background job and cancel it right away: document stays intact.
         let count_before = s.active().unwrap().doc.layers.len();
-        let started_cancel = s
-            .start("edit.generativeRestyle", json!({"prompt": "oil", "engine": "local"}))
-            .unwrap();
+        let started_cancel = s.start("edit.generativeRestyle", json!({"prompt": "oil", "engine": "local"})).unwrap();
         let crate::jobs::Started::Job(jid2) = started_cancel else {
             panic!("expected edit.generativeRestyle to run as a background job");
         };
@@ -5526,51 +5410,121 @@ mod tests {
 
     #[test]
     fn banner_and_commercial_prompts_avoid_gray_cutout_and_stadium_pollution() {
-        let prompts = [
-            "Render trọn gói chữ 3D flash sale",
-            "Nền sản phẩm sạch không dính chữ",
-            "tạo banner quảng cáo giảm giá hiện đại",
-        ];
+        let prompts = ["Render trọn gói chữ 3D flash sale", "Nền sản phẩm sạch không dính chữ", "tạo banner quảng cáo giảm giá hiện đại"];
         for prompt in prompts {
-            assert!(
-                super::is_scene_or_contextual_prompt(prompt),
-                "expected scene/contextual prompt for: {prompt}"
-            );
-            assert!(
-                !super::is_subject_prompt(prompt),
-                "did not expect cutout subject classification for: {prompt}"
-            );
-            let enriched = super::translate_and_enrich_prompt_variation(prompt, 0)
-                .to_ascii_lowercase();
-            assert!(
-                !enriched.contains("gray studio background"),
-                "unexpected gray studio cutout wording in: {enriched}"
-            );
-            assert!(
-                !enriched.contains("stadium"),
-                "unexpected stadium pollution in: {enriched}"
-            );
-            assert!(
-                !enriched.contains("floodlights"),
-                "unexpected floodlights pollution in: {enriched}"
-            );
+            assert!(super::is_scene_or_contextual_prompt(prompt), "expected scene/contextual prompt for: {prompt}");
+            assert!(!super::is_subject_prompt(prompt), "did not expect cutout subject classification for: {prompt}");
+            let enriched = super::translate_and_enrich_prompt_variation(prompt, 0).to_ascii_lowercase();
+            assert!(!enriched.contains("gray studio background"), "unexpected gray studio cutout wording in: {enriched}");
+            assert!(!enriched.contains("stadium"), "unexpected stadium pollution in: {enriched}");
+            assert!(!enriched.contains("floodlights"), "unexpected floodlights pollution in: {enriched}");
         }
     }
 
     #[test]
     fn cloud_engine_is_disabled_in_local_only_mode() {
         let mut s = session_with_doc(64, 64);
-        assert!(matches!(
-            s.execute("edit.generativeFill", json!({"prompt": "cat", "engine": "cloud"})),
-            Err(EngineError::Disabled(..))
-        ));
-        assert!(matches!(
-            s.execute("edit.generativeRestyle", json!({"prompt": "oil", "engine": "cloud"})),
-            Err(EngineError::Disabled(..))
-        ));
-        assert!(matches!(
-            s.execute("image.generativeRecompose", json!({"aspectRatio": "1:1", "engine": "cloud"})),
-            Err(EngineError::Disabled(..))
-        ));
+        assert!(matches!(s.execute("edit.generativeFill", json!({"prompt": "cat", "engine": "cloud"})), Err(EngineError::Disabled(..))));
+        assert!(matches!(s.execute("edit.generativeRestyle", json!({"prompt": "oil", "engine": "cloud"})), Err(EngineError::Disabled(..))));
+        assert!(matches!(s.execute("image.generativeRecompose", json!({"aspectRatio": "1:1", "engine": "cloud"})), Err(EngineError::Disabled(..))));
+    }
+
+    #[test]
+    fn blank_canvas_variations_are_distinct_and_never_mirrored() {
+        let mut s = Session::new();
+        s.execute("file.new", json!({"width": 32, "height": 24, "background": "transparent"})).unwrap();
+        let res = s.execute("edit.generativeFill", json!({"prompt": "Wide futuristic product ad banner", "engine": "local", "variations": 3})).unwrap();
+        let lid = res["layerId"].as_u64().unwrap();
+
+        let mut samples = Vec::new();
+        for idx in 0..3 {
+            s.execute("edit.generative.selectVariation", json!({"layerId": lid, "variationIndex": idx})).unwrap();
+            let doc = &s.active().unwrap().doc;
+            let px = doc.layer(LayerId(lid)).unwrap().surface().unwrap().read_region(Rect::new(0, 0, 32, 24));
+            samples.push(px);
+        }
+        assert_ne!(samples[0], samples[1], "variation 1 and 2 must differ");
+        assert_ne!(samples[1], samples[2], "variation 2 and 3 must differ");
+        assert_ne!(samples[0], samples[2], "variation 1 and 3 must differ");
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn fallback_variation_synthesis_never_mirrors_left_to_right() {
+        let w = 24usize;
+        let h = 12usize;
+        let n_ch = 4usize;
+        let mut base = vec![0.0f32; w * h * n_ch];
+        // Left-side bright marker (e.g. left-aligned headline text), right side dark.
+        for y in 2..8 {
+            for x in 2..8 {
+                let off = (y * w + x) * n_ch;
+                base[off] = 0.9;
+                base[off + 1] = 0.9;
+                base[off + 2] = 0.9;
+                base[off + 3] = 1.0;
+            }
+            for x in 14..22 {
+                let off = (y * w + x) * n_ch;
+                base[off] = 0.05;
+                base[off + 1] = 0.05;
+                base[off + 2] = 0.08;
+                base[off + 3] = 1.0;
+            }
+        }
+        let v1 = super::synthesize_distinct_fallback_variation(&base, w, h, n_ch, 1, false, false);
+        let left_lum: f32 = (2..8).map(|y| v1[(y * w + 4) * n_ch]).sum::<f32>() / 6.0;
+        let right_lum: f32 = (2..8).map(|y| v1[(y * w + 19) * n_ch]).sum::<f32>() / 6.0;
+        assert!(left_lum > right_lum + 0.3, "variation 2 must stay left-aligned and never mirror left-to-right (left={left_lum}, right={right_lum})");
+    }
+
+    #[test]
+    fn scene_variation_prompts_are_genuinely_distinct_across_all_three_variations() {
+        let p0 = super::translate_and_enrich_prompt_variation("Wide futuristic tech product ad", 0);
+        let p1 = super::translate_and_enrich_prompt_variation("Wide futuristic tech product ad", 1);
+        let p2 = super::translate_and_enrich_prompt_variation("Wide futuristic tech product ad", 2);
+        assert_ne!(p0, p1);
+        assert_ne!(p1, p2);
+        assert_ne!(p0, p2);
+    }
+
+    #[test]
+    fn generative_fill_structured_outputs_layered_group_and_switches_variations() {
+        let mut s = Session::new();
+        s.execute("file.new", json!({"width": 160, "height": 100, "background": "transparent"})).unwrap();
+        // Paint a distinct orange product subject inside a dark frame so Content-Aware fill + Subject extraction has real elements
+        let base_lid = s.active().unwrap().active_layer.unwrap();
+        s.edit("paint frame", |doc, _| {
+            let surf = doc.layer_mut(base_lid).unwrap().surface_mut().unwrap();
+            let mut px = vec![0.0f32; 160 * 100 * 4];
+            for y in 0..100 {
+                for x in 0..160 {
+                    let off = (y * 160 + x) * 4;
+                    px[off] = 0.05;
+                    px[off + 1] = 0.07;
+                    px[off + 2] = 0.12;
+                    px[off + 3] = 1.0;
+                    if (20..80).contains(&y) && (50..110).contains(&x) {
+                        px[off] = 0.94;
+                        px[off + 1] = 0.42;
+                        px[off + 2] = 0.10;
+                    }
+                }
+            }
+            surf.write_region(Rect::new(0, 0, 160, 100), &px);
+            Ok(())
+        })
+        .unwrap();
+
+        // Select bottom strip to inpaint while keeping structured layer group output enabled
+        s.execute("select.rect", json!({"x": 0, "y": 0, "width": 160, "height": 100})).unwrap();
+        let res = s.execute("edit.generativeFill", json!({"prompt": "futuristic ad", "engine": "local", "variations": 3, "structured": true})).unwrap();
+        assert_eq!(res["variationsCount"], 3);
+        let lid = res["layerId"].as_u64().unwrap();
+        // Switch variations seamlessly whether Raster or Group
+        for idx in [1u64, 2, 0] {
+            let sw = s.execute("edit.generative.selectVariation", json!({"layerId": lid, "variationIndex": idx})).unwrap();
+            assert_eq!(sw["activeVariation"], idx);
+        }
     }
 }

@@ -48,3 +48,21 @@ fn flattened_psb_with_a_merged_image_over_2_gib_opens() {
         assert_eq!(got[3], 1.0);
     }
 }
+
+/// 150-layer synthetic PSD round-trip (`FILE-216-2`): fast verification that deep stacks encode
+/// and reopen cleanly without channel loss or truncation.
+#[test]
+fn psd_with_150_layers_round_trips_cleanly() {
+    let mut b = PsdBuilder::new(16, 16).version(Version::Psd).compression(Compression::Rle);
+    for i in 0..150 {
+        let v = ((i * 7) % 255) as u8;
+        b.push_layer(LayerSpec::new(format!("L{i}"), 0, 0, 4, 4, PixelData::Rgba8([v, 100, 200, 255].repeat(16))));
+    }
+    let file = b.build().unwrap();
+    let (doc, warnings) = psd_to_document(&file);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(doc.layers.len(), 150);
+    let bytes = file.to_bytes().unwrap();
+    let back = talos_photoshop_io::import("150layers.psd", &bytes).unwrap();
+    assert_eq!(back.document.layers.len(), 150);
+}

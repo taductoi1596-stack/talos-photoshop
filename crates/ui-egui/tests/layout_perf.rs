@@ -9,13 +9,13 @@ mod layout_doc;
 
 use egui::{Event, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
+use serde_json::json;
 use talos_photoshop_doc::{Document, LayerContent, LayerId};
 use talos_photoshop_engine::layer_multi_cmds::{layer_bounds, move_targets, moved};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_ui_egui::canvas::ViewXform;
 use talos_photoshop_ui_egui::state::Tool;
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, Services};
-use serde_json::json;
+use talos_photoshop_ui_egui::{Services, TalosPhotoshopApp};
 
 type H = Harness<'static, TalosPhotoshopApp>;
 

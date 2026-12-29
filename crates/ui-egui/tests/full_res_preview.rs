@@ -6,12 +6,12 @@
 //! columns at 100 % (and their mipmapped grey zoomed out). Drives the real app offscreen on wgpu;
 //! skips when no GPU adapter exists (like `drag_preview_canvas.rs`).
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{Color, ColorMode, SampleType};
 use talos_photoshop_doc::{Document, Size};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_ui_egui::TalosPhotoshopApp;
 use talos_photoshop_ui_egui::control::{ControlRequest, handle};
-use serde_json::{Value, json};
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

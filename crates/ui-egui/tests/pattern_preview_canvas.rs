@@ -2,9 +2,9 @@
 //! GPU canvas and on the CPU canvas (flipped views draw through the CPU path), and nothing past
 //! the document while it is off. Skips when no GPU adapter exists (like `color_managed_canvas.rs`).
 
+use serde_json::json;
 use talos_photoshop_ui_egui::TalosPhotoshopApp;
 use talos_photoshop_ui_egui::canvas::ViewXform;
-use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

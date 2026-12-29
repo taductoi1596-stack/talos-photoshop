@@ -9,9 +9,9 @@
 
 use std::sync::Arc;
 
+use serde_json::json;
 use talos_photoshop_doc::{DocId, Document, LayerId};
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::state::Tool;
@@ -274,8 +274,8 @@ pub(crate) fn finish(app: &mut TalosPhotoshopApp, dx: f64, dy: f64) {
 
 #[cfg(test)]
 mod tests {
-    use talos_photoshop_geom::Rect;
     use serde_json::json;
+    use talos_photoshop_geom::Rect;
 
     use crate::TalosPhotoshopApp;
     use crate::canvas::ToolEvent;

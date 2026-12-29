@@ -3288,3 +3288,18 @@ curves	Smooth	Сгладить
 	Send Support Email	Отправить письмо в поддержку
 	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — графический редактор от Talos-photoshop.
 	Visit Website	Открыть сайт
+	+ Color	+ Цвет
+	+ Image…	+ Изображение…
+	+ Layer	+ Слой
+	+ Pattern	+ Узор
+	Brand / Campaign...	Бренд / Кампания...
+	Click and drag on the image to add a motion path; drag endpoints to reshape, the line to move, or the ring to adjust Speed. Delete removes the selected path.	Нажмите и перетащите на изображении, чтобы добавить контур движения; перетащите конечные точки для изменения формы, линию для перемещения или кольцо для настройки скорости. Delete удаляет выбранный контур.
+	Empty library. Capture a color, active layer, pattern, or import an image above.	Библиотека пуста. Сохраните цвет, активный слой, узор или импортируйте изображение выше.
+	Extract Editable Content (Text & Layers)	Извлечь редактируемое содержимое (Текст и слои)
+	Link	Связать
+	New Name:	Новое имя:
+	No path selected	Контур не выбран
+	Speed	Скорость
+	Split baked text, foreground subject & clean background into editable layers	Разделить впечённый текст, передний план и чистый фон на редактируемые слои
+	Sync Linked	Синхронизировать связи
+	Taper	Сужение

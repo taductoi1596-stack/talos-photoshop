@@ -2,8 +2,8 @@
 //! mode, so they composite as the same colour painted on a pixel layer does (#1905).
 
 use crate::Session;
-use talos_photoshop_doc::{ColorMode, Fill, LayerContent};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{ColorMode, Fill, LayerContent};
 
 const BLUE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 const GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];

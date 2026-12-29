@@ -172,7 +172,8 @@ fn clip_paths_masks_filters_patterns_and_images_are_rasterised() {
 
 /// A 2×2 PNG (red, green / blue, white) as a data URL, for `<image>`.
 fn png_data_url() -> String {
-    let img = talos_photoshop_codecs::Image::from_u8(2, 2, talos_photoshop_codecs::ChannelLayout::Rgb, vec![255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255]).unwrap();
+    let img =
+        talos_photoshop_codecs::Image::from_u8(2, 2, talos_photoshop_codecs::ChannelLayout::Rgb, vec![255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255]).unwrap();
     let bytes = talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap();
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::from("data:image/png;base64,");

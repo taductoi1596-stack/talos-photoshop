@@ -201,7 +201,8 @@ pub fn import_video_layer(rec: &LayerRecord, base_surface: &Surface, timeline: O
     let d = &vd.descriptor;
 
     let fps = get_val(d, &["fps", "rate", "frameRate"]).and_then(parse_number).map_or(timeline.map_or(30.0, |t| t.fps), |f| f as f32);
-    let duration = get_val(d, &["duration", "frameCount", "numFrames"]).and_then(parse_number).map_or(timeline.map_or(1, |t| t.duration), |n| (n.round() as usize).max(1));
+    let duration =
+        get_val(d, &["duration", "frameCount", "numFrames"]).and_then(parse_number).map_or(timeline.map_or(1, |t| t.duration), |n| (n.round() as usize).max(1));
     let show_altered = match d.get("showAltered") {
         Some(Value::Boolean(b)) => *b,
         _ => true,
@@ -247,13 +248,7 @@ pub fn import_video_layer(rec: &LayerRecord, base_surface: &Surface, timeline: O
                             }
                         }
                     }
-                    return Some(VideoData {
-                        frames,
-                        original_frames,
-                        source,
-                        fps: if fps > 0.0 { fps } else { 30.0 },
-                        show_altered,
-                    });
+                    return Some(VideoData { frames, original_frames, source, fps: if fps > 0.0 { fps } else { 30.0 }, show_altered });
                 }
             }
         }
@@ -270,11 +265,5 @@ pub fn import_video_layer(rec: &LayerRecord, base_surface: &Surface, timeline: O
         }
     }
 
-    Some(VideoData {
-        frames,
-        original_frames: None,
-        source,
-        fps: if fps > 0.0 { fps } else { 30.0 },
-        show_altered,
-    })
+    Some(VideoData { frames, original_frames: None, source, fps: if fps > 0.0 { fps } else { 30.0 }, show_altered })
 }

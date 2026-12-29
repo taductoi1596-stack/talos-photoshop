@@ -6,8 +6,8 @@
 use egui::{Pos2, Rect, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_doc::{Adjustment, LayerContent, LayerId};
 use serde_json::json;
+use talos_photoshop_doc::{Adjustment, LayerContent, LayerId};
 
 use crate::TalosPhotoshopApp;
 

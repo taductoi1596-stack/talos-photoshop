@@ -9,8 +9,8 @@
 //! to `text.len()` is normalised by [`crate::TextLayer::char_runs`] (the last run is stretched or
 //! truncated), so edits never produce unstyled text.
 
-use talos_photoshop_color::Color;
 use serde::{Deserialize, Serialize};
+use talos_photoshop_color::Color;
 
 /// Kerning mode (Photoshop: Metrics, Optical, 0).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

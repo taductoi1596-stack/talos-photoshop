@@ -3,8 +3,8 @@
 //! background). Everything that changes the document is `layer.artboard.set` and friends.
 
 use egui::{Align2, Color32, Pos2, Rect, Stroke};
-use talos_photoshop_doc::{ArtboardBackground, Document, Layer};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{ArtboardBackground, Document, Layer};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ViewXform;

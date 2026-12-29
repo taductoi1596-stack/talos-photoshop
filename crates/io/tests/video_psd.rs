@@ -134,27 +134,18 @@ fn malformed_vmls_fails_gracefully_without_panic() {
     let base = Surface::new(PixelFormat::RGBA8);
 
     // 1. Empty data
-    let rec = talos_photoshop_psd::LayerRecord {
-        blocks: vec![TaggedBlock::new(*b"vmls", Vec::new())],
-        ..Default::default()
-    };
+    let rec = talos_photoshop_psd::LayerRecord { blocks: vec![TaggedBlock::new(*b"vmls", Vec::new())], ..Default::default() };
     assert!(talos_photoshop_io::video_map::import_video_layer(&rec, &base, None).is_none());
 
     // 2. Truncated descriptor
-    let rec = talos_photoshop_psd::LayerRecord {
-        blocks: vec![TaggedBlock::new(*b"vmls", vec![0, 0, 0, 16, 0, 0])],
-        ..Default::default()
-    };
+    let rec = talos_photoshop_psd::LayerRecord { blocks: vec![TaggedBlock::new(*b"vmls", vec![0, 0, 0, 16, 0, 0])], ..Default::default() };
     assert!(talos_photoshop_io::video_map::import_video_layer(&rec, &base, None).is_none());
 
     // 3. Corrupt payload header
     let mut bad_payload = vec![0; 40];
     bad_payload.extend_from_slice(b"VMLS");
     bad_payload.extend_from_slice(&[0, 0, 0, 1, 0, 0, 0, 99]); // claim 99 frames but no bytes
-    let rec = talos_photoshop_psd::LayerRecord {
-        blocks: vec![TaggedBlock::new(*b"vmls", bad_payload)],
-        ..Default::default()
-    };
+    let rec = talos_photoshop_psd::LayerRecord { blocks: vec![TaggedBlock::new(*b"vmls", bad_payload)], ..Default::default() };
     // Must not panic!
     let _ = talos_photoshop_io::video_map::import_video_layer(&rec, &base, None);
 }

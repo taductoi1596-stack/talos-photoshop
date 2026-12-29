@@ -3,12 +3,12 @@
 //! ([`talos_photoshop_algo::vanishing`]). The edit lands on the active pixel layer, or on a new layer
 //! with `"newLayer": true` (Photoshop's advice for non-destructive Vanishing Point work).
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::transform::Homography;
 use talos_photoshop_algo::vanishing::{Edge, PlaneCheck, Scene, VpPlane, clone_stroke, paste};
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

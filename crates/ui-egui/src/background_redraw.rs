@@ -15,11 +15,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TryRecvError};
 
+#[cfg(not(target_arch = "wasm32"))]
+use rayon::prelude::*;
 use talos_photoshop_doc::{DocId, Document};
 use talos_photoshop_engine::display_color::CanvasDisplay;
 use talos_photoshop_geom::Rect;
-#[cfg(not(target_arch = "wasm32"))]
-use rayon::prelude::*;
 
 use crate::TalosPhotoshopApp;
 use crate::gpu_canvas::GpuCanvas;
@@ -126,7 +126,14 @@ pub(crate) fn start(
 
 /// After an edit drew its own damage: continue document `doc.id`'s redraw, if one is running, on
 /// the edited document, so blocks still to come don't bring back what was there before it.
-pub(crate) fn restart(app: &mut TalosPhotoshopApp, ctx: &egui::Context, gpu: &GpuCanvas, doc: Arc<Document>, display: Option<Arc<CanvasDisplay>>, visible: Rect) {
+pub(crate) fn restart(
+    app: &mut TalosPhotoshopApp,
+    ctx: &egui::Context,
+    gpu: &GpuCanvas,
+    doc: Arc<Document>,
+    display: Option<Arc<CanvasDisplay>>,
+    visible: Rect,
+) {
     if app.redraws.contains_key(&doc.id) {
         start(app, ctx, gpu, doc, display, visible, Rect::EMPTY, None);
     }

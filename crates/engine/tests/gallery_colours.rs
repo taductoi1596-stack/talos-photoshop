@@ -3,8 +3,8 @@
 //! reads them. Colored Pencil (background) and Neon Glow (both) read the
 //! colours in their pixel code but omit them from their params notation, so
 //! the injection was skipped and they always ran with the defaults.
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 fn px(s: &mut Session, x: i32, y: i32) -> Vec<f32> {
     serde_json::from_value(s.execute("document.pixel", json!({"x": x, "y": y})).unwrap()).unwrap()

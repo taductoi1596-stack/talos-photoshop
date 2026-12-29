@@ -4,12 +4,12 @@
 //! without an adapter that renders 32-bit float targets (like `crates/gpu/tests/parity.rs`).
 
 use eframe::wgpu;
+use serde_json::{Value, json};
 use talos_photoshop_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, Layer, LayerId, LayerMask, Size};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_gpu::{Compositor, render_to_vec};
 use talos_photoshop_ui_egui::adjust_preview::{PREVIEW_LAYER, preview_document};
-use serde_json::{Value, json};
 
 fn block_on<F: std::future::Future>(f: F) -> F::Output {
     let mut cx = std::task::Context::from_waker(std::task::Waker::noop());

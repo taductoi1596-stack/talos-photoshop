@@ -1,8 +1,8 @@
 //! Registry lookup cost, separate from command execution and canvas refresh.
 //! Run with `cargo run --release -p talos-photoshop-engine --example bench_command_lookup`.
-use talos_photoshop_engine::commands;
 use std::hint::black_box;
 use std::time::Instant;
+use talos_photoshop_engine::commands;
 
 fn main() {
     let specs = commands::command_specs();

@@ -20,14 +20,7 @@ pub enum SkyPreset {
 }
 
 impl SkyPreset {
-    pub const ALL: [Self; 6] = [
-        Self::ClearBlue,
-        Self::GoldenSunset,
-        Self::DramaticStorm,
-        Self::Twilight,
-        Self::PastelDawn,
-        Self::StarryNight,
-    ];
+    pub const ALL: [Self; 6] = [Self::ClearBlue, Self::GoldenSunset, Self::DramaticStorm, Self::Twilight, Self::PastelDawn, Self::StarryNight];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -179,76 +172,30 @@ pub fn render_preset_sky(w: usize, h: usize, params: &SkyReplaceParams) -> Vec<f
     let mut out = Vec::with_capacity(w * h * 4);
 
     let (zenith, mid, horizon, cloud_bright, cloud_shadow, sun_pos, sun_col, stars) = match params.preset {
-        SkyPreset::ClearBlue => (
-            [0.14, 0.42, 0.85],
-            [0.36, 0.65, 0.94],
-            [0.74, 0.88, 0.98],
-            [0.99, 0.99, 1.00],
-            [0.64, 0.77, 0.90],
-            [0.74, 0.26],
-            [1.00, 0.97, 0.86],
-            false,
-        ),
-        SkyPreset::GoldenSunset => (
-            [0.18, 0.24, 0.52],
-            [0.72, 0.42, 0.44],
-            [0.99, 0.74, 0.36],
-            [1.00, 0.88, 0.68],
-            [0.54, 0.34, 0.44],
-            [0.52, 0.74],
-            [1.00, 0.92, 0.65],
-            false,
-        ),
-        SkyPreset::DramaticStorm => (
-            [0.13, 0.16, 0.22],
-            [0.24, 0.28, 0.36],
-            [0.44, 0.48, 0.55],
-            [0.70, 0.73, 0.78],
-            [0.15, 0.17, 0.22],
-            [0.28, 0.65],
-            [0.86, 0.88, 0.94],
-            false,
-        ),
-        SkyPreset::Twilight => (
-            [0.08, 0.11, 0.28],
-            [0.28, 0.22, 0.48],
-            [0.84, 0.46, 0.46],
-            [0.88, 0.62, 0.66],
-            [0.20, 0.18, 0.36],
-            [0.64, 0.82],
-            [0.98, 0.66, 0.48],
-            false,
-        ),
-        SkyPreset::PastelDawn => (
-            [0.42, 0.60, 0.86],
-            [0.78, 0.68, 0.84],
-            [0.98, 0.82, 0.76],
-            [1.00, 0.95, 0.92],
-            [0.76, 0.72, 0.84],
-            [0.32, 0.72],
-            [1.00, 0.94, 0.88],
-            false,
-        ),
-        SkyPreset::StarryNight => (
-            [0.02, 0.03, 0.10],
-            [0.05, 0.08, 0.20],
-            [0.12, 0.18, 0.32],
-            [0.24, 0.30, 0.44],
-            [0.04, 0.06, 0.14],
-            [0.72, 0.24],
-            [0.94, 0.96, 1.00],
-            true,
-        ),
+        SkyPreset::ClearBlue => {
+            ([0.14, 0.42, 0.85], [0.36, 0.65, 0.94], [0.74, 0.88, 0.98], [0.99, 0.99, 1.00], [0.64, 0.77, 0.90], [0.74, 0.26], [1.00, 0.97, 0.86], false)
+        }
+        SkyPreset::GoldenSunset => {
+            ([0.18, 0.24, 0.52], [0.72, 0.42, 0.44], [0.99, 0.74, 0.36], [1.00, 0.88, 0.68], [0.54, 0.34, 0.44], [0.52, 0.74], [1.00, 0.92, 0.65], false)
+        }
+        SkyPreset::DramaticStorm => {
+            ([0.13, 0.16, 0.22], [0.24, 0.28, 0.36], [0.44, 0.48, 0.55], [0.70, 0.73, 0.78], [0.15, 0.17, 0.22], [0.28, 0.65], [0.86, 0.88, 0.94], false)
+        }
+        SkyPreset::Twilight => {
+            ([0.08, 0.11, 0.28], [0.28, 0.22, 0.48], [0.84, 0.46, 0.46], [0.88, 0.62, 0.66], [0.20, 0.18, 0.36], [0.64, 0.82], [0.98, 0.66, 0.48], false)
+        }
+        SkyPreset::PastelDawn => {
+            ([0.42, 0.60, 0.86], [0.78, 0.68, 0.84], [0.98, 0.82, 0.76], [1.00, 0.95, 0.92], [0.76, 0.72, 0.84], [0.32, 0.72], [1.00, 0.94, 0.88], false)
+        }
+        SkyPreset::StarryNight => {
+            ([0.02, 0.03, 0.10], [0.05, 0.08, 0.20], [0.12, 0.18, 0.32], [0.24, 0.30, 0.44], [0.04, 0.06, 0.14], [0.72, 0.24], [0.94, 0.96, 1.00], true)
+        }
     };
 
     for y in 0..h {
         let v_raw = (y as f32 + 0.5) / h as f32;
         let v = ((v_raw - 0.5) / scale + 0.5 - params.offset_y * 0.5).clamp(0.0, 1.0);
-        let grad = if v < 0.55 {
-            lerp_rgb(zenith, mid, v / 0.55)
-        } else {
-            lerp_rgb(mid, horizon, (v - 0.55) / 0.45)
-        };
+        let grad = if v < 0.55 { lerp_rgb(zenith, mid, v / 0.55) } else { lerp_rgb(mid, horizon, (v - 0.55) / 0.45) };
 
         for x in 0..w {
             let mut u_raw = (x as f32 + 0.5) / w as f32;
@@ -264,11 +211,7 @@ pub fn render_preset_sky(w: usize, h: usize, params: &SkyReplaceParams) -> Vec<f
             let dy_s = v - sun_pos[1];
             let dist_s = (dx_s * dx_s + dy_s * dy_s).sqrt();
             let halo = (-dist_s * if stars { 9.5 } else { 4.2 }).exp();
-            let core = if stars {
-                ((-dist_s * 55.0).exp() * 0.9).min(0.95)
-            } else {
-                ((-dist_s * 18.0).exp() * 0.55).min(0.65)
-            };
+            let core = if stars { ((-dist_s * 55.0).exp() * 0.9).min(0.95) } else { ((-dist_s * 18.0).exp() * 0.55).min(0.65) };
             rgb = lerp_rgb(rgb, sun_col, (halo * 0.45 + core).clamp(0.0, 0.95));
 
             // Cloud layer wisps
@@ -306,14 +249,7 @@ pub fn render_preset_sky(w: usize, h: usize, params: &SkyReplaceParams) -> Vec<f
 
 /// Resamples a custom sky RGBA image into `(out_w, out_h)` with `scale`, `flip`, offsets,
 /// `brightness`, and `temperature`.
-pub fn place_and_grade_sky(
-    src_rgba: &[f32],
-    src_w: usize,
-    src_h: usize,
-    out_w: usize,
-    out_h: usize,
-    params: &SkyReplaceParams,
-) -> Result<Vec<f32>, String> {
+pub fn place_and_grade_sky(src_rgba: &[f32], src_w: usize, src_h: usize, out_w: usize, out_h: usize, params: &SkyReplaceParams) -> Result<Vec<f32>, String> {
     if src_w == 0 || src_h == 0 || out_w == 0 || out_h == 0 {
         return Err("custom sky placement requires non-zero dimensions".into());
     }
@@ -371,10 +307,7 @@ pub fn place_and_grade_sky(
 /// Summarizes ambient lighting & color from a generated or placed sky buffer.
 pub fn compute_sky_ambient_stats(sky_rgba: &[f32], w: usize, h: usize) -> SkyAmbient {
     if w == 0 || h == 0 || sky_rgba.len() < w * h * 4 {
-        return SkyAmbient {
-            rgb: [0.55, 0.72, 0.90],
-            luma: 0.70,
-        };
+        return SkyAmbient { rgb: [0.55, 0.72, 0.90], luma: 0.70 };
     }
     let mut sum = [0.0f64; 3];
     let mut w_sum = 0.0f64;
@@ -389,16 +322,9 @@ pub fn compute_sky_ambient_stats(sky_rgba: &[f32], w: usize, h: usize) -> SkyAmb
         w_sum += row_wt;
     }
     if w_sum <= 1e-6 {
-        return SkyAmbient {
-            rgb: [0.55, 0.72, 0.90],
-            luma: 0.70,
-        };
+        return SkyAmbient { rgb: [0.55, 0.72, 0.90], luma: 0.70 };
     }
-    let rgb = [
-        (sum[0] / w_sum) as f32,
-        (sum[1] / w_sum) as f32,
-        (sum[2] / w_sum) as f32,
-    ];
+    let rgb = [(sum[0] / w_sum) as f32, (sum[1] / w_sum) as f32, (sum[2] / w_sum) as f32];
     let luma = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]).clamp(0.05, 0.95);
     SkyAmbient { rgb, luma }
 }
@@ -407,15 +333,7 @@ pub fn compute_sky_ambient_stats(sky_rgba: &[f32], w: usize, h: usize) -> SkyAmb
 ///
 /// The returned RGBA buffer adjusts foreground brightness & ambient hue toward `ambient` proportional
 /// to `lighting` and `color` (`0..=1`), ready to sit inside the `"Sky Replacement"` group layer!
-pub fn harmonize_foreground(
-    orig_rgba: &[f32],
-    sky_mask: &[f32],
-    ambient: SkyAmbient,
-    w: usize,
-    h: usize,
-    lighting: f32,
-    color: f32,
-) -> (Vec<f32>, Vec<f32>) {
+pub fn harmonize_foreground(orig_rgba: &[f32], sky_mask: &[f32], ambient: SkyAmbient, w: usize, h: usize, lighting: f32, color: f32) -> (Vec<f32>, Vec<f32>) {
     let n = w.saturating_mul(h);
     let mut fg_rgba = Vec::with_capacity(n * 4);
     let mut fg_mask = Vec::with_capacity(n);
@@ -437,17 +355,9 @@ pub fn harmonize_foreground(
             fg_w_sum += fg_w;
         }
     }
-    let fg_luma = if fg_w_sum > 1e-4 {
-        (fg_luma_sum / fg_w_sum) as f32
-    } else {
-        0.5
-    };
+    let fg_luma = if fg_w_sum > 1e-4 { (fg_luma_sum / fg_w_sum) as f32 } else { 0.5 };
     let target_luma = fg_luma + (ambient.luma - fg_luma) * (0.45 * l_amt);
-    let exposure_gain = if fg_luma > 0.02 {
-        (target_luma / fg_luma).clamp(0.65, 1.55)
-    } else {
-        1.0
-    };
+    let exposure_gain = if fg_luma > 0.02 { (target_luma / fg_luma).clamp(0.65, 1.55) } else { 1.0 };
 
     for i in 0..n {
         let base = i * 4;
@@ -492,14 +402,8 @@ mod tests {
         for p in SkyPreset::ALL {
             assert_eq!(SkyPreset::from_id(p.id()), Some(p));
         }
-        let p_blue = SkyReplaceParams {
-            preset: SkyPreset::ClearBlue,
-            ..Default::default()
-        };
-        let p_sunset = SkyReplaceParams {
-            preset: SkyPreset::GoldenSunset,
-            ..Default::default()
-        };
+        let p_blue = SkyReplaceParams { preset: SkyPreset::ClearBlue, ..Default::default() };
+        let p_sunset = SkyReplaceParams { preset: SkyPreset::GoldenSunset, ..Default::default() };
         let blue = render_preset_sky(32, 24, &p_blue);
         let sunset = render_preset_sky(32, 24, &p_sunset);
         assert_eq!(blue.len(), 32 * 24 * 4);
@@ -514,11 +418,7 @@ mod tests {
     #[test]
     fn custom_sky_and_foreground_harmonization_respect_masks() {
         let custom = [0.9f32, 0.4, 0.2, 1.0].repeat(8 * 8);
-        let p = SkyReplaceParams {
-            temperature: 0.4,
-            flip: true,
-            ..Default::default()
-        };
+        let p = SkyReplaceParams { temperature: 0.4, flip: true, ..Default::default() };
         let placed = place_and_grade_sky(&custom, 8, 8, 16, 12, &p).unwrap();
         assert_eq!(placed.len(), 16 * 12 * 4);
         let ambient = compute_sky_ambient_stats(&placed, 16, 12);

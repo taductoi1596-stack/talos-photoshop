@@ -1,8 +1,8 @@
 //! Undoable layer colour labels. A group applies the label to its existing descendants,
 //! without changing pixels, visibility, locks or the layer selection.
 
-use talos_photoshop_doc::{LabelColor, LayerId};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{LabelColor, LayerId};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

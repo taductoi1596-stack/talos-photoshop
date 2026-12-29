@@ -6,8 +6,8 @@
 //! tracked by id, not tab index, so closing one elsewhere while the prompt is up can't retarget it.
 
 use egui::Key;
-use talos_photoshop_doc::DocId;
 use serde_json::{Value, json};
+use talos_photoshop_doc::DocId;
 
 use crate::TalosPhotoshopApp;
 use crate::widgets::{ButtonRole, DialogButton};

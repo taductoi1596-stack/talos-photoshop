@@ -3,10 +3,10 @@
 //! `cargo run --release -p talos-photoshop-engine --example bench_smartselect_cmds [size]`
 use std::time::Instant;
 
+use serde_json::json;
 use talos_photoshop_algo::segment::Rng;
 use talos_photoshop_engine::Session;
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 fn main() {
     let n: i32 = std::env::args().nth(1).and_then(|v| v.parse().ok()).unwrap_or(6016);

@@ -3,8 +3,8 @@
 use super::*;
 use crate::{FileDialogAnswer, targa_options_ui};
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_io::TgaBits;
 use std::{cell::RefCell, rc::Rc};
+use talos_photoshop_io::TgaBits;
 
 /// Each write: the path, and the Targa bits the export was asked for (as JSON).
 type Writes = Rc<RefCell<Vec<(String, Vec<u8>)>>>;

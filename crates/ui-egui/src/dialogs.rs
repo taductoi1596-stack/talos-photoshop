@@ -411,7 +411,13 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
                         };
                         // Dialogs that need an input first (a preset name, a selection) grey OK out.
                         let can_ok = crate::crop_presets::can_confirm(app, &fields) && crate::stack_dialog::can_confirm(&fields);
-                        let ok_width = if d.fields.get("bugReport").and_then(Value::as_bool) == Some(true) || d.fields.get("updateCheck").and_then(Value::as_bool) == Some(true) { 150.0 } else { 84.0 };
+                        let ok_width = if d.fields.get("bugReport").and_then(Value::as_bool) == Some(true)
+                            || d.fields.get("updateCheck").and_then(Value::as_bool) == Some(true)
+                        {
+                            150.0
+                        } else {
+                            84.0
+                        };
                         let ok = DialogButton::new(ButtonRole::Default, ok_label, ok_width).enabled(can_ok);
                         // Photoshop: holding Alt turns Cancel into Reset (the dialog stays open).
                         // Dialogs opt in via `dialog_alt_reset::supported` (per marker).
@@ -663,12 +669,8 @@ pub fn confirm(app: &mut TalosPhotoshopApp, id: u64) -> Result<Value, String> {
             result
         }
         DialogKind::LayerStyle => crate::layer_style::confirm(app, &d.fields),
-        DialogKind::About if d.fields.get("bugReport").and_then(Value::as_bool) == Some(true) => {
-            crate::bug_report_ui::confirm(app, &d.fields)
-        }
-        DialogKind::About if d.fields.get("updateCheck").and_then(Value::as_bool) == Some(true) => {
-            crate::update_check_ui::confirm(app, &d.fields)
-        }
+        DialogKind::About if d.fields.get("bugReport").and_then(Value::as_bool) == Some(true) => crate::bug_report_ui::confirm(app, &d.fields),
+        DialogKind::About if d.fields.get("updateCheck").and_then(Value::as_bool) == Some(true) => crate::update_check_ui::confirm(app, &d.fields),
         DialogKind::About | DialogKind::Error => Ok(Value::Null),
     }
 }

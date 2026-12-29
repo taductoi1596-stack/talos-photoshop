@@ -1,6 +1,6 @@
 //! Real Camera Raw proxy-update timing on a 36 MP document (CPU preparation, not GPU presentation).
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, camera_raw_ui};
 use serde_json::{Value, json};
+use talos_photoshop_ui_egui::{TalosPhotoshopApp, camera_raw_ui};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
@@ -18,8 +18,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             bytes.extend([(x % 256) as u8, (y % 256) as u8, ((x ^ y) % 256) as u8]);
         }
     }
-    let image =
-        talos_photoshop_codecs::Image::from_raw(width as u32, height as u32, talos_photoshop_codecs::ChannelLayout::Rgb, talos_photoshop_codecs::SampleType::U8, bytes)?;
+    let image = talos_photoshop_codecs::Image::from_raw(
+        width as u32,
+        height as u32,
+        talos_photoshop_codecs::ChannelLayout::Rgb,
+        talos_photoshop_codecs::SampleType::U8,
+        bytes,
+    )?;
     let encoded = talos_photoshop_codecs::encode(&image, talos_photoshop_codecs::Format::Png, &Default::default())?;
     app.session.open_document(talos_photoshop_io::import("scope.png", &encoded)?.document, None);
     camera_raw_ui::menu(&mut app, &ctx, "filter.cameraRaw", &json!({})).ok_or("no dialog entry point")??;

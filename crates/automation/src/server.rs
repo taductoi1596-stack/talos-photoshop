@@ -547,7 +547,8 @@ fn downscale_png(png: &[u8], max_side: u32) -> Result<Option<Vec<u8>>, Automatio
         limits: talos_photoshop_codecs::Limits { max_width: 8192, max_height: 8192, max_pixels: 16 << 20, max_alloc: 64 << 20 },
         ..Default::default()
     };
-    let img = talos_photoshop_codecs::decode_as_with(talos_photoshop_codecs::Format::Png, png, &opts).map_err(|error| AutomationError::Other(error.to_string()))?;
+    let img =
+        talos_photoshop_codecs::decode_as_with(talos_photoshop_codecs::Format::Png, png, &opts).map_err(|error| AutomationError::Other(error.to_string()))?;
     let (w, h) = img.dimensions();
     if max_side == 0 || w.max(h) <= max_side {
         return Ok(None);
@@ -565,10 +566,10 @@ fn downscale_png(png: &[u8], max_side: u32) -> Result<Option<Vec<u8>>, Automatio
             out[di..di + 4].copy_from_slice(&src[si..si + 4]);
         }
     }
-    let small =
-        talos_photoshop_codecs::Image::from_u8(nw, nh, talos_photoshop_codecs::ChannelLayout::Rgba, out).map_err(|error| AutomationError::Other(error.to_string()))?;
-    let bytes =
-        talos_photoshop_codecs::encode(&small, talos_photoshop_codecs::Format::Png, &Default::default()).map_err(|error| AutomationError::Other(error.to_string()))?;
+    let small = talos_photoshop_codecs::Image::from_u8(nw, nh, talos_photoshop_codecs::ChannelLayout::Rgba, out)
+        .map_err(|error| AutomationError::Other(error.to_string()))?;
+    let bytes = talos_photoshop_codecs::encode(&small, talos_photoshop_codecs::Format::Png, &Default::default())
+        .map_err(|error| AutomationError::Other(error.to_string()))?;
     Ok(Some(bytes))
 }
 

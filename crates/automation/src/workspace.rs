@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, OpenOptions};
-use talos_photoshop_format::atomic::RenameRetry;
 use serde_json::Value;
+use talos_photoshop_format::atomic::RenameRetry;
 
 use crate::AutomationError;
 
@@ -90,7 +90,8 @@ impl AuthorizedWorkspace {
             // Falls back to a plain fsync on shares that refuse a full flush (#1336).
             talos_photoshop_format::atomic::sync_file(&file.into_std())
         });
-        let renamed = written.and_then(|()| talos_photoshop_format::atomic::retry_rename(RenameRetry::platform(), || root.dir.rename(&tmp, &root.dir, &relative)));
+        let renamed =
+            written.and_then(|()| talos_photoshop_format::atomic::retry_rename(RenameRetry::platform(), || root.dir.rename(&tmp, &root.dir, &relative)));
         if let Err(e) = renamed {
             let _ = root.dir.remove_file(&tmp);
             return Err(file_error("write", path, e));
@@ -513,7 +514,12 @@ mod tests {
     #[test]
     fn open_pcraft_loads_a_directory_below_the_read_root() {
         let (inside, _, workspace) = roots("pcraft-dir");
-        let doc = talos_photoshop_doc::Document::new("Native", talos_photoshop_doc::Size::new(16, 12), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::U8);
+        let doc = talos_photoshop_doc::Document::new(
+            "Native",
+            talos_photoshop_doc::Size::new(16, 12),
+            talos_photoshop_doc::ColorMode::Rgb,
+            talos_photoshop_doc::SampleType::U8,
+        );
         talos_photoshop_format::PcraftWriter::new().save_dir(&doc, &inside.join("native.pcraft"), &talos_photoshop_format::SaveOptions::default()).unwrap();
         let loaded = workspace.open_pcraft("native.pcraft").unwrap().expect("the directory form loads");
         assert_eq!(loaded.name, doc.name);
@@ -523,7 +529,12 @@ mod tests {
     #[test]
     fn open_pcraft_reports_zip_files_and_missing_paths_clearly() {
         let (inside, _, workspace) = roots("pcraft-errors");
-        let doc = talos_photoshop_doc::Document::new("Zipped", talos_photoshop_doc::Size::new(4, 4), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::U8);
+        let doc = talos_photoshop_doc::Document::new(
+            "Zipped",
+            talos_photoshop_doc::Size::new(4, 4),
+            talos_photoshop_doc::ColorMode::Rgb,
+            talos_photoshop_doc::SampleType::U8,
+        );
         let zip = inside.join("zipped.pcraft");
         talos_photoshop_format::PcraftWriter::new().save_path(&doc, &zip, &talos_photoshop_format::SaveOptions::default()).unwrap();
         assert!(zip.is_file());

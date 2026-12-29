@@ -18,9 +18,9 @@
 //! The linear least-squares problems are solved with conjugate gradients. The result is
 //! rendered by textured triangles ([`crate::warp::warp_triangles`]).
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde::{Deserialize, Serialize};
 
 use crate::photo_util::SparseLs;
 use crate::transform::Interp;

@@ -462,7 +462,8 @@ fn dispatch(app: &mut TalosPhotoshopApp, ctx: &egui::Context, req: &ControlReque
             }
             let gradient_blend = if let Some(value) = p.get("gradientBlendMode") {
                 let Some(name) = value.as_str() else { return err("gradientBlendMode must be a blend mode name") };
-                let Some(mode) = talos_photoshop_engine::commands::blend_from_str(name).filter(|m| talos_photoshop_color::BlendMode::LAYER_MODES.contains(m)) else {
+                let Some(mode) = talos_photoshop_engine::commands::blend_from_str(name).filter(|m| talos_photoshop_color::BlendMode::LAYER_MODES.contains(m))
+                else {
                     return err(format!("unknown gradient blend mode `{name}`"));
                 };
                 Some(mode)
@@ -2396,11 +2397,11 @@ mod tests {
 
     #[test]
     fn automation_open_and_save_use_the_roots_and_reply_with_warnings() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
         use talos_photoshop_color::{ColorMode, SampleType};
         use talos_photoshop_doc::Document;
         use talos_photoshop_geom::Size;
-        use std::cell::RefCell;
-        use std::rc::Rc;
 
         // Without granted roots both fail closed, even with an exporter and an ambient writer.
         let services = crate::Services {
@@ -2469,13 +2470,18 @@ mod tests {
 
     #[test]
     fn app_open_opens_a_directory_pcraft_and_falls_back_for_the_zip_form() {
-        use talos_photoshop_doc::Document;
         use serde_json::json;
+        use talos_photoshop_doc::Document;
         let services = crate::Services {
             automation_open_pcraft: Some(Box::new(|path: &str| {
                 if path == "native.pcraft" {
                     let name = path.rsplit('/').next().unwrap_or(path).to_string();
-                    let doc = Document::new("Native", talos_photoshop_doc::Size::new(16, 12), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::U8);
+                    let doc = Document::new(
+                        "Native",
+                        talos_photoshop_doc::Size::new(16, 12),
+                        talos_photoshop_doc::ColorMode::Rgb,
+                        talos_photoshop_doc::SampleType::U8,
+                    );
                     Ok(Some((name, doc)))
                 } else if path == "zipped.pcraft" {
                     Ok(None) // a regular file: the bytes path reads the zip form
@@ -2484,7 +2490,10 @@ mod tests {
                 }
             })),
             import: Some(Box::new(|name: &str, _b: &[u8], _depth: usize| {
-                Ok((Document::new(name, talos_photoshop_doc::Size::new(4, 4), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::U8), Vec::new()))
+                Ok((
+                    Document::new(name, talos_photoshop_doc::Size::new(4, 4), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::U8),
+                    Vec::new(),
+                ))
             })),
             automation_read: Some(Box::new(|path: &str| {
                 if path == "zipped.pcraft" {
@@ -2518,8 +2527,8 @@ mod tests {
 
     #[test]
     fn app_save_runs_as_a_background_job_and_the_final_reply_carries_the_path() {
-        use talos_photoshop_engine::automate_cmds::ScriptBinding;
         use serde_json::json;
+        use talos_photoshop_engine::automate_cmds::ScriptBinding;
         let saved: std::sync::Arc<std::sync::Mutex<Vec<String>>> = Default::default();
         let record = saved.clone();
         let services = crate::Services {
@@ -2667,10 +2676,10 @@ mod tests {
 
     #[test]
     fn control_edits_nested_embedded_smart_objects_and_converts_an_explicit_target() {
-        use talos_photoshop_doc::{LayerContent, SmartSource};
         use std::cell::RefCell;
         use std::rc::Rc;
         use std::sync::Arc;
+        use talos_photoshop_doc::{LayerContent, SmartSource};
 
         let (mut app, ctx, smart) = smart_control_app();
         // Embed this one-smart-layer document inside the outer object: two Edit Contents
@@ -2728,8 +2737,8 @@ mod tests {
 
     #[test]
     fn control_refuses_linked_smart_objects_in_commands_and_actions_but_local_editing_still_works() {
-        use talos_photoshop_doc::{LayerContent, SmartSource};
         use std::sync::Arc;
+        use talos_photoshop_doc::{LayerContent, SmartSource};
 
         let (mut app, ctx, smart) = smart_control_app();
         let path = std::env::temp_dir().join(format!("pc-control-smart-linked-{}.pcraft", std::process::id()));

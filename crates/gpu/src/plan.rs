@@ -1985,7 +1985,9 @@ mod tests {
         let mut d = Document::with_background("t", Size::new(8, 8), ColorMode::Rgb, SampleType::U8, Color::WHITE);
         let mut l = Layer::raster("fx", d.pixel_format());
         l.surface_mut().unwrap().fill_rect(Rect::new(2, 2, 5, 5), &[1.0, 0.0, 0.0, 1.0]);
-        l.effects.items.push(talos_photoshop_doc::Effect::ColorOverlay { common: talos_photoshop_doc::FxCommon::new(BlendMode::Normal, 1.0), color: Color::WHITE });
+        l.effects
+            .items
+            .push(talos_photoshop_doc::Effect::ColorOverlay { common: talos_photoshop_doc::FxCommon::new(BlendMode::Normal, 1.0), color: Color::WHITE });
         l.effects.items.push(talos_photoshop_doc::Effect::default_drop_shadow());
         d.layers.push(l);
         let p = plan(&d).unwrap();
@@ -2065,7 +2067,10 @@ mod tests {
     #[test]
     fn blend_if_params_pack_every_range_exactly() {
         let mut bi = talos_photoshop_doc::BlendIf::default();
-        bi.set(3, [talos_photoshop_doc::BlendRange { black: [255, 255], white: [0, 1] }, talos_photoshop_doc::BlendRange { black: [12, 200], white: [201, 254] }]);
+        bi.set(
+            3,
+            [talos_photoshop_doc::BlendRange { black: [255, 255], white: [0, 1] }, talos_photoshop_doc::BlendRange { black: [12, 200], white: [201, 254] }],
+        );
         let f: Vec<f32> = blend_if_params(&bi).iter().flatten().copied().collect();
         // Entry 3 (B), this layer then underlying; unset entries are full ranges.
         assert_eq!(&f[12..16], &[255.0 * 256.0 + 255.0, 1.0, 12.0 * 256.0 + 200.0, 201.0 * 256.0 + 254.0]);

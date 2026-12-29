@@ -18,9 +18,9 @@ fn main() {
     use objc2::rc::Retained;
     use objc2_app_kit::{NSApplication, NSEvent, NSEventMask, NSEventModifierFlags, NSEventSubtype, NSEventType, NSMenu};
     use objc2_foundation::{NSPoint, NSString};
+    use serde_json::json;
     use talos_photoshop_ui_egui::TalosPhotoshopApp;
     use talos_photoshop_ui_egui::native_menu;
-    use serde_json::json;
 
     let mtm = MainThreadMarker::new().expect("harness = false runs on the main thread");
     let nsapp = NSApplication::sharedApplication(mtm);

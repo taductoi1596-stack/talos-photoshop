@@ -2920,3 +2920,19 @@ curves	Smooth	平滑
 	Send Support Email	傳送支援電子郵件
 	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — Talos-photoshop 開發的影像編輯器。
 	Visit Website	造訪網站
+	+ Color	+ 顏色
+	+ Image…	+ 影像…
+	+ Layer	+ 圖層
+	+ Pattern	+ 圖樣
+	Brand / Campaign...	品牌 / 活動...
+	Click and drag on the image to add a motion path; drag endpoints to reshape, the line to move, or the ring to adjust Speed. Delete removes the selected path.	在影像上點選並拖曳以新增動態路徑；拖曳端點重塑形狀、拖曳線條移動，或拖曳圓環調整速度。按 Delete 移除選取的路徑。
+	Empty library. Capture a color, active layer, pattern, or import an image above.	資料庫為空。請在上方擷取顏色、目前圖層、圖樣或匯入影像。
+	Extract Editable Content (Text & Layers)	擷取可編輯內容（文字與圖層）
+	Libraries	資料庫
+	Link	連結
+	New Name:	新名稱:
+	No path selected	未選取路徑
+	Speed	速度
+	Split baked text, foreground subject & clean background into editable layers	將影像中的文字、前景主體與乾淨背景拆分為可編輯圖層
+	Sync Linked	同步連結
+	Taper	錐度

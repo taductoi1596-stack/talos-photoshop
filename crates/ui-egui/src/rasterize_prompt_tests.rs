@@ -1,6 +1,6 @@
 use egui::Modifiers;
-use talos_photoshop_doc::LayerContent;
 use serde_json::json;
+use talos_photoshop_doc::LayerContent;
 
 use super::*;
 use crate::canvas::tool_event;

@@ -3,9 +3,9 @@
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use serde_json::json;
 use talos_photoshop_color::BlendMode;
 use talos_photoshop_doc::Document;
-use serde_json::json;
 
 use super::{Filter, FilterBy};
 use crate::TalosPhotoshopApp;

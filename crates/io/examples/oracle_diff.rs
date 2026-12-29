@@ -109,7 +109,12 @@ fn main() {
         if let Some(vm) = &l.vector_mask {
             println!("    vector mask bounds {:?}", vm.path.control_bounds());
         }
-        println!("    clipped {} frame {:?} bounds {:?}", l.clipped, talos_photoshop_compose::fill_frame(l, doc.bounds()), l.surface().map(|s| s.content_bounds()));
+        println!(
+            "    clipped {} frame {:?} bounds {:?}",
+            l.clipped,
+            talos_photoshop_compose::fill_frame(l, doc.bounds()),
+            l.surface().map(|s| s.content_bounds())
+        );
         for e in &l.effects.items {
             if let talos_photoshop_doc::Effect::GradientOverlay { common, gradient, .. } = e
                 && common.enabled
@@ -197,7 +202,9 @@ fn main() {
                         walk(sub, depth + 1);
                     }
                     talos_photoshop_psd::descriptor::Value::Text(t) => println!("{}{key} = {:?}", "  ".repeat(depth), t.to_string_lossy()),
-                    talos_photoshop_psd::descriptor::Value::List(items) if items.iter().all(|i| matches!(i, talos_photoshop_psd::descriptor::Value::Descriptor(_))) => {
+                    talos_photoshop_psd::descriptor::Value::List(items)
+                        if items.iter().all(|i| matches!(i, talos_photoshop_psd::descriptor::Value::Descriptor(_))) =>
+                    {
                         println!("{}{key} = [{} items]", "  ".repeat(depth), items.len());
                         for (i, it) in items.iter().enumerate() {
                             if let talos_photoshop_psd::descriptor::Value::Descriptor(sub) = it {
@@ -255,9 +262,14 @@ fn main() {
         } else {
             (img, w, h)
         };
-        let image =
-            talos_photoshop_codecs::Image::from_raw((w * 3) as u32, h as u32, talos_photoshop_codecs::ChannelLayout::Rgba, talos_photoshop_codecs::SampleType::U8, img)
-                .unwrap();
+        let image = talos_photoshop_codecs::Image::from_raw(
+            (w * 3) as u32,
+            h as u32,
+            talos_photoshop_codecs::ChannelLayout::Rgba,
+            talos_photoshop_codecs::SampleType::U8,
+            img,
+        )
+        .unwrap();
         std::fs::write(&out, talos_photoshop_codecs::encode(&image, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap()).unwrap();
         println!("wrote {out}");
         return;

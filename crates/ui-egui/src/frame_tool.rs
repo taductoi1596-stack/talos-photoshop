@@ -5,9 +5,9 @@
 //! module only turns the drag into it.
 
 use egui::{Pos2, Stroke};
-use talos_photoshop_doc::LayerContent;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use talos_photoshop_doc::LayerContent;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};

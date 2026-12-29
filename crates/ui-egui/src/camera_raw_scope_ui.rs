@@ -2,13 +2,13 @@
 //! the existing filter.cameraRaw command. Image analysis is cached per completed proxy revision.
 use crate::{camera_raw_ui::CameraRawDialog, state::CameraRawScopeState, theme::Tokens, widgets};
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, TextureHandle, pos2, vec2};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use talos_photoshop_algo::{
     camera_raw::CameraRaw,
     histogram::clipping,
     vectorscope::{HUES, SATURATIONS, Vectorscope},
 };
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 /// Warning combinations and Alt diagnostics are separate modes: both warnings must not
 /// accidentally select the shadow-channel diagnostic (the old numeric value was shared).

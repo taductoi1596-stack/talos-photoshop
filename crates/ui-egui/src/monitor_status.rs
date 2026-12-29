@@ -345,8 +345,8 @@ pub fn summary_lines(app: &TalosPhotoshopApp) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use talos_photoshop_engine::Session;
     use std::sync::Arc;
+    use talos_photoshop_engine::Session;
 
     fn app() -> TalosPhotoshopApp {
         TalosPhotoshopApp::new(Session::new(), Default::default())

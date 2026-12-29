@@ -10,10 +10,10 @@
 
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::slices::{self, ResolvedSlice, Slice, SliceKind, SliceOrigin};
 use talos_photoshop_doc::{Document, Layer, LayerContent};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, layer_param};
 use crate::{EngineError, Result, Session};

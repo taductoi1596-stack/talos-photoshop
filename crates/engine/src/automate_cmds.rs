@@ -12,9 +12,9 @@
 //! bound in Preferences (`scriptEvents`) and fired by [`fire_event`]: the engine fires New,
 //! Close, Print and Export itself; the app shell fires Start, Open and Save.
 
-use talos_photoshop_doc::{DocId, Layer, LayerContent};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{DocId, Layer, LayerContent};
 
 use crate::commands::CommandSpec;
 use crate::file_cmds::{file_name, import, join, list_images, read_file, stem, write_file};

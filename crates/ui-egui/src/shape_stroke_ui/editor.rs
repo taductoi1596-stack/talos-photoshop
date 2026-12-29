@@ -1,7 +1,7 @@
 //! A live, locally owned popup: egui's memory popup slot belongs to its child ComboBoxes.
 use egui::{Rect, Sense, Stroke, pos2, vec2};
-use talos_photoshop_doc::{LineCap, LineJoin, StrokeAlign};
 use serde::{Deserialize, Serialize};
+use talos_photoshop_doc::{LineCap, LineJoin, StrokeAlign};
 
 use super::StrokeOptions;
 use crate::theme::{self, Tokens};

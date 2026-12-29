@@ -19,10 +19,10 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use egui::{Align2, Color32, FontId, Painter, Shape, Stroke};
-use talos_photoshop_geom::{Rect as DRect, TILE_SIZE, TileCoord};
-use talos_photoshop_raster::{Surface, Tile};
 #[cfg(not(target_arch = "wasm32"))]
 use rayon::prelude::*;
+use talos_photoshop_geom::{Rect as DRect, TILE_SIZE, TileCoord};
+use talos_photoshop_raster::{Surface, Tile};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ViewXform;

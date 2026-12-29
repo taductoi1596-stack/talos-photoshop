@@ -3,9 +3,9 @@
 //! commands (`view.newGuide` / `view.moveGuide` / `view.deleteGuide`).
 
 use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, pos2, vec2};
+use serde_json::json;
 use talos_photoshop_doc::Document;
 use talos_photoshop_engine::prefs::{GuidesGridAndSlices, Unit};
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ViewXform;

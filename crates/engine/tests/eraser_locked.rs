@@ -1,8 +1,8 @@
 //! Eraser on the Background (or any transparency-locked layer) paints the background colour
 //! (Photoshop); on a normal layer it erases to transparency (#76).
 
-use talos_photoshop_engine::Session;
 use serde_json::{Value, json};
+use talos_photoshop_engine::Session;
 
 fn doc(mode: &str, depth: u32) -> Session {
     let mut s = Session::new();

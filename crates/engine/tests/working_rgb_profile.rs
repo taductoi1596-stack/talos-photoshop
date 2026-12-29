@@ -1,5 +1,7 @@
 //! Working RGB must support reading and editing for the configured intent.
 
+use serde_json::json;
+use std::sync::atomic::{AtomicU64, Ordering};
 use talos_photoshop_cms::{
     Builtin, Curve, Intent, Profile, ProfileClass,
     pipeline::Stage,
@@ -9,8 +11,6 @@ use talos_photoshop_color::{Color, ColorMode, SampleType};
 use talos_photoshop_doc::{Document, Layer};
 use talos_photoshop_engine::Session;
 use talos_photoshop_geom::Size;
-use serde_json::json;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Repository-built, serialized profiles test capabilities without proprietary ICC fixtures
 /// or an invented inverse. The synthetic BToA table is not an appearance oracle.

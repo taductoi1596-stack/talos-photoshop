@@ -22,6 +22,7 @@
 //! Camera Raw and Displace keep their whole item as a template next to the editable settings
 //! (Displace's carries the embedded displacement map, see `displace_map.rs`).
 
+use serde_json::{Map, Value as J, json};
 use talos_photoshop_color::{BlendMode, ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{LayerMask, SmartFilter};
 use talos_photoshop_geom::warp::{Warp, WarpStyle};
@@ -31,7 +32,6 @@ use talos_photoshop_psd::Rect as PsdRect;
 use talos_photoshop_psd::descriptor::{Class, Descriptor, Id, ObjectArray, ReferenceItem, UnicodeString, Value, VersionedDescriptor};
 use talos_photoshop_psd::filter_effects::{EffectsPlane, FilterEffectsItem};
 use talos_photoshop_raster::Surface;
-use serde_json::{Map, Value as J, json};
 
 use crate::blocks::{enum_of, get_desc, num};
 
@@ -144,7 +144,7 @@ const fn code(c: &[u8; 4]) -> i32 {
     i32::from_be_bytes(*c)
 }
 
-const KNOWN: [Known; 14] = [
+const KNOWN: [Known; 19] = [
     Known { class: "GsnB", filter_id: code(b"GsnB"), name: "Gaussian Blur...", command: "filter.blur.gaussianBlur" },
     Known { class: "boxblur", filter_id: 840, name: "Box Blur...", command: "filter.blur.boxBlur" },
     Known { class: "MtnB", filter_id: code(b"MtnB"), name: "Motion Blur...", command: "filter.blur.motionBlur" },
@@ -155,6 +155,11 @@ const KNOWN: [Known; 14] = [
     Known { class: "Mxm ", filter_id: code(b"Mxm "), name: "Maximum...", command: "filter.other.maximum" },
     Known { class: "Mnm ", filter_id: code(b"Mnm "), name: "Minimum...", command: "filter.other.minimum" },
     Known { class: "Msc ", filter_id: code(b"Msc "), name: "Mosaic...", command: "filter.pixelate.mosaic" },
+    Known { class: "Crst", filter_id: code(b"Crst"), name: "Crystallize...", command: "filter.pixelate.crystallize" },
+    Known { class: "Pntl", filter_id: code(b"Pntl"), name: "Pointillize...", command: "filter.pixelate.pointillize" },
+    Known { class: "ClrH", filter_id: code(b"ClrH"), name: "Color Halftone...", command: "filter.pixelate.colorHalftone" },
+    Known { class: "Fct ", filter_id: code(b"Fct "), name: "Facet", command: "filter.pixelate.facet" },
+    Known { class: "Frgm", filter_id: code(b"Frgm"), name: "Fragment", command: "filter.pixelate.fragment" },
     Known { class: "Embs", filter_id: code(b"Embs"), name: "Emboss...", command: "filter.stylize.emboss" },
     Known { class: "Lvls", filter_id: code(b"Lvls"), name: "Levels...", command: "image.adjustments.levels" },
     Known { class: "Crvs", filter_id: code(b"Crvs"), name: "Curves...", command: "image.adjustments.curves" },
@@ -263,8 +268,9 @@ fn curves_params(f: &Descriptor) -> Option<J> {
 fn known_params(class: &str, f: Option<&Descriptor>) -> Option<(&'static str, J)> {
     let k = KNOWN.iter().find(|k| k.class == class)?;
     let params = match (class, f) {
-        ("adaptCorrect", None) => json!({}),
+        ("adaptCorrect" | "Fct " | "Frgm", None) => json!({}),
         (_, None) => return None,
+        ("Fct " | "Frgm", Some(_)) => json!({}),
         ("GsnB" | "boxblur" | "Mdn " | "HghP" | "Mxm " | "Mnm ", Some(f)) => json!({"radius": px(f, "Rds ")?}),
         ("MtnB", Some(f)) => json!({"angle": int(f, "Angl")?, "distance": px(f, "Dstn")?}),
         ("UnsM", Some(f)) => json!({"amount": px(f, "Amnt")?, "radius": px(f, "Rds ")?, "threshold": int(f, "Thsh")?}),
@@ -280,7 +286,14 @@ fn known_params(class: &str, f: Option<&Descriptor>) -> Option<(&'static str, J)
             };
             json!({"amount": px(f, "Nose")?, "distribution": dist, "monochromatic": mono, "seed": int(f, "FlRs").unwrap_or(0)})
         }
-        ("Msc ", Some(f)) => json!({"cellSize": px(f, "ClSz")?}),
+        ("Msc " | "Crst" | "Pntl", Some(f)) => json!({"cellSize": px(f, "ClSz")?}),
+        ("ClrH", Some(f)) => json!({
+            "maxRadius": px(f, "Rds ")?,
+            "channel1": int(f, "Ang1").unwrap_or(108),
+            "channel2": int(f, "Ang2").unwrap_or(162),
+            "channel3": int(f, "Ang3").unwrap_or(90),
+            "channel4": int(f, "Ang4").unwrap_or(45),
+        }),
         ("Embs", Some(f)) => json!({"angle": int(f, "Angl")?, "height": int(f, "Hght")?, "amount": int(f, "Amnt")?}),
         ("Lvls", Some(f)) => levels_params(f)?,
         ("Crvs", Some(f)) => curves_params(f)?,
@@ -593,7 +606,14 @@ fn fltr_for(k: &Known, p: &J) -> Result<Option<Descriptor>, String> {
                 .with("Mnch", Value::Boolean(p.get("monochromatic").and_then(J::as_bool).unwrap_or(false)))
                 .with("FlRs", pi(p, "seed", 0.0))
         }
-        "Msc " => d.with("ClSz", unit(b"#Pxl", pf(p, "cellSize", 10.0))),
+        "Msc " | "Crst" | "Pntl" => d.with("ClSz", unit(b"#Pxl", pf(p, "cellSize", 10.0))),
+        "ClrH" => d
+            .with("Rds ", pi(p, "maxRadius", 8.0))
+            .with("Ang1", pi(p, "channel1", 108.0))
+            .with("Ang2", pi(p, "channel2", 162.0))
+            .with("Ang3", pi(p, "channel3", 90.0))
+            .with("Ang4", pi(p, "channel4", 45.0)),
+        "Fct " | "Frgm" => return Ok(None),
         "Embs" => d.with("Angl", pi(p, "angle", 135.0)).with("Hght", pi(p, "height", 3.0)).with("Amnt", pi(p, "amount", 100.0)),
         "Lvls" => d.with("Adjs", adjustments(p, false)?),
         "Crvs" => d.with("Adjs", adjustments(p, true)?),
@@ -1023,6 +1043,11 @@ mod tests {
             sf("filter.other.maximum", json!({"radius": 2.0})),
             sf("filter.other.minimum", json!({"radius": 2.0})),
             sf("filter.pixelate.mosaic", json!({"cellSize": 8.0})),
+            sf("filter.pixelate.crystallize", json!({"cellSize": 12.0})),
+            sf("filter.pixelate.pointillize", json!({"cellSize": 6.0})),
+            sf("filter.pixelate.colorHalftone", json!({"maxRadius": 8.0, "channel1": 108, "channel2": 162, "channel3": 90, "channel4": 45})),
+            sf("filter.pixelate.facet", json!({})),
+            sf("filter.pixelate.fragment", json!({})),
             sf("filter.stylize.emboss", json!({"angle": 135, "height": 3, "amount": 100})),
             sf("image.adjustments.levels", json!({"inBlack": 20, "inWhite": 220, "gamma": 1.4, "red": {"inBlack": 0, "inWhite": 255, "gamma": 0.8}})),
             sf("image.adjustments.curves", json!({"points": [[0.0, 0.0], [64.0, 40.0], [255.0, 255.0]], "blue": [[0.0, 20.0], [255.0, 235.0]]})),
@@ -1281,7 +1306,8 @@ mod tests {
     /// and comes back as the same projective map; an affine one reads back as no perspective.
     #[test]
     fn perspective_placement_round_trips_through_sold() {
-        let h = talos_photoshop_algo::transform::Homography::rect_to_quad([0.0, 0.0, 64.0, 32.0], [[10.0, 5.0], [80.0, 8.0], [70.0, 50.0], [12.0, 40.0]]).unwrap();
+        let h =
+            talos_photoshop_algo::transform::Homography::rect_to_quad([0.0, 0.0, 64.0, 32.0], [[10.0, 5.0], [80.0, 8.0], [70.0, 50.0], [12.0, 40.0]]).unwrap();
         let mut w = Vec::new();
         let mut spec = PlacedSpec {
             idnt: "id",
@@ -1320,7 +1346,8 @@ mod tests {
         assert!(quad_moved(&template, &spec), "moved half a pixel");
         spec.transform = t;
         spec.perspective =
-            talos_photoshop_algo::transform::Homography::rect_to_quad([0.0, 0.0, 20.0, 10.0], [[3.0, 4.0], [23.0, 4.0], [20.0, 12.0], [3.0, 14.0]]).map(|h| h.0);
+            talos_photoshop_algo::transform::Homography::rect_to_quad([0.0, 0.0, 20.0, 10.0], [[3.0, 4.0], [23.0, 4.0], [20.0, 12.0], [3.0, 14.0]])
+                .map(|h| h.0);
         assert!(quad_moved(&template, &spec), "one corner moved (Distort)");
         assert!(quad_moved(&Descriptor::new("null"), &spec), "no stored quad");
     }

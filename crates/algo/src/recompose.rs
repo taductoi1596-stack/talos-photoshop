@@ -42,11 +42,7 @@ pub fn parse_aspect_ratio(spec: &str) -> Option<(f64, f64)> {
     let sep = trimmed.find(':').or_else(|| trimmed.find('/')).or_else(|| trimmed.find('x'))?;
     let aw: f64 = trimmed[..sep].trim().parse().ok()?;
     let ah: f64 = trimmed[sep + 1..].trim().parse().ok()?;
-    if aw.is_finite() && ah.is_finite() && aw > 0.0 && ah > 0.0 {
-        Some((aw, ah))
-    } else {
-        None
-    }
+    if aw.is_finite() && ah.is_finite() && aw > 0.0 && ah > 0.0 { Some((aw, ah)) } else { None }
 }
 
 /// Computes target `(width, height)` matching `(aspect_w, aspect_h)` while roughly preserving
@@ -54,11 +50,7 @@ pub fn parse_aspect_ratio(spec: &str) -> Option<(f64, f64)> {
 pub fn target_dimensions_for_aspect(src_w: u32, src_h: u32, aspect_w: f64, aspect_h: f64, max_side: u32) -> (u32, u32) {
     let sw = f64::from(src_w.max(1));
     let sh = f64::from(src_h.max(1));
-    let ratio = if aspect_w.is_finite() && aspect_h.is_finite() && aspect_w > 0.0 && aspect_h > 0.0 {
-        aspect_w / aspect_h
-    } else {
-        sw / sh
-    };
+    let ratio = if aspect_w.is_finite() && aspect_h.is_finite() && aspect_w > 0.0 && aspect_h > 0.0 { aspect_w / aspect_h } else { sw / sh };
     let area = sw * sh;
     let mut tw = (area * ratio).sqrt();
     let mut th = tw / ratio;
@@ -99,11 +91,7 @@ pub fn saliency_protect_map(w: usize, h: usize, ch: usize, img: &[f32], selectio
             let nx = ((x as f32 + 0.5) / fw - 0.5) * 2.0;
             let center_w = (-0.55 * (nx * nx + ny * ny)).exp();
             let i = y * w + x;
-            let alpha = if has_alpha {
-                img.get(i * ch + ch - 1).copied().unwrap_or(1.0).clamp(0.0, 1.0)
-            } else {
-                1.0
-            };
+            let alpha = if has_alpha { img.get(i * ch + ch - 1).copied().unwrap_or(1.0).clamp(0.0, 1.0) } else { 1.0 };
             let g_norm = (grad.get(i).copied().unwrap_or(0.0) / max_g).clamp(0.0, 1.0);
             let s_val = skin.get(i).copied().unwrap_or(0.0);
             let sel = selection_mask.and_then(|m| m.get(i).copied()).unwrap_or(0.0).clamp(0.0, 1.0);
@@ -184,15 +172,7 @@ pub fn detect_subject_box(w: usize, h: usize, saliency: &[f32]) -> SubjectBox {
         return fallback;
     }
 
-    SubjectBox {
-        x0,
-        y0,
-        x1,
-        y1,
-        cx: (sum_x / sum_w) as f32,
-        cy: (sum_y / sum_w) as f32,
-        total_mass: sum_w as f32,
-    }
+    SubjectBox { x0, y0, x1, y1, cx: (sum_x / sum_w) as f32, cy: (sum_y / sum_w) as f32, total_mass: sum_w as f32 }
 }
 
 /// Computes a non-distorting recomposition plan placing the protected subject cleanly into `dst_w x dst_h`.
@@ -215,11 +195,7 @@ pub fn plan_recomposition(
     let subj_h = (subject.y1.saturating_sub(subject.y0)).max(1) as f32;
     let fit_subject = ((dw * 0.90) / subj_w).min((dh * 0.90) / subj_h);
     let cover_min = (dw / sw).min(dh / sh);
-    let scale = if protect_subject {
-        cover_min.max((dw / sw).min(dh / sh)).min(fit_subject).clamp(0.15, 4.0)
-    } else {
-        cover_min.clamp(0.15, 4.0)
-    };
+    let scale = if protect_subject { cover_min.max((dw / sw).min(dh / sh)).min(fit_subject).clamp(0.15, 4.0) } else { cover_min.clamp(0.15, 4.0) };
 
     let scaled_w = ((sw * scale).round() as usize).max(1);
     let scaled_h = ((sh * scale).round() as usize).max(1);
@@ -260,18 +236,7 @@ pub fn plan_recomposition(
         offset_y = offset_y.clamp(0, (dst_h - seam_carved_h) as i32);
     }
 
-    RecomposePlan {
-        src_w,
-        src_h,
-        dst_w,
-        dst_h,
-        subject,
-        scale,
-        offset_x,
-        offset_y,
-        seam_carved_w,
-        seam_carved_h,
-    }
+    RecomposePlan { src_w, src_h, dst_w, dst_h, subject, scale, offset_x, offset_y, seam_carved_w, seam_carved_h }
 }
 
 /// Bilinearly resamples `img` (`w x h x ch`) to `nw x nh x ch`.
@@ -310,17 +275,7 @@ pub fn execute_recompose(
     let resampled = resample_bilinear(w, h, ch, img, scaled_w, scaled_h);
     let content = if plan.seam_carved_w != scaled_w || plan.seam_carved_h != scaled_h {
         let prot_scaled = resample_bilinear(w, h, 1, &saliency, scaled_w, scaled_h);
-        carve_with(
-            scaled_w,
-            scaled_h,
-            ch,
-            &resampled,
-            Some(&prot_scaled),
-            plan.seam_carved_w,
-            plan.seam_carved_h,
-            &Interrupt::NONE,
-        )
-        .unwrap_or(resampled)
+        carve_with(scaled_w, scaled_h, ch, &resampled, Some(&prot_scaled), plan.seam_carved_w, plan.seam_carved_h, &Interrupt::NONE).unwrap_or(resampled)
     } else {
         resampled
     };

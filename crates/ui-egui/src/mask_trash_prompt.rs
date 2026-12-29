@@ -8,8 +8,8 @@
 //! applies (or deletes the vector mask), `ui.dialog.set` with `"choice": "delete"` then
 //! `ui.dialog.confirm` deletes a layer mask, and `ui.dialog.cancel` keeps the mask.
 
-use talos_photoshop_doc::LayerId;
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::LayerId;
 
 use crate::TalosPhotoshopApp;
 use crate::mask_thumbs_ui::MaskKind;

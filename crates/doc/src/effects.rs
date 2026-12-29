@@ -5,8 +5,8 @@
 //! direction the light comes *from* (Photoshop convention). Sizes and
 //! distances are in pixels, opacities and percentages in `0..=1`.
 
-use talos_photoshop_color::{BlendMode, Color};
 use serde::{Deserialize, Serialize};
+use talos_photoshop_color::{BlendMode, Color};
 
 use crate::adjust::CurvePoint;
 

@@ -1,10 +1,10 @@
 //! Filters refuse a pixel-locked (or fully locked) layer and leave it unchanged, as painting
 //! does (#1102).
 
+use serde_json::json;
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_engine::Session;
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 fn layered() -> Session {
     let mut s = Session::new();

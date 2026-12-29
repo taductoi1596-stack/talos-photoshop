@@ -4,8 +4,8 @@
 //! drag it up or down its own stack to reorder it).
 
 use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
-use talos_photoshop_doc::{BlendMode, Document, Layer, LayerContent, LayerId, SmartObject};
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::{BlendMode, Document, Layer, LayerContent, LayerId, SmartObject};
 
 use crate::state::DialogKind;
 use crate::theme::Tokens;
@@ -66,18 +66,8 @@ pub fn thumb_badge(ui: &egui::Ui, l: &Layer, thumb: Rect) {
             let sparkle_color = Color32::from_rgb(180, 140, 255);
             let outer = 3.8_f32;
             let inner = 1.1_f32;
-            let v_diamond = vec![
-                pos2(c.x, c.y - outer),
-                pos2(c.x + inner, c.y),
-                pos2(c.x, c.y + outer),
-                pos2(c.x - inner, c.y),
-            ];
-            let h_diamond = vec![
-                pos2(c.x - outer, c.y),
-                pos2(c.x, c.y - inner),
-                pos2(c.x + outer, c.y),
-                pos2(c.x, c.y + inner),
-            ];
+            let v_diamond = vec![pos2(c.x, c.y - outer), pos2(c.x + inner, c.y), pos2(c.x, c.y + outer), pos2(c.x - inner, c.y)];
+            let h_diamond = vec![pos2(c.x - outer, c.y), pos2(c.x, c.y - inner), pos2(c.x + outer, c.y), pos2(c.x, c.y + inner)];
             ui.painter().add(egui::Shape::convex_polygon(v_diamond, sparkle_color, Stroke::NONE));
             ui.painter().add(egui::Shape::convex_polygon(h_diamond, sparkle_color, Stroke::NONE));
         }
@@ -105,19 +95,14 @@ pub fn filter_rows(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, l: &Layer, de
     }
     let t = Tokens::get(ui.ctx());
     let indent = 30.0 + depth as f32 * 14.0 + 34.0;
-    let Some((active, doc_id, doc, sf_collapsed)) = app
-        .session
-        .active()
-        .map(|st| (st.active_layer == Some(l.id), st.doc.id, st.doc.clone(), st.smart_filters_collapsed.contains(&l.id)))
+    let Some((active, doc_id, doc, sf_collapsed)) =
+        app.session.active().map(|st| (st.active_layer == Some(l.id), st.doc.id, st.doc.clone(), st.smart_filters_collapsed.contains(&l.id)))
     else {
         return;
     };
     let picked = ui.ctx().data(|d| d.get_temp::<FilterDrag>(selected_key(doc_id)));
-    let rows: Box<dyn Iterator<Item = Option<usize>>> = if sf_collapsed {
-        Box::new(std::iter::once(None))
-    } else {
-        Box::new(std::iter::once(None).chain((0..sm.smart_filters.len()).rev().map(Some)))
-    };
+    let rows: Box<dyn Iterator<Item = Option<usize>>> =
+        if sf_collapsed { Box::new(std::iter::once(None)) } else { Box::new(std::iter::once(None).chain((0..sm.smart_filters.len()).rev().map(Some))) };
     let mut open_editor_req: Option<usize> = None;
     let mut open_blend_req: Option<usize> = None;
     for index in rows {
@@ -594,10 +579,7 @@ mod tests {
 
         let mut gen_layer = pixel.clone();
         gen_layer.name = "Renamed Layer".to_string();
-        gen_layer.generative = Some(talos_photoshop_doc::GenerativeData {
-            prompt: "con mèo".into(),
-            ..Default::default()
-        });
+        gen_layer.generative = Some(talos_photoshop_doc::GenerativeData { prompt: "con mèo".into(), ..Default::default() });
         assert_eq!(thumb_badge_kind(&gen_layer), Some(ThumbBadge::Generative));
     }
 

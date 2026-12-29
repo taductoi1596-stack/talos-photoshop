@@ -11,9 +11,9 @@
 
 use std::collections::HashSet;
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{Document, LayerContent, LayerId};
 use talos_photoshop_text::spell::Dictionary;
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, layer_param};
 use crate::type_cmds::{check_text_unlocked, norm_text, refresh, replace_text};

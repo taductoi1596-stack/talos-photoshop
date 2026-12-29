@@ -1,5 +1,5 @@
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 fn select(s: &mut Session, id: u64, mode: &str) {
     s.execute("layer.select", json!({"layer": id, "mode": mode})).unwrap();

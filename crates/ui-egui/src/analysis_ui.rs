@@ -9,9 +9,9 @@
 //! shares them; this module only maps pointer input and draws the numbered markers.
 
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, RichText, Stroke, pos2, vec2};
-use talos_photoshop_doc::{Document, Ruler};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::{Document, Ruler};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};
@@ -647,7 +647,15 @@ pub(crate) fn title_row(ui: &mut egui::Ui, title: &str) -> bool {
 }
 
 /// A floating panel window; `movable` follows Window › Workspace › Lock Workspace.
-pub(crate) fn panel_window(app: &TalosPhotoshopApp, ctx: &egui::Context, id: &str, title: &str, offset: egui::Vec2, width: f32, body: impl FnOnce(&mut egui::Ui)) {
+pub(crate) fn panel_window(
+    app: &TalosPhotoshopApp,
+    ctx: &egui::Context,
+    id: &str,
+    title: &str,
+    offset: egui::Vec2,
+    width: f32,
+    body: impl FnOnce(&mut egui::Ui),
+) {
     let t = Tokens::get(ctx);
     let canvas = app.last_canvas_rect;
     egui::Window::new(title)

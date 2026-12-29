@@ -6,8 +6,8 @@
 //! can go below it (Layer › Arrange, Reverse, dragging in the Layers panel); Layer from Background
 //! (`layer.new.layerFromBackground`) turns it back into a normal layer that moves freely.
 
-use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

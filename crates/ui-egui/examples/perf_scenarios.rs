@@ -16,6 +16,7 @@
 use std::time::Instant;
 
 use eframe::egui_wgpu::RenderState;
+use serde_json::{Value, json};
 use talos_photoshop_algo::liquify::{LiquifyField, LiquifyStroke, LiquifyTool, ProxyImage, auto_cell};
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_engine::Session;
@@ -23,7 +24,6 @@ use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
 use talos_photoshop_testkit::perf::{RssSampler, report, row, write_report};
 use talos_photoshop_ui_egui::gpu_canvas::GpuCanvas;
-use serde_json::{Value, json};
 
 type Res<T> = Result<T, String>;
 
@@ -62,8 +62,8 @@ fn photo_jpeg(w: u32, h: u32) -> Res<Vec<u8>> {
             }
         }
     });
-    let img =
-        talos_photoshop_codecs::Image::from_raw(w, h, talos_photoshop_codecs::ChannelLayout::Rgb, talos_photoshop_codecs::SampleType::U8, px).map_err(|e| e.to_string())?;
+    let img = talos_photoshop_codecs::Image::from_raw(w, h, talos_photoshop_codecs::ChannelLayout::Rgb, talos_photoshop_codecs::SampleType::U8, px)
+        .map_err(|e| e.to_string())?;
     talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Jpeg, &Default::default()).map_err(|e| e.to_string())
 }
 

@@ -1,8 +1,8 @@
+use serde_json::json;
+use std::time::Instant;
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, Layer, Size};
 use talos_photoshop_raster::from_rgba;
-use serde_json::json;
-use std::time::Instant;
 
 use super::*;
 

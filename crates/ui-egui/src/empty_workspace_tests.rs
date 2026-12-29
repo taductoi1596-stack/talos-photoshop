@@ -10,7 +10,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
 use crate::file_dialog::{FileDialogReply, FileDialogRequest};
-use crate::{TalosPhotoshopApp, Services};
+use crate::{Services, TalosPhotoshopApp};
 
 type Requests = Rc<RefCell<Vec<(FileDialogRequest, FileDialogReply)>>>;
 

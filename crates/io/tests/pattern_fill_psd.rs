@@ -28,7 +28,11 @@ fn doc(mode: ColorMode, depth: SampleType) -> Document {
 /// as Edit › Fill would paint it: an RGB pattern is grey in a Grayscale document).
 fn max_diff(d: &Document, back: &Document) -> f32 {
     let fmt = d.pixel_format();
-    let want = talos_photoshop_compose::flatten(d).px.iter().map(|p| talos_photoshop_raster::to_rgba(&fmt, &talos_photoshop_raster::from_rgba(&fmt, *p))).collect::<Vec<_>>();
+    let want = talos_photoshop_compose::flatten(d)
+        .px
+        .iter()
+        .map(|p| talos_photoshop_raster::to_rgba(&fmt, &talos_photoshop_raster::from_rgba(&fmt, *p)))
+        .collect::<Vec<_>>();
     let got = talos_photoshop_compose::flatten(back);
     want.iter().zip(&got.px).flat_map(|(p, q)| p.iter().zip(q).map(|(u, v)| (u - v).abs())).fold(0.0, f32::max)
 }

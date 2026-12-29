@@ -1,7 +1,7 @@
 use super::*;
+use std::time::Instant;
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_raster::{Interrupt, Surface};
-use std::time::Instant;
 
 #[path = "reference.rs"]
 pub(super) mod reference;
@@ -308,7 +308,8 @@ fn cancellation_stops_inside_a_tile_before_publishing() {
 #[ignore = "release full-operation baseline/candidate comparison; run alone"]
 fn unsharp_performance() {
     let number = |name: &str, default: i32| std::env::var(name).ok().and_then(|s| s.parse::<i32>().ok()).unwrap_or(default);
-    let (w, h, reps) = (number("TALOS_PHOTOSHOP_UNSHARP_WIDTH", 1500), number("TALOS_PHOTOSHOP_UNSHARP_HEIGHT", 1000), number("TALOS_PHOTOSHOP_UNSHARP_REPS", 5));
+    let (w, h, reps) =
+        (number("TALOS_PHOTOSHOP_UNSHARP_WIDTH", 1500), number("TALOS_PHOTOSHOP_UNSHARP_HEIGHT", 1000), number("TALOS_PHOTOSHOP_UNSHARP_REPS", 5));
     assert!((1..=8192).contains(&w) && (1..=8192).contains(&h) && (1..=15).contains(&reps));
     let depth = match number("TALOS_PHOTOSHOP_UNSHARP_DEPTH", 8) {
         8 => SampleType::U8,

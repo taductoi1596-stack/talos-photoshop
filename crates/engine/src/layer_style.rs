@@ -1,12 +1,12 @@
 //! `layer.layerStyle.*` commands: add/replace layer effects on a layer.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{BlendMode, Color};
 use talos_photoshop_doc::adjust::CurvePoint;
 use talos_photoshop_doc::{
     Bevel, BevelStyle, BevelTechnique, Contour, Effect, FxCommon, FxPaint, Glow, GlowSource, GlowTechnique, Gradient, GradientStyle, Satin, Shadow, StrokeFx,
     StrokePosition,
 };
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, blend_from_str};
 use crate::presets::{always, bad};
@@ -489,7 +489,8 @@ pub fn contour_to_shc(contour: &Contour) -> Result<Vec<u8>> {
         .enumerate()
         .map(|(i, p)| talos_photoshop_psd::shc::ShcPoint { input: p.input * 255.0, output: p.output * 255.0, continuous: !contour.is_corner(i) })
         .collect();
-    talos_photoshop_psd::shc::write(&[talos_photoshop_psd::shc::ShcContour { name, points }]).map_err(|e| EngineError::Other(format!("can't write the contour: {e}")))
+    talos_photoshop_psd::shc::write(&[talos_photoshop_psd::shc::ShcContour { name, points }])
+        .map_err(|e| EngineError::Other(format!("can't write the contour: {e}")))
 }
 
 /// An effect of `kind` with its factory settings (before params are applied).
@@ -1154,11 +1155,7 @@ fn contour_add(s: &mut Session, p: &Value) -> Result<Value> {
             points: vec![CurvePoint { input: 0.0, output: 0.0 }, CurvePoint { input: 1.0, output: 1.0 }],
             corners: vec![],
         },
-        Contour::Custom { points, corners, .. } => Contour::Custom {
-            name: name.to_string(),
-            points,
-            corners,
-        },
+        Contour::Custom { points, corners, .. } => Contour::Custom { name: name.to_string(), points, corners },
     };
     if let Some(existing) = s.presets.contours.iter_mut().find(|x| match x {
         Contour::Linear => false,
@@ -1184,20 +1181,28 @@ fn contour_delete(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(CMD, format!("no user contour at index {idx}")));
     }
     let name = p.get("name").and_then(Value::as_str).ok_or_else(|| bad(CMD, "give `name` or `index`"))?;
-    let pos = s.presets.contours.iter().position(|x| match x {
-        Contour::Linear => name == "Linear",
-        Contour::Custom { name: n, .. } => n == name,
-    }).ok_or_else(|| bad(CMD, format!("no user contour named `{name}`")))?;
+    let pos = s
+        .presets
+        .contours
+        .iter()
+        .position(|x| match x {
+            Contour::Linear => name == "Linear",
+            Contour::Custom { name: n, .. } => n == name,
+        })
+        .ok_or_else(|| bad(CMD, format!("no user contour named `{name}`")))?;
     let removed = s.presets.contours.remove(pos);
     s.presets_changed();
     Ok(contour_param(&removed))
 }
 
 fn contour_list(s: &mut Session, _: &Value) -> Result<Value> {
-    let mut all: Vec<Value> = CONTOURS.iter().map(|(n, _)| {
-        let c = builtin_contour(n).unwrap_or_default();
-        json!({"name": n, "contour": contour_param(&c), "builtin": true})
-    }).collect();
+    let mut all: Vec<Value> = CONTOURS
+        .iter()
+        .map(|(n, _)| {
+            let c = builtin_contour(n).unwrap_or_default();
+            json!({"name": n, "contour": contour_param(&c), "builtin": true})
+        })
+        .collect();
     for c in &s.presets.contours {
         let name = match c {
             Contour::Linear => "Linear",
@@ -1514,7 +1519,10 @@ mod tests {
         // An imported contour with an unknown name survives the same round trip.
         let imported = Contour::Custom {
             name: "Photoshop contour".into(),
-            points: vec![talos_photoshop_doc::adjust::CurvePoint { input: 0.0, output: 1.0 }, talos_photoshop_doc::adjust::CurvePoint { input: 1.0, output: 0.0 }],
+            points: vec![
+                talos_photoshop_doc::adjust::CurvePoint { input: 0.0, output: 1.0 },
+                talos_photoshop_doc::adjust::CurvePoint { input: 1.0, output: 0.0 },
+            ],
             corners: vec![],
         };
         let mut carried = before[0].clone();

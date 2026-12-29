@@ -7,13 +7,13 @@
 //! layers with locked transparency; the Background Eraser refuses them. Both respect the selection,
 //! work in the layer's own colour model and depth, and are one undo step per click / stroke.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::selection as sel;
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_paint::Stroke;
 use talos_photoshop_paint::bg_erase::{BgEraseSettings, apply_background_eraser};
 use talos_photoshop_paint::replace::{Limits, Sampling};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

@@ -12,11 +12,11 @@
 use std::sync::Arc;
 
 use egui::{Color32, CursorIcon, Pos2, Stroke, pos2, vec2};
+use serde_json::json;
 use talos_photoshop_algo::transform::Homography;
 use talos_photoshop_doc::{DocId, Document, LayerContent, LayerId};
 use talos_photoshop_engine::jobs::{JobEvent, JobId, JobOutcome};
 use talos_photoshop_geom::warp::{BezierMesh, Warp, WarpStyle};
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};
@@ -668,8 +668,10 @@ pub fn enter_warp(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
     if app.ui.transform.as_ref().is_some_and(|t| t.warp.is_none()) && warps_type(app) {
         return enter_type_warp(app, ctx);
     }
-    let existing =
-        app.session.active().and_then(|d| d.doc.layer(LayerId(app.ui.transform.as_ref()?.layer)).and_then(talos_photoshop_engine::warp_cmds::smart_warp_doc_space));
+    let existing = app
+        .session
+        .active()
+        .and_then(|d| d.doc.layer(LayerId(app.ui.transform.as_ref()?.layer)).and_then(talos_photoshop_engine::warp_cmds::smart_warp_doc_space));
     let Some(t) = app.ui.transform.as_mut() else { return };
     // Warp moves layers and paths (#3027): a lone mask or channel keeps the box.
     if t.warp.is_some() || t.target.is_some() {
@@ -2271,7 +2273,11 @@ pub(crate) fn draw_selection(
 /// pixels per document pixel. `None` for a layer without a style (also once it is switched off
 /// while the box is open) or a hidden one: the bare pixels are drawn instead. The style, opacity
 /// and fill are the layer's as they are now, so edits made while the box is open show.
-pub(crate) fn styled_frame(app: &TalosPhotoshopApp, zoom: f32, dragging: bool) -> Option<(&crate::transform_fx::StyledPreview, crate::transform_fx::Frame<'_>)> {
+pub(crate) fn styled_frame(
+    app: &TalosPhotoshopApp,
+    zoom: f32,
+    dragging: bool,
+) -> Option<(&crate::transform_fx::StyledPreview, crate::transform_fx::Frame<'_>)> {
     let (t, pv) = (app.ui.transform.as_ref()?, app.transform_preview.as_ref()?);
     let styled = pv.styled.as_ref().filter(|_| t.warp.is_none())?;
     let st = app.session.active().filter(|st| st.doc.id == pv.doc.id)?;

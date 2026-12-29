@@ -281,7 +281,12 @@ pub fn import_with_svg_group_depth_and_interrupt(
 fn import_stages(name: &str, bytes: &[u8], ctl: &talos_photoshop_raster::Interrupt, max_group_depth: usize) -> Result<ImportResult, IoError> {
     // A declared native extension must reach its loader so malformed bundles retain format errors.
     if has_extension(name, talos_photoshop_format::EXTENSION) || talos_photoshop_format::is_pcraft(bytes) {
-        return Ok(ImportResult { document: talos_photoshop_format::load_from_bytes(bytes)?, warnings: Vec::new(), source_read_only: false, preview_only: false });
+        return Ok(ImportResult {
+            document: talos_photoshop_format::load_from_bytes(bytes)?,
+            warnings: Vec::new(),
+            source_read_only: false,
+            preview_only: false,
+        });
     }
     if is_psd(bytes) {
         let file = PsdFile::from_bytes(bytes)?;

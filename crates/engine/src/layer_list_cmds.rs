@@ -2,8 +2,8 @@
 //! it, buried among history, channels and much more; an agent looking for the layers' ids looks
 //! for a `layer.*` command first.
 
-use talos_photoshop_doc::{Layer, LayerContent, LayerId};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Layer, LayerContent, LayerId};
 
 use crate::commands::CommandSpec;
 use crate::{DocState, EngineError, Result, Session};

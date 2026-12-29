@@ -4,8 +4,8 @@
 use egui::{Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use talos_photoshop_doc::{Effect, LayerContent};
 use serde_json::json;
+use talos_photoshop_doc::{Effect, LayerContent};
 
 use super::{Indicator, RowRects, layout, recorded};
 use crate::TalosPhotoshopApp;
@@ -239,7 +239,8 @@ fn dragging_down_the_eyes_sweeps_visibility_without_reordering() {
         }
         let mut h = harness(s, 1.0, "promedium", 290.0);
         let order = |h: &Harness<'_, TalosPhotoshopApp>| h.state().session.active().unwrap().doc.layers.iter().map(|l| l.id).collect::<Vec<_>>();
-        let visible = |h: &Harness<'_, TalosPhotoshopApp>, id: u64| h.state().session.active().unwrap().doc.layer(talos_photoshop_doc::LayerId(id)).unwrap().visible;
+        let visible =
+            |h: &Harness<'_, TalosPhotoshopApp>, id: u64| h.state().session.active().unwrap().doc.layer(talos_photoshop_doc::LayerId(id)).unwrap().visible;
         let steps = |h: &Harness<'_, TalosPhotoshopApp>| h.state().session.active().unwrap().history.past_len();
         let (before, steps_before) = (order(&h), steps(&h));
         // Rows top to bottom: L3, L2, L1, L0, Background.
@@ -517,8 +518,9 @@ fn press_drag_release_on_the_fx_button_opens_that_style() {
     s.execute("file.new", json!({"width": 64, "height": 48})).unwrap();
     s.execute("layer.new.layer", json!({})).unwrap();
     let mut h = harness(s, 1.0, "promedium", 290.0);
-    let styles =
-        |h: &Harness<'_, TalosPhotoshopApp>| h.state().ui.dialogs.iter().filter(|d| d.kind == crate::state::DialogKind::LayerStyle).cloned().collect::<Vec<_>>();
+    let styles = |h: &Harness<'_, TalosPhotoshopApp>| {
+        h.state().ui.dialogs.iter().filter(|d| d.kind == crate::state::DialogKind::LayerStyle).cloned().collect::<Vec<_>>()
+    };
     let button = h.get_by_label("Add a layer style").rect().center();
     h.event(egui::Event::PointerMoved(button));
     h.run_steps(1);

@@ -19,9 +19,9 @@
 use std::time::Instant;
 
 use eframe::egui_wgpu::RenderState;
+use serde_json::{Value, json};
 use talos_photoshop_engine::Session;
 use talos_photoshop_ui_egui::gpu_canvas::GpuCanvas;
-use serde_json::{Value, json};
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())

@@ -14,11 +14,11 @@
 use std::hash::{Hash, Hasher};
 
 use egui::{Align2, Color32, FontId, Rect as ERect, Sense, Stroke, TextureHandle, pos2, vec2};
+use serde_json::{Map, Value, json};
 use talos_photoshop_algo::{FilterParams, GALLERY_CATEGORIES, GalleryFilter};
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Interrupt, Surface};
-use serde_json::{Map, Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::edit_history::{EditHistory, Step};

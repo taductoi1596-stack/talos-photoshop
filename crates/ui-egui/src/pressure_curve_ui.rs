@@ -4,8 +4,8 @@
 //! Drag a point to move it, click empty space to add one, right-click a point to remove it.
 
 use egui::{Pos2, Sense, Stroke, Vec2, pos2};
-use talos_photoshop_engine::prefs::PressureCurve;
 use serde_json::{Value, json};
+use talos_photoshop_engine::prefs::PressureCurve;
 
 use crate::theme::Tokens;
 

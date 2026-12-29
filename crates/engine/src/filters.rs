@@ -4,11 +4,11 @@
 //! smart object, recording a smart filter), respects the selection, and is
 //! undoable. `filter.lastFilter` re-runs the most recent filter command.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::{
     self as algo, Distribution, FilterParams, PolarMode, Preserve, RadialMethod, RadialQuality, RippleSize, SpherizeMode, UndefinedAreas, WaveType,
 };
 use talos_photoshop_doc::{LayerContent, SmartFilter};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -290,8 +290,13 @@ pub(crate) fn run_filter(s: &mut Session, id: &str, p: &Value) -> Result<Value> 
                 LayerContent::Raster(surf) => surf,
                 LayerContent::Smart(_) => {
                     // Non-destructive: record the filter and re-render the smart object from its source.
-                    let sf =
-                        SmartFilter { command: id.clone(), params: params.clone(), blend: talos_photoshop_color::BlendMode::Normal, opacity: 1.0, visible: true };
+                    let sf = SmartFilter {
+                        command: id.clone(),
+                        params: params.clone(),
+                        blend: talos_photoshop_color::BlendMode::Normal,
+                        opacity: 1.0,
+                        visible: true,
+                    };
                     return crate::smart_cmds::add_smart_filter(doc, layer, sf, selection.as_ref()).map(|()| fp);
                 }
                 _ => return Err(EngineError::Other("not a pixel layer".into())),
@@ -421,11 +426,7 @@ pub fn specs() -> Vec<CommandSpec> {
             },
             run: |s, _| {
                 let (id, params) = last_filter(s).ok_or_else(|| EngineError::Other("no filter applied yet".into()))?;
-                if id == crate::plugin_cmds::RUN {
-                    s.execute(&id, params)
-                } else {
-                    run_filter(s, &id, &params)
-                }
+                if id == crate::plugin_cmds::RUN { s.execute(&id, params) } else { run_filter(s, &id, &params) }
             },
             journal: true,
         },

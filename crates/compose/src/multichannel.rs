@@ -128,10 +128,7 @@ mod tests {
         // Spot channel: Pantone Red (Color::rgb(1.0, 0.0, 0.0)) with solidity 0.0
         let mut spot_surf = Surface::new(fmt);
         spot_surf.write_region(Rect::new(0, 0, 2, 1), &[0.0, 1.0]);
-        doc.channels.push(AlphaChannel {
-            spot: Some((Color::rgb(1.0, 0.0, 0.0), 0.0)),
-            ..AlphaChannel::new("PANTONE Red", spot_surf)
-        });
+        doc.channels.push(AlphaChannel { spot: Some((Color::rgb(1.0, 0.0, 0.0), 0.0)), ..AlphaChannel::new("PANTONE Red", spot_surf) });
 
         let r = crate::flatten(&doc);
         // Pixel 0 (no spot ink): remains white [1.0, 1.0, 1.0, 1.0]

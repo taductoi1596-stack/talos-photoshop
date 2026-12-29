@@ -283,7 +283,8 @@ fn unusable_previews_keep_the_neutral_fallback() {
         let r = import("DSC_0003.NEF", &bytes).unwrap();
         assert!(fallback(&r.warnings) && !fitted(&r.warnings), "preview {i}: {:?}", r.warnings);
         let (tuned, wb) =
-            talos_photoshop_io::raw::import_raw_tuned("DSC_0003.NEF", &bytes, &talos_photoshop_io::raw::RawTuning { exposure: 0.5, ..Default::default() }).unwrap();
+            talos_photoshop_io::raw::import_raw_tuned("DSC_0003.NEF", &bytes, &talos_photoshop_io::raw::RawTuning { exposure: 0.5, ..Default::default() })
+                .unwrap();
         assert!(!wb && fallback(&tuned.warnings) && !fitted(&tuned.warnings), "preview {i}: {:?}", tuned.warnings);
         assert_eq!(tuned.document.depth, SampleType::U16);
     }
@@ -370,7 +371,19 @@ fn per_camera_raw_coverage_reported() {
     assert_eq!(talos_photoshop_raw::identify(&dng).map(|f| f.name()), Some("DNG"));
 
     // CR2
-    let cr2 = Cr2Spec { width: 32, height: 16, data: vec![1000; 32 * 16], precision: 14, components: 2, slices: vec![16, 16], borders: None, wb_rggb: None, orientation: 1, model_id: None }.build();
+    let cr2 = Cr2Spec {
+        width: 32,
+        height: 16,
+        data: vec![1000; 32 * 16],
+        precision: 14,
+        components: 2,
+        slices: vec![16, 16],
+        borders: None,
+        wb_rggb: None,
+        orientation: 1,
+        model_id: None,
+    }
+    .build();
     assert_eq!(talos_photoshop_raw::identify(&cr2).map(|f| f.name()), Some("CR2"));
 
     // CR3 magic container (ISO-BMFF with ftypcrx )

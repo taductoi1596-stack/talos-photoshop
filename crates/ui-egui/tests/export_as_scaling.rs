@@ -6,8 +6,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_ui_egui::{FileDialogAnswer, FileDialogRequest, TalosPhotoshopApp, Services, menus};
 use serde_json::json;
+use talos_photoshop_ui_egui::{FileDialogAnswer, FileDialogRequest, Services, TalosPhotoshopApp, menus};
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 type Writes = Rc<RefCell<Vec<(String, Vec<u8>)>>>;

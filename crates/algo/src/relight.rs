@@ -1,8 +1,8 @@
 //! Photographic relight: recover shading with a blur (Retinex) and replace it with a
 //! Lambertian lamp whose direction comes from angle / elevation.
 
-use talos_photoshop_geom::Rect;
 use serde::{Deserialize, Serialize};
+use talos_photoshop_geom::Rect;
 
 use crate::Ctx;
 use crate::fxutil::{MAXC, rgba, set_rgba, xy};
@@ -469,10 +469,7 @@ fn relight_3d_rect(src: &Image, out: Rect, ctx: &Ctx, spec: &Relight3dSpec<'_>, 
         let ny = (0.65 * d_macro_y + 0.35 * d_micro_y) * depth_scale;
         let nrm = norm3([nx, ny, 1.0]);
 
-        let est_z = (sample_y(&sbuf, yw, yh, y_rect, x, y) * 0.65 + sample_y(&fbuf, yw, yh, y_rect, x, y) * 0.35 - 0.5)
-            * 0.25
-            * short
-            * (depth_scale / 3.8);
+        let est_z = (sample_y(&sbuf, yw, yh, y_rect, x, y) * 0.65 + sample_y(&fbuf, yw, yh, y_rect, x, y) * 0.35 - 0.5) * 0.25 * short * (depth_scale / 3.8);
         let p3 = [x as f32 + 0.5, y as f32 + 0.5, est_z];
 
         let mut lit = [amb; 3];
@@ -869,13 +866,7 @@ mod tests {
             falloff: 55.0,
             ..Default::default()
         };
-        let fp = FilterParams::Relight3d {
-            lights: vec![left_red, right_blue],
-            ambient: 20.0,
-            depth_strength: 65.0,
-            softness: 25.0,
-            specular: 40.0,
-        };
+        let fp = FilterParams::Relight3d { lights: vec![left_red, right_blue], ambient: 20.0, depth_strength: 65.0, softness: 25.0, specular: 40.0 };
         let out = run(&s, &fp, bounds);
         let px_left = out.pixel(14, 24);
         let px_right = out.pixel(34, 24);
@@ -902,13 +893,7 @@ mod tests {
             intensity: 60.0,
             ..Default::default()
         };
-        let fp3 = FilterParams::Relight3d {
-            lights: vec![left_red, spot, dir],
-            ambient: 25.0,
-            depth_strength: 55.0,
-            softness: 25.0,
-            specular: 30.0,
-        };
+        let fp3 = FilterParams::Relight3d { lights: vec![left_red, spot, dir], ambient: 25.0, depth_strength: 55.0, softness: 25.0, specular: 30.0 };
         let area = output_area(&fp3, s.content_bounds(), bounds, None);
         let full = apply_tiled(&s, &fp3, area, bounds, None, 256, None);
         let tiled = apply_tiled(&s, &fp3, area, bounds, None, 16, None);

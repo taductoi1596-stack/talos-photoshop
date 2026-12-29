@@ -3,8 +3,8 @@
 //! lighting & color harmonization sliders.
 
 use egui::{Color32, Stroke, vec2};
-use talos_photoshop_algo::sky_replace::SkyPreset;
 use serde_json::{Map, Value, json};
+use talos_photoshop_algo::sky_replace::SkyPreset;
 
 use crate::TalosPhotoshopApp;
 
@@ -19,10 +19,7 @@ pub fn owns(fields: &Map<String, Value>) -> bool {
 }
 
 fn field_f32(f: &Map<String, Value>, key: &str, def: f32, lo: f32, hi: f32) -> f32 {
-    f.get(key)
-        .and_then(Value::as_f64)
-        .filter(|v| v.is_finite())
-        .map_or(def, |v| (v as f32).clamp(lo, hi))
+    f.get(key).and_then(Value::as_f64).filter(|v| v.is_finite()).map_or(def, |v| (v as f32).clamp(lo, hi))
 }
 
 fn preset_swatch_colors(preset: SkyPreset) -> (Color32, Color32) {
@@ -54,10 +51,7 @@ pub fn reset(fields: &mut Map<String, Value>) {
 }
 
 pub fn init(_app: &TalosPhotoshopApp, fields: &mut Map<String, Value>) {
-    let valid_preset = fields
-        .get("preset")
-        .and_then(Value::as_str)
-        .is_some_and(|s| SkyPreset::from_id(s).is_some());
+    let valid_preset = fields.get("preset").and_then(Value::as_str).is_some_and(|s| SkyPreset::from_id(s).is_some());
     if !valid_preset {
         fields.insert("preset".into(), json!("clearBlue"));
     }
@@ -84,73 +78,50 @@ pub fn init(_app: &TalosPhotoshopApp, fields: &mut Map<String, Value>) {
 
 pub fn body(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
     let tok = crate::theme::Tokens::get(ui.ctx());
-    let cur_preset = f
-        .get("preset")
-        .and_then(Value::as_str)
-        .and_then(SkyPreset::from_id)
-        .unwrap_or(SkyPreset::ClearBlue);
+    let cur_preset = f.get("preset").and_then(Value::as_str).and_then(SkyPreset::from_id).unwrap_or(SkyPreset::ClearBlue);
     let custom_name = f.get("__skyFileName").and_then(Value::as_str).map(str::to_string);
-    let has_custom = f
-        .get("skyImage")
-        .and_then(Value::as_str)
-        .is_some_and(|s| !s.trim().is_empty());
+    let has_custom = f.get("skyImage").and_then(Value::as_str).is_some_and(|s| !s.trim().is_empty());
 
     ui.label(egui::RichText::new("Sky Presets").font(crate::theme::semibold(12.0)));
     ui.add_space(4.0);
-    egui::Grid::new("sky-preset-gallery")
-        .num_columns(3)
-        .spacing([8.0, 8.0])
-        .show(ui, |ui| {
-            for (i, preset) in SkyPreset::ALL.iter().enumerate() {
-                let selected = !has_custom && cur_preset == *preset;
-                let (top_c, bot_c) = preset_swatch_colors(*preset);
-                let (rect, resp) = ui.allocate_exact_size(vec2(108.0, 44.0), egui::Sense::click());
-                let top_rect = egui::Rect::from_min_max(rect.min, egui::pos2(rect.max.x, rect.center().y));
-                let bot_rect = egui::Rect::from_min_max(egui::pos2(rect.min.x, rect.center().y), rect.max);
-                ui.painter().rect_filled(top_rect, 4.0, top_c);
-                ui.painter().rect_filled(bot_rect, 4.0, bot_c);
-                let border = if selected {
-                    Stroke::new(2.0, tok.accent)
-                } else {
-                    Stroke::new(1.0, tok.separator)
-                };
-                ui.painter().rect_stroke(rect, 4.0, border, egui::StrokeKind::Inside);
-                ui.painter().text(
-                    rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    preset.label(),
-                    crate::theme::medium(10.5),
-                    Color32::WHITE,
-                );
-                if resp.clicked() {
-                    f.insert("preset".into(), json!(preset.id()));
-                    f.remove("skyImage");
-                    f.remove("__skyFileName");
-                }
-                if (i + 1) % 3 == 0 {
-                    ui.end_row();
-                }
+    egui::Grid::new("sky-preset-gallery").num_columns(3).spacing([8.0, 8.0]).show(ui, |ui| {
+        for (i, preset) in SkyPreset::ALL.iter().enumerate() {
+            let selected = !has_custom && cur_preset == *preset;
+            let (top_c, bot_c) = preset_swatch_colors(*preset);
+            let (rect, resp) = ui.allocate_exact_size(vec2(108.0, 44.0), egui::Sense::click());
+            let top_rect = egui::Rect::from_min_max(rect.min, egui::pos2(rect.max.x, rect.center().y));
+            let bot_rect = egui::Rect::from_min_max(egui::pos2(rect.min.x, rect.center().y), rect.max);
+            ui.painter().rect_filled(top_rect, 4.0, top_c);
+            ui.painter().rect_filled(bot_rect, 4.0, bot_c);
+            let border = if selected { Stroke::new(2.0, tok.accent) } else { Stroke::new(1.0, tok.separator) };
+            ui.painter().rect_stroke(rect, 4.0, border, egui::StrokeKind::Inside);
+            ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, preset.label(), crate::theme::medium(10.5), Color32::WHITE);
+            if resp.clicked() {
+                f.insert("preset".into(), json!(preset.id()));
+                f.remove("skyImage");
+                f.remove("__skyFileName");
             }
-        });
+            if (i + 1) % 3 == 0 {
+                ui.end_row();
+            }
+        }
+    });
 
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         if ui.button("Load Custom Sky…").clicked() {
-            let _ = app.pick_file_bytes_filtered(
-                &["png", "jpg", "jpeg", "webp", "bmp", "tif", "tiff"],
-                |app, name, bytes| {
-                    if let Ok(img) = talos_photoshop_codecs::decode(&bytes)
-                        && let Ok(png) = talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default())
-                    {
-                        let uri = format!("data:image/png;base64,{}", talos_photoshop_paint::tile::b64_encode(&png));
-                        if let Some(dialog) = app.ui.dialogs.iter_mut().rev().find(|d| owns(&d.fields)) {
-                            dialog.fields.insert("skyImage".into(), json!(uri));
-                            dialog.fields.insert("__skyFileName".into(), json!(name));
-                        }
+            let _ = app.pick_file_bytes_filtered(&["png", "jpg", "jpeg", "webp", "bmp", "tif", "tiff"], |app, name, bytes| {
+                if let Ok(img) = talos_photoshop_codecs::decode(&bytes)
+                    && let Ok(png) = talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default())
+                {
+                    let uri = format!("data:image/png;base64,{}", talos_photoshop_paint::tile::b64_encode(&png));
+                    if let Some(dialog) = app.ui.dialogs.iter_mut().rev().find(|d| owns(&d.fields)) {
+                        dialog.fields.insert("skyImage".into(), json!(uri));
+                        dialog.fields.insert("__skyFileName".into(), json!(name));
                     }
-                    Ok(Value::Null)
-                },
-            );
+                }
+                Ok(Value::Null)
+            });
         }
         if has_custom {
             let label = custom_name.as_deref().unwrap_or("Custom image loaded");

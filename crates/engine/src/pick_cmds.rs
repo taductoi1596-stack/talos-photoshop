@@ -3,9 +3,9 @@
 //! canvas right-click layer list). Like Photoshop, Auto-Select hits a type layer anywhere inside its
 //! text's bounds, so a click between letters picks the type rather than the layer under it (#2370).
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{Document, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

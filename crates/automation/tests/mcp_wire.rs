@@ -1,6 +1,6 @@
 //! Exercise the actual line transport, including recovery and modern result fields.
-use talos_photoshop_automation::TalosPhotoshopMcp;
 use serde_json::{Value, json};
+use talos_photoshop_automation::TalosPhotoshopMcp;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 #[tokio::test(flavor = "multi_thread")]
@@ -17,7 +17,9 @@ async fn malformed_line_recovers_and_modern_lists_are_complete() {
     assert_eq!(error["id"], Value::Null);
     assert_eq!(error["error"]["code"], -32700);
     let meta = json!({"io.modelcontextprotocol/protocolVersion":"2026-07-28", "io.modelcontextprotocol/clientInfo":{"name":"test", "version":"1"}, "io.modelcontextprotocol/clientCapabilities":{}});
-    for (id, method, extra) in [(2, "tools/list", json!({})), (3, "resources/list", json!({})), (4, "resources/read", json!({"uri":"talos-photoshop://document"}))] {
+    for (id, method, extra) in
+        [(2, "tools/list", json!({})), (3, "resources/list", json!({})), (4, "resources/read", json!({"uri":"talos-photoshop://document"}))]
+    {
         let mut params = extra;
         params["_meta"] = meta.clone();
         input.write_all(format!("{}\n", json!({"jsonrpc":"2.0", "id":id, "method":method, "params":params})).as_bytes()).await.unwrap();
@@ -33,8 +35,8 @@ async fn malformed_line_recovers_and_modern_lists_are_complete() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn video_export_progress_ping_cancel_and_scoped_cleanup() {
-    use talos_photoshop_automation::AuthorizedWorkspace;
     use std::time::Duration;
+    use talos_photoshop_automation::AuthorizedWorkspace;
     let root = std::env::temp_dir().join(format!("pc-conventions-video-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).unwrap();

@@ -2,8 +2,8 @@
 //! Home button at the start of the options bar.
 
 use egui::{RichText, Sense, Stroke, vec2};
-use talos_photoshop_doc::{Document, LayerContent};
 use serde::{Deserialize, Serialize};
+use talos_photoshop_doc::{Document, LayerContent};
 
 use crate::theme::Tokens;
 use crate::{TalosPhotoshopApp, icons, widgets};
@@ -237,10 +237,7 @@ pub fn status_bar_pro(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
     widgets::vline(ui, 16.0);
     ui.add_space(6.0);
     let compare_on = app.ui.view.quick_compare;
-    if widgets::pill_tab(ui, "Before | After", compare_on)
-        .on_hover_text("Toggle split-screen Quick Compare on canvas")
-        .clicked()
-    {
+    if widgets::pill_tab(ui, "Before | After", compare_on).on_hover_text("Toggle split-screen Quick Compare on canvas").clicked() {
         app.ui.view.quick_compare = !app.ui.view.quick_compare;
     }
     status_message(app, ui, &t);
@@ -457,8 +454,8 @@ mod tests {
     #[test]
     fn closing_a_tab_does_not_return_to_home() {
         use crate::TalosPhotoshopApp;
-        use talos_photoshop_engine::Session;
         use serde_json::json;
+        use talos_photoshop_engine::Session;
 
         let mut app = TalosPhotoshopApp::new(Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 8, "height": 8, "name": "Keep"})).unwrap();

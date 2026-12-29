@@ -6,6 +6,7 @@
 //! written into them), so re-rendering is deterministic. Algorithms: [`talos_photoshop_algo::lens`],
 //! [`talos_photoshop_algo::wideangle`], [`talos_photoshop_algo::camera_raw`].
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::camera_raw::{self, CameraRaw};
 use talos_photoshop_algo::exif;
 use talos_photoshop_algo::lens::{self, EdgeMode, LensCorrection};
@@ -15,7 +16,6 @@ use talos_photoshop_color::{ColorMode, SampleType};
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId, SmartFilter};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, from_rgba_into};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::photo_cmds::Stopwatch;
@@ -290,7 +290,8 @@ fn run_filter(s: &mut Session, cmd: &str, label: &str, stored: Value, float_bg: 
         let background = doc.is_background(id);
         let l = doc.layer_mut(id).ok_or(EngineError::NoLayer(id))?;
         if let LayerContent::Smart(_) = l.content {
-            let sf = SmartFilter { command: cmd.to_string(), params: stored.clone(), blend: talos_photoshop_color::BlendMode::Normal, opacity: 1.0, visible: true };
+            let sf =
+                SmartFilter { command: cmd.to_string(), params: stored.clone(), blend: talos_photoshop_color::BlendMode::Normal, opacity: 1.0, visible: true };
             return crate::smart_cmds::add_smart_filter(doc, id, sf, selection.as_ref());
         }
         if locks.all || locks.pixels {

@@ -13,10 +13,10 @@
 //! Work is tiled: only tiles near the selection boundary are processed (in parallel on native
 //! targets), so cost scales with the boundary length rather than the selection area.
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_color::PixelFormat;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde::{Deserialize, Serialize};
 
 use crate::segment::{RgbImage, Sampler};
 use crate::selection::{Region, edt};

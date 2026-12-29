@@ -13,9 +13,9 @@
 
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{Document, Layer, LayerContent};
 use talos_photoshop_ops::LayerTarget;
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, int};
 use crate::image_cmds::reidentify_copied_layers;

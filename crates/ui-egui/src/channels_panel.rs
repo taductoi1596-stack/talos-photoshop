@@ -6,9 +6,9 @@
 //! channel, Delete deletes it, and Load Channel as Selection loads it.
 
 use egui::{Align2, Color32, Rect, RichText, Sense, Stroke, StrokeKind, pos2, vec2};
+use serde_json::{Value, json};
 use talos_photoshop_doc::ColorIndicates;
 use talos_photoshop_engine::channel_cmds::{self, ChannelTarget};
-use serde_json::{Value, json};
 
 use crate::theme::{self, Tokens};
 use crate::{TalosPhotoshopApp, icons, widgets};
@@ -643,8 +643,9 @@ mod tests {
             h.event(egui::Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });
             h.run_steps(2);
         };
-        let sample =
-            |h: &egui_kittest::Harness<'_, TalosPhotoshopApp>, x, y| h.state().session.active().unwrap().doc.selection.as_ref().unwrap().sample_channel(x, y, 0);
+        let sample = |h: &egui_kittest::Harness<'_, TalosPhotoshopApp>, x, y| {
+            h.state().session.active().unwrap().doc.selection.as_ref().unwrap().sample_channel(x, y, 0)
+        };
 
         assert_eq!(h.state().session.active().unwrap().channel_view.target, ChannelTarget::Composite);
         click_load(&mut h);

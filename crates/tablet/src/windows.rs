@@ -96,15 +96,7 @@ impl RawPenInfo {
         if rotation > 0 {
             pen_mask |= pen_mask::ROTATION;
         }
-        Self {
-            pointer_flags,
-            pen_flags: pen_flags::NONE,
-            pen_mask,
-            pressure,
-            rotation,
-            tilt_x,
-            tilt_y,
-        }
+        Self { pointer_flags, pen_flags: pen_flags::NONE, pen_mask, pressure, rotation, tilt_x, tilt_y }
     }
 }
 
@@ -142,8 +134,8 @@ impl State {
         }
 
         // Detect eraser end from pen flags or driver pointer flags.
-        let is_eraser = (info.pen_flags & (pen_flags::INVERTED | pen_flags::ERASER)) != 0
-            || (info.pointer_flags & (pointer_flags::INVERTED | pointer_flags::ERASER)) != 0;
+        let is_eraser =
+            (info.pen_flags & (pen_flags::INVERTED | pen_flags::ERASER)) != 0 || (info.pointer_flags & (pointer_flags::INVERTED | pointer_flags::ERASER)) != 0;
 
         self.eraser = is_eraser;
         self.in_range = is_in_range;
@@ -171,14 +163,7 @@ impl State {
             (info.rotation as f32).rem_euclid(360.0)
         };
 
-        let sample = Sample {
-            pressure,
-            tilt_x,
-            tilt_y,
-            rotation,
-            eraser: self.eraser,
-        }
-        .sanitized();
+        let sample = Sample { pressure, tilt_x, tilt_y, rotation, eraser: self.eraser }.sanitized();
 
         Update::Set(Some(sample))
     }
@@ -201,16 +186,7 @@ mod tests {
             tilt_y: -15,
         };
         let update = state.handle(&info);
-        assert_eq!(
-            update,
-            Update::Set(Some(Sample {
-                pressure: 0.0,
-                tilt_x: 20.0,
-                tilt_y: -15.0,
-                rotation: 45.0,
-                eraser: false,
-            }))
-        );
+        assert_eq!(update, Update::Set(Some(Sample { pressure: 0.0, tilt_x: 20.0, tilt_y: -15.0, rotation: 45.0, eraser: false })));
         assert!(state.in_range);
         assert!(!state.in_contact);
         assert!(!state.eraser);
@@ -229,16 +205,7 @@ mod tests {
             tilt_y: 10,
         };
         let update = state.handle(&info);
-        assert_eq!(
-            update,
-            Update::Set(Some(Sample {
-                pressure: 0.5,
-                tilt_x: 35.0,
-                tilt_y: 10.0,
-                rotation: 0.0,
-                eraser: false,
-            }))
-        );
+        assert_eq!(update, Update::Set(Some(Sample { pressure: 0.5, tilt_x: 35.0, tilt_y: 10.0, rotation: 0.0, eraser: false })));
         assert!(state.in_contact);
     }
 
@@ -255,16 +222,7 @@ mod tests {
             tilt_y: 0,
         };
         let update = state.handle(&info);
-        assert_eq!(
-            update,
-            Update::Set(Some(Sample {
-                pressure: 1.0,
-                tilt_x: 0.0,
-                tilt_y: 0.0,
-                rotation: 180.0,
-                eraser: true,
-            }))
-        );
+        assert_eq!(update, Update::Set(Some(Sample { pressure: 1.0, tilt_x: 0.0, tilt_y: 0.0, rotation: 180.0, eraser: true })));
         assert!(state.eraser);
     }
 
@@ -281,16 +239,7 @@ mod tests {
             tilt_y: 0,
         };
         let update = state.handle(&info);
-        assert_eq!(
-            update,
-            Update::Set(Some(Sample {
-                pressure: 0.25,
-                tilt_x: 0.0,
-                tilt_y: 0.0,
-                rotation: 0.0,
-                eraser: true,
-            }))
-        );
+        assert_eq!(update, Update::Set(Some(Sample { pressure: 0.25, tilt_x: 0.0, tilt_y: 0.0, rotation: 0.0, eraser: true })));
         assert!(state.eraser);
     }
 
@@ -307,16 +256,7 @@ mod tests {
             tilt_y: 15,
         };
         let update = state.handle(&info);
-        assert_eq!(
-            update,
-            Update::Set(Some(Sample {
-                pressure: 0.75,
-                tilt_x: -10.0,
-                tilt_y: 15.0,
-                rotation: 90.0,
-                eraser: false,
-            }))
-        );
+        assert_eq!(update, Update::Set(Some(Sample { pressure: 0.75, tilt_x: -10.0, tilt_y: 15.0, rotation: 90.0, eraser: false })));
         assert!(!state.eraser);
     }
 
@@ -333,16 +273,7 @@ mod tests {
             tilt_y: 0,
         };
         let update = state.handle(&info);
-        assert_eq!(
-            update,
-            Update::Set(Some(Sample {
-                pressure: 0.0,
-                tilt_x: 0.0,
-                tilt_y: 0.0,
-                rotation: 270.0,
-                eraser: false,
-            }))
-        );
+        assert_eq!(update, Update::Set(Some(Sample { pressure: 0.0, tilt_x: 0.0, tilt_y: 0.0, rotation: 270.0, eraser: false })));
     }
 
     #[test]
@@ -381,16 +312,7 @@ mod tests {
             tilt_y: -8,
         };
         let update = state.handle(&info);
-        assert_eq!(
-            update,
-            Update::Set(Some(Sample {
-                pressure: 0.0,
-                tilt_x: 12.0,
-                tilt_y: -8.0,
-                rotation: 60.0,
-                eraser: false,
-            }))
-        );
+        assert_eq!(update, Update::Set(Some(Sample { pressure: 0.0, tilt_x: 12.0, tilt_y: -8.0, rotation: 60.0, eraser: false })));
         assert!(!state.in_contact);
     }
 
@@ -407,16 +329,6 @@ mod tests {
             tilt_y: -110, // exceeds -90
         };
         let update = state.handle(&info);
-        assert_eq!(
-            update,
-            Update::Set(Some(Sample {
-                pressure: 1.0,
-                tilt_x: 90.0,
-                tilt_y: -90.0,
-                rotation: 0.0,
-                eraser: false,
-            }))
-        );
+        assert_eq!(update, Update::Set(Some(Sample { pressure: 1.0, tilt_x: 90.0, tilt_y: -90.0, rotation: 0.0, eraser: false })));
     }
 }
-

@@ -35,7 +35,7 @@ id = "REL-212-1"
 target = "Fallible allocation for paste/erase/fill/transform/save/import, clear out-of-memory error"
 status = "partial"
 issue = 212
-note = "Raster region/tile buffers, paste/erase/fill/transform and warp output use fallible reservations; save/import boundaries preserve existing state, but encoder/decoder internals still need a broader fallible-allocation audit"
+note = "Raster region/tile buffers, codecs::Image (try_alloc_bytes / try_quantize), paste/erase/fill/transform and warp output use fallible reservations; save/import boundaries preserve existing state, while some third-party format decoders still allocate internally"
 
 [[item]]
 id = "REL-212-2"
@@ -47,6 +47,6 @@ note = "PSD export uses checked size estimates for raster, masks, channels, and 
 [[item]]
 id = "REL-212-3"
 target = "Tests: an allocation-limit injection makes each command Err with the document unchanged"
-status = "partial"
+status = "done"
 issue = 212
-note = "Engine failpoint tests cover paste, erase, fill, transform, import and save transaction boundaries; codec-level allocator failure coverage remains open"
+note = "Engine failpoint tests cover paste, erase, fill, transform, selection, and file_cmds encode/open_bytes_as transaction boundaries; codecs::Image tests cover absurd/overflowing allocations"

@@ -1,9 +1,9 @@
 //! Named New Document configurations. The existing preferences services persist these with the
 //! other presets; selecting one only returns settings, and document creation stays in `file.new`.
 
-use talos_photoshop_color::{ColorMode, SampleType};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use talos_photoshop_color::{ColorMode, SampleType};
 
 use crate::commands::CommandSpec;
 use crate::presets::{always, bad, req_str};
@@ -11,8 +11,9 @@ use crate::{Result, Session};
 
 pub(crate) const MAX_DIMENSION: u32 = 300_000;
 // What `file.new` creates must reopen: the `.pcraft` loader's default canvas budget covers it (#2935).
-const _: () =
-    assert!(talos_photoshop_format::MAX_CANVAS_SIDE >= MAX_DIMENSION && talos_photoshop_format::MAX_CANVAS_PIXELS >= MAX_DIMENSION as u64 * MAX_DIMENSION as u64);
+const _: () = assert!(
+    talos_photoshop_format::MAX_CANVAS_SIDE >= MAX_DIMENSION && talos_photoshop_format::MAX_CANVAS_PIXELS >= MAX_DIMENSION as u64 * MAX_DIMENSION as u64
+);
 pub(crate) const MAX_RESOLUTION: f64 = 30_000.0;
 const MAX_PRESETS: usize = 256;
 /// File › New › Recent keeps this many settings, like Photoshop's Recent tab.

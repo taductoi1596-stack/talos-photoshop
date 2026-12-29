@@ -19,9 +19,9 @@
 //! sending the colour only when it was changed, so a guide that uses the preference colour keeps
 //! doing so.
 
+use serde_json::{Map, Value, json};
 use talos_photoshop_engine::edit_cmds::GUIDE_COLORS;
 use talos_photoshop_engine::prefs::Unit;
-use serde_json::{Map, Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::state::DialogKind;

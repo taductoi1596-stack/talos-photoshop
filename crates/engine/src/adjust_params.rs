@@ -9,10 +9,10 @@
 //! Units: Levels and Curves in 0–255 levels; percentages for the rest (as in Photoshop's dialogs);
 //! colours as `"#rrggbb"` or `[r, g, b]` in 0–1.
 
+use serde_json::{Map, Value, json};
 use talos_photoshop_color::ColorMode;
 use talos_photoshop_doc::Adjustment;
 use talos_photoshop_doc::adjust::{CURVE_MAP_LEN, CurvePoint, HueRange, LevelsChannel, ToneSpace, curve_map, curve_map_outputs};
-use serde_json::{Map, Value, json};
 
 use crate::{EngineError, Result};
 
@@ -1482,7 +1482,8 @@ mod tests {
         assert!(px.iter().take(3).all(|v| *v > 0.99), "the sample becomes white: {px:?}");
         let curve = s.active().unwrap().doc.clone();
         s.execute("layer.setAdjustment", pick).unwrap();
-        let same = |a: &talos_photoshop_doc::Document, b: &talos_photoshop_doc::Document| a.layers.last().map(|l| &l.content) == b.layers.last().map(|l| &l.content);
+        let same =
+            |a: &talos_photoshop_doc::Document, b: &talos_photoshop_doc::Document| a.layers.last().map(|l| &l.content) == b.layers.last().map(|l| &l.content);
         assert!(same(&curve, &s.active().unwrap().doc), "sampled below the layer, not through it");
         s.execute("edit.undo", json!({})).unwrap();
         s.execute("edit.undo", json!({})).unwrap();

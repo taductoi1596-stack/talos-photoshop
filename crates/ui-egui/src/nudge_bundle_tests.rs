@@ -2,8 +2,8 @@
 //! clock) are one History state per run, and Undo takes the run back.
 
 use egui_kittest::Harness;
-use talos_photoshop_geom::Rect;
 use serde_json::json;
+use talos_photoshop_geom::Rect;
 
 use crate::TalosPhotoshopApp;
 use crate::state::Tool;

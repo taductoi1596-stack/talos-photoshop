@@ -336,9 +336,9 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{TalosPhotoshopApp, Services};
-    use talos_photoshop_engine::Session;
+    use crate::{Services, TalosPhotoshopApp};
     use std::sync::{Arc, Mutex};
+    use talos_photoshop_engine::Session;
 
     #[test]
     fn wayland_guidance_follows_language_changes_after_startup() {

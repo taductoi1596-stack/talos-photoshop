@@ -15,10 +15,10 @@
 //! (`locks` in the brush, applied by the engine). The Brushes tab lives in [`crate::brushes_tab`].
 
 use egui::{Color32, CornerRadius, Sense, Stroke, vec2};
-use talos_photoshop_engine::BrushSettings;
-use talos_photoshop_engine::paint;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use talos_photoshop_engine::BrushSettings;
+use talos_photoshop_engine::paint;
 
 use crate::brush_preview;
 use crate::theme::{self, Tokens};
@@ -504,10 +504,7 @@ pub fn window(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
     let canvas = app.last_canvas_rect;
     let cr = ctx.content_rect();
     let pass = ctx.cumulative_pass_nr();
-    let options_bottom = ctx
-        .data(|d| d.get_temp::<(u64, f32)>(egui::Id::new("options_bar_bottom")))
-        .filter(|&(p, _)| p == pass)
-        .map_or(0.0, |(_, b)| b);
+    let options_bottom = ctx.data(|d| d.get_temp::<(u64, f32)>(egui::Id::new("options_bar_bottom"))).filter(|&(p, _)| p == pass).map_or(0.0, |(_, b)| b);
     let default_pos = if canvas.width() > 100.0 && canvas.height() > 100.0 && options_bottom <= canvas.top() {
         egui::pos2((canvas.right() - WIDTH - 30.0).max(canvas.left() + 8.0), canvas.top() + 24.0)
     } else {
@@ -515,13 +512,9 @@ pub fn window(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
         egui::pos2((cr.right() - WIDTH - 30.0).max(cr.left() + 8.0), top)
     };
     let mut open = true;
-    egui::Window::new(tl!("Brush Settings"))
-        .id(egui::Id::new("brush-settings"))
-        .title_bar(false)
-        .resizable(false)
-        .frame(frame)
-        .default_pos(default_pos)
-        .show(ctx, |ui| {
+    egui::Window::new(tl!("Brush Settings")).id(egui::Id::new("brush-settings")).title_bar(false).resizable(false).frame(frame).default_pos(default_pos).show(
+        ctx,
+        |ui| {
             ui.set_width(WIDTH);
             ui.horizontal(|ui| {
                 let mut tab = app.ui.brush_tab;
@@ -560,7 +553,8 @@ pub fn window(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
             } else {
                 settings_tab(app, ui);
             }
-        });
+        },
+    );
     if !open {
         app.ui.panels.brush_settings = false;
     }

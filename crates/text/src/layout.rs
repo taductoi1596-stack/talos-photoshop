@@ -21,9 +21,9 @@ use parley::{
     Alignment, AlignmentOptions, FontData, FontFamily, FontFeatures, FontStyle, FontVariations, FontWeight, IndentOptions, Layout, LayoutContext,
     PositionedLayoutItem, StyleProperty,
 };
+use skrifa::raw::types::Tag;
 use talos_photoshop_doc::TextLayer;
 use talos_photoshop_doc::text::{Caps, CharStyle, Kerning, Orientation, TextAlign, TextDirection, TextShape};
-use skrifa::raw::types::Tag;
 
 use crate::fonts::FontDb;
 

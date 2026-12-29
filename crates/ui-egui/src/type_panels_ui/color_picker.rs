@@ -1,9 +1,9 @@
 //! A modal color transaction for a named text style; the canvas preview never edits the session.
 use std::sync::Arc;
 
-use talos_photoshop_doc::{Color, DocId, Document};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::{Color, DocId, Document};
 
 use crate::{TalosPhotoshopApp, color_picker_ui, state::DialogKind};
 

@@ -2,8 +2,8 @@
 //! before each download (never automatic), progress, and Cancel. Native only; see
 //! `talos_photoshop_engine::lama` for the pins and the verification.
 
-use talos_photoshop_engine::lama::{self, Component, DownloadCtl, DownloadError, Part};
 use std::sync::{Arc, Mutex, PoisonError};
+use talos_photoshop_engine::lama::{self, Component, DownloadCtl, DownloadError, Part};
 
 /// One download in progress on a worker thread.
 struct Job {
@@ -100,10 +100,7 @@ fn poll_checks(s: &mut Setup) {
             };
         }
     }
-    let done_probe = s
-        .probe_running
-        .as_ref()
-        .and_then(|handle| handle.lock().unwrap_or_else(PoisonError::into_inner).take());
+    let done_probe = s.probe_running.as_ref().and_then(|handle| handle.lock().unwrap_or_else(PoisonError::into_inner).take());
     if let Some(status) = done_probe {
         s.server_probe = Some(status);
         s.probe_running = None;
@@ -279,23 +276,13 @@ fn local_server_section(ui: &mut egui::Ui, s: &mut Setup) {
             let kind = probe.backend.map_or("Local AI", |b| b.label());
             let url = probe.url.as_deref().unwrap_or("");
             let model = probe.model.as_deref().unwrap_or("active checkpoint");
-            ui.colored_label(
-                egui::Color32::from_rgb(120, 220, 145),
-                format!("Connected: {kind} at {url} ({model})"),
-            );
+            ui.colored_label(egui::Color32::from_rgb(120, 220, 145), format!("Connected: {kind} at {url} ({model})"));
         } else {
-            ui.colored_label(
-                ui.visuals().warn_fg_color,
-                "No local SD WebUI (7860) or ComfyUI (8188) detected yet. Start WebUI with `--api` or ComfyUI.",
-            );
+            ui.colored_label(ui.visuals().warn_fg_color, "No local SD WebUI (7860) or ComfyUI (8188) detected yet. Start WebUI with `--api` or ComfyUI.");
         }
     }
     ui.horizontal(|ui| {
-        ui.add(
-            egui::TextEdit::singleline(&mut s.server_url_input)
-                .hint_text("http://127.0.0.1:7860 or http://127.0.0.1:8188")
-                .desired_width(240.0),
-        );
+        ui.add(egui::TextEdit::singleline(&mut s.server_url_input).hint_text("http://127.0.0.1:7860 or http://127.0.0.1:8188").desired_width(240.0));
         if ui.add_enabled(!s.server_url_input.trim().is_empty(), egui::Button::new("Save URL")).clicked() {
             s.note = Some(match local_sd::set_configured_url(Some(&s.server_url_input)) {
                 Ok(()) => ("Local server URL saved.".to_owned(), false),

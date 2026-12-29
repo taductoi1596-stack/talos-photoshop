@@ -1,8 +1,8 @@
 //! Image › Analysis data stored with a document (measurement scale, count groups, the ruler line)
 //! and annotations (Notes). Pure data; the measuring itself lives in the engine.
 
-use talos_photoshop_color::Color;
 use serde::{Deserialize, Serialize};
+use talos_photoshop_color::Color;
 
 /// Image › Analysis › Set Measurement Scale: `pixel_length` pixels equal `logical_length`
 /// `units`. The default is 1 pixel = 1 pixel.

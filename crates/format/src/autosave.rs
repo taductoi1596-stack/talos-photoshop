@@ -17,8 +17,8 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use talos_photoshop_doc::Document;
 use serde::{Deserialize, Serialize};
+use talos_photoshop_doc::Document;
 
 use crate::store::write_atomic;
 use crate::{FormatError, PcraftWriter, Result, SaveOptions, SaveStats};
@@ -427,8 +427,12 @@ mod tests {
             std::process::id(),
             SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
         ));
-        let doc =
-            Arc::new(Document::new("Kept", talos_photoshop_doc::Size { width: 4, height: 4 }, talos_photoshop_color::ColorMode::Rgb, talos_photoshop_color::SampleType::U8));
+        let doc = Arc::new(Document::new(
+            "Kept",
+            talos_photoshop_doc::Size { width: 4, height: 4 },
+            talos_photoshop_color::ColorMode::Rgb,
+            talos_photoshop_color::SampleType::U8,
+        ));
         let saver = Autosaver::new(&dir, "kept");
         saver.request(doc.clone(), 1, None, SaveOptions::default());
         assert!(saver.flush().is_some_and(|r| r.is_ok()));
@@ -469,8 +473,12 @@ mod tests {
             std::process::id(),
             SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
         ));
-        let doc =
-            Arc::new(Document::new("Lost", talos_photoshop_doc::Size { width: 4, height: 4 }, talos_photoshop_color::ColorMode::Rgb, talos_photoshop_color::SampleType::U8));
+        let doc = Arc::new(Document::new(
+            "Lost",
+            talos_photoshop_doc::Size { width: 4, height: 4 },
+            talos_photoshop_color::ColorMode::Rgb,
+            talos_photoshop_color::SampleType::U8,
+        ));
         let saver = Autosaver::new(&dir, "first");
         saver.request(doc.clone(), 1, None, SaveOptions::default());
         assert!(saver.flush().is_some_and(|r| r.is_ok()));

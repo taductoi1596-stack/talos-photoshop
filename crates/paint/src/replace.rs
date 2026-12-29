@@ -1,11 +1,11 @@
 //! Color Replacement: recolour pixels similar to a sampled colour using a non-separable blend
 //! (Hue, Saturation, Color or Luminosity) with the foreground colour.
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_color::BlendMode;
 use talos_photoshop_color::blend::blend_rgb;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
-use serde::{Deserialize, Serialize};
 
 use crate::Stroke;
 use crate::retouch::{Footprint, Region, apply_dab_stroke};

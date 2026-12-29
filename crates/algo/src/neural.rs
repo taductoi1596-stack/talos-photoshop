@@ -77,13 +77,7 @@ pub struct SkinSmoothingParams {
 
 impl Default for SkinSmoothingParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            blur: 50.0,
-            smoothness: 35.0,
-            preserve_pores: 75.0,
-            skin_mask_only: true,
-        }
+        Self { enabled: false, blur: 50.0, smoothness: 35.0, preserve_pores: 75.0, skin_mask_only: true }
     }
 }
 
@@ -150,15 +144,7 @@ pub struct ColorizeParams {
 
 impl Default for ColorizeParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            profile: ColorizeProfile::Auto,
-            strength: 85.0,
-            saturation: 110.0,
-            cyan_red: 0.0,
-            magenta_green: 0.0,
-            yellow_blue: 0.0,
-        }
+        Self { enabled: false, profile: ColorizeProfile::Auto, strength: 85.0, saturation: 110.0, cyan_red: 0.0, magenta_green: 0.0, yellow_blue: 0.0 }
     }
 }
 
@@ -175,13 +161,7 @@ pub struct NeuralStyleParams {
 
 impl Default for NeuralStyleParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            prompt: "Painterly oil style".to_string(),
-            style_strength: 65.0,
-            preserve_color: 40.0,
-            preserve_detail: 60.0,
-        }
+        Self { enabled: false, prompt: "Painterly oil style".to_string(), style_strength: 65.0, preserve_color: 40.0, preserve_detail: 60.0 }
     }
 }
 
@@ -197,12 +177,7 @@ pub struct SmartPortraitParams {
 
 impl Default for SmartPortraitParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            happiness: 25.0,
-            facial_age: 0.0,
-            light_direction: 20.0,
-        }
+        Self { enabled: false, happiness: 25.0, facial_age: 0.0, light_direction: 20.0 }
     }
 }
 
@@ -218,12 +193,7 @@ pub struct MakeupTransferParams {
 
 impl Default for MakeupTransferParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            lip_warmth: 45.0,
-            eye_contrast: 35.0,
-            skin_glow: 30.0,
-        }
+        Self { enabled: false, lip_warmth: 45.0, eye_contrast: 35.0, skin_glow: 30.0 }
     }
 }
 
@@ -240,13 +210,7 @@ pub struct LandscapeMixerParams {
 
 impl Default for LandscapeMixerParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            sunset: 50.0,
-            autumn: 0.0,
-            winter: 0.0,
-            spring: 0.0,
-        }
+        Self { enabled: false, sunset: 50.0, autumn: 0.0, winter: 0.0, spring: 0.0 }
     }
 }
 
@@ -263,13 +227,7 @@ pub struct HarmonizationParams {
 
 impl Default for HarmonizationParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            strength: 75.0,
-            warmth: 10.0,
-            tint: 0.0,
-            brightness: 0.0,
-        }
+        Self { enabled: false, strength: 75.0, warmth: 10.0, tint: 0.0, brightness: 0.0 }
     }
 }
 
@@ -285,12 +243,7 @@ pub struct ColorTransferParams {
 
 impl Default for ColorTransferParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            preset: 0,
-            color_strength: 75.0,
-            luminance_strength: 35.0,
-        }
+        Self { enabled: false, preset: 0, color_strength: 75.0, luminance_strength: 35.0 }
     }
 }
 
@@ -307,13 +260,7 @@ pub struct SuperZoomParams {
 
 impl Default for SuperZoomParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            zoom: 1.5,
-            enhance_details: 65.0,
-            remove_jpeg_noise: 30.0,
-            sharpen: 40.0,
-        }
+        Self { enabled: false, zoom: 1.5, enhance_details: 65.0, remove_jpeg_noise: 30.0, sharpen: 40.0 }
     }
 }
 
@@ -328,10 +275,7 @@ pub struct JpegArtifactsParams {
 
 impl Default for JpegArtifactsParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            strength: 2,
-        }
+        Self { enabled: false, strength: 2 }
     }
 }
 
@@ -347,12 +291,7 @@ pub struct PhotoRestorationParams {
 
 impl Default for PhotoRestorationParams {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            photo_enhancement: 65.0,
-            enhance_face: 55.0,
-            scratch_reduction: 40.0,
-        }
+        Self { enabled: false, photo_enhancement: 65.0, enhance_face: 55.0, scratch_reduction: 40.0 }
     }
 }
 
@@ -465,14 +404,7 @@ fn blur_scalar_field(src: &[f32], w: usize, h: usize, radius: usize) -> Vec<f32>
 
 /// Neural Filter 1: Skin Smoothing via frequency separation (low/mid-frequency smoothing + pore
 /// high-pass restoration + edge-stopping mask).
-pub fn apply_skin_smoothing(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &SkinSmoothingParams,
-) -> Vec<f32> {
+pub fn apply_skin_smoothing(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &SkinSmoothingParams) -> Vec<f32> {
     let mut out = buf.to_vec();
     if !p.enabled || w == 0 || h == 0 || ch == 0 || out.len() < w * h * ch {
         return out;
@@ -490,11 +422,7 @@ pub fn apply_skin_smoothing(
     let luma: Vec<f32> = (0..w * h)
         .map(|i| {
             let b = i * ch;
-            if color_ch >= 3 {
-                luma_rgb(buf[b], buf[b + 1], buf[b + 2])
-            } else {
-                buf[b]
-            }
+            if color_ch >= 3 { luma_rgb(buf[b], buf[b + 1], buf[b + 2]) } else { buf[b] }
         })
         .collect();
     // Fine skin micro-texture high-pass signal from radius-1 Gaussian blur
@@ -540,8 +468,7 @@ pub fn apply_skin_smoothing(
                 for dx in -spatial_r..=spatial_r {
                     let n_idx = idx_clamp(x as isize + dx, y as isize + dy, w, h);
                     let dl = luma[n_idx] - lc;
-                    let wgt = (-dl * dl * inv_2sig2).exp()
-                        * (-((dx * dx + dy * dy) as f32) / (2.0 * (spatial_r as f32 * 0.7).max(1.0).powi(2))).exp();
+                    let wgt = (-dl * dl * inv_2sig2).exp() * (-((dx * dx + dy * dy) as f32) / (2.0 * (spatial_r as f32 * 0.7).max(1.0).powi(2))).exp();
                     w_sum += wgt;
                     for (c, item) in acc.iter_mut().enumerate().take(used) {
                         *item += buf[n_idx * ch + c] * wgt;
@@ -584,11 +511,7 @@ pub fn estimate_depth_map(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: 
     let luma: Vec<f32> = (0..w * h)
         .map(|i| {
             let b = i * ch;
-            if color_ch >= 3 {
-                luma_rgb(buf[b], buf[b + 1], buf[b + 2])
-            } else {
-                buf[b]
-            }
+            if color_ch >= 3 { luma_rgb(buf[b], buf[b + 1], buf[b + 2]) } else { buf[b] }
         })
         .collect();
 
@@ -622,14 +545,7 @@ pub fn estimate_depth_map(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: 
 }
 
 /// Neural Filter 2: Depth Blur (Click-to-Focus 3D Bokeh + Haze + Warmth + Film Grain).
-pub fn apply_depth_blur(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &DepthBlurParams,
-) -> Vec<f32> {
+pub fn apply_depth_blur(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &DepthBlurParams) -> Vec<f32> {
     let mut out = buf.to_vec();
     if !p.enabled || w == 0 || h == 0 || ch == 0 || out.len() < w * h * ch {
         return out;
@@ -641,11 +557,8 @@ pub fn apply_depth_blur(
     let fpx = ((fx * (w.saturating_sub(1)) as f32).round() as usize).min(w - 1);
     let fpy = ((fy * (h.saturating_sub(1)) as f32).round() as usize).min(h - 1);
 
-    let focus_depth = if p.use_focus_point {
-        depth.get(fpy * w + fpx).copied().unwrap_or(0.35)
-    } else {
-        (p.focal_distance.clamp(0.0, 100.0) / 100.0).clamp(0.0, 1.0)
-    };
+    let focus_depth =
+        if p.use_focus_point { depth.get(fpy * w + fpx).copied().unwrap_or(0.35) } else { (p.focal_distance.clamp(0.0, 100.0) / 100.0).clamp(0.0, 1.0) };
     let half_range = 0.04 + 0.34 * (p.focal_range.clamp(0.0, 100.0) / 100.0);
     let max_rad = (p.blur.clamp(0.0, 100.0) / 100.0) * 20.0;
     let haze_amt = (p.haze.clamp(0.0, 100.0) / 100.0) * 0.45;
@@ -697,11 +610,7 @@ pub fn apply_depth_blur(
                     let nd_coc = ((nd - focus_depth).abs() - half_range).max(0.0);
                     let depth_gate = if nd < d - 0.15 && nd_coc < 0.05 { 0.15 } else { 1.0 };
 
-                    let nl = if used >= 3 {
-                        luma_rgb(buf[n_idx * ch], buf[n_idx * ch + 1], buf[n_idx * ch + 2])
-                    } else {
-                        buf[n_idx * ch]
-                    };
+                    let nl = if used >= 3 { luma_rgb(buf[n_idx * ch], buf[n_idx * ch + 1], buf[n_idx * ch + 2]) } else { buf[n_idx * ch] };
                     // Subtle optical specular highlight bokeh boost
                     let highlight_wt = 1.0 + (nl - 0.72).max(0.0) * 3.5 * coc;
                     let wgt = depth_gate * highlight_wt;
@@ -734,9 +643,7 @@ pub fn apply_depth_blur(
             }
 
             if grain_amt > 0.001 {
-                let mut hash = ((x as u32).wrapping_mul(374_761_393))
-                    ^ ((y as u32).wrapping_mul(668_265_263))
-                    ^ 0x9e37_79b9;
+                let mut hash = ((x as u32).wrapping_mul(374_761_393)) ^ ((y as u32).wrapping_mul(668_265_263)) ^ 0x9e37_79b9;
                 hash = (hash ^ (hash >> 13)).wrapping_mul(1_274_126_177);
                 let u01 = ((hash ^ (hash >> 16)) & 0xffff) as f32 / 65535.0;
                 let delta = (u01 - 0.5) * 2.0 * grain_amt * (0.4 + 0.6 * coc);
@@ -764,14 +671,7 @@ pub fn apply_depth_blur(
 }
 
 /// Neural Filter 3: Clean-room structural Colorize for grayscale or faded imagery.
-pub fn apply_colorize(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &ColorizeParams,
-) -> Vec<f32> {
+pub fn apply_colorize(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &ColorizeParams) -> Vec<f32> {
     let mut out = buf.to_vec();
     if !p.enabled || w == 0 || h == 0 || ch == 0 || out.len() < w * h * ch {
         return out;
@@ -787,9 +687,7 @@ pub fn apply_colorize(
         return out;
     }
 
-    let luma: Vec<f32> = (0..w * h)
-        .map(|i| luma_rgb(buf[i * ch], buf[i * ch + 1], buf[i * ch + 2]))
-        .collect();
+    let luma: Vec<f32> = (0..w * h).map(|i| luma_rgb(buf[i * ch], buf[i * ch + 1], buf[i * ch + 2])).collect();
     let tex_raw: Vec<f32> = (0..w * h)
         .map(|i| {
             let x = (i % w) as isize;
@@ -838,11 +736,7 @@ pub fn apply_colorize(
                 ColorizeProfile::VintageFilm => {
                     // Kodachrome-inspired warm golden highlights + teal shadows
                     let w_hi = lum;
-                    (
-                        0.92 + 0.24 * w_hi,
-                        0.98 + 0.04 * (1.0 - w_hi),
-                        1.08 - 0.22 * w_hi,
-                    )
+                    (0.92 + 0.24 * w_hi, 0.98 + 0.04 * (1.0 - w_hi), 1.08 - 0.22 * w_hi)
                 }
                 ColorizeProfile::Auto => {
                     if v < 0.42 && sl > 0.50 && tex < 0.12 {
@@ -881,14 +775,7 @@ pub fn apply_colorize(
     out
 }
 
-fn apply_photo_restoration(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &PhotoRestorationParams,
-) -> Vec<f32> {
+fn apply_photo_restoration(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &PhotoRestorationParams) -> Vec<f32> {
     let color_ch = alpha_ch.unwrap_or(ch).min(ch);
     if color_ch == 0 {
         return buf.to_vec();
@@ -959,14 +846,7 @@ fn apply_photo_restoration(
     clean
 }
 
-fn apply_jpeg_deblock(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &JpegArtifactsParams,
-) -> Vec<f32> {
+fn apply_jpeg_deblock(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &JpegArtifactsParams) -> Vec<f32> {
     let color_ch = alpha_ch.unwrap_or(ch).min(ch);
     if color_ch == 0 || w < 4 || h < 4 {
         return buf.to_vec();
@@ -1005,14 +885,7 @@ fn apply_jpeg_deblock(
     out
 }
 
-fn apply_smart_portrait(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &SmartPortraitParams,
-) -> Vec<f32> {
+fn apply_smart_portrait(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &SmartPortraitParams) -> Vec<f32> {
     let color_ch = alpha_ch.unwrap_or(ch).min(ch);
     if color_ch == 0 {
         return buf.to_vec();
@@ -1058,14 +931,7 @@ fn apply_smart_portrait(
     out
 }
 
-fn apply_makeup_transfer(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &MakeupTransferParams,
-) -> Vec<f32> {
+fn apply_makeup_transfer(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &MakeupTransferParams) -> Vec<f32> {
     let color_ch = alpha_ch.unwrap_or(ch).min(ch);
     if color_ch < 3 {
         return buf.to_vec();
@@ -1101,14 +967,7 @@ fn apply_makeup_transfer(
     out
 }
 
-fn apply_landscape_mixer(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &LandscapeMixerParams,
-) -> Vec<f32> {
+fn apply_landscape_mixer(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &LandscapeMixerParams) -> Vec<f32> {
     let color_ch = alpha_ch.unwrap_or(ch).min(ch);
     if color_ch < 3 {
         return buf.to_vec();
@@ -1161,14 +1020,7 @@ fn apply_landscape_mixer(
     out
 }
 
-fn apply_harmonization(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &HarmonizationParams,
-) -> Vec<f32> {
+fn apply_harmonization(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &HarmonizationParams) -> Vec<f32> {
     let color_ch = alpha_ch.unwrap_or(ch).min(ch);
     if color_ch == 0 {
         return buf.to_vec();
@@ -1212,14 +1064,7 @@ fn apply_harmonization(
     out
 }
 
-fn apply_color_transfer(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &ColorTransferParams,
-) -> Vec<f32> {
+fn apply_color_transfer(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &ColorTransferParams) -> Vec<f32> {
     let color_ch = alpha_ch.unwrap_or(ch).min(ch);
     if color_ch < 3 {
         return buf.to_vec();
@@ -1250,14 +1095,7 @@ fn apply_color_transfer(
     out
 }
 
-fn apply_super_zoom(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    p: &SuperZoomParams,
-) -> Vec<f32> {
+fn apply_super_zoom(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, p: &SuperZoomParams) -> Vec<f32> {
     let color_ch = alpha_ch.unwrap_or(ch).min(ch);
     if color_ch == 0 || w < 2 || h < 2 {
         return buf.to_vec();
@@ -1293,7 +1131,13 @@ fn apply_super_zoom(
 
     // Optional JPEG denoise + detail unsharp enhancement
     if p.remove_jpeg_noise > 2.0 {
-        let lvl = if p.remove_jpeg_noise > 66.0 { 2 } else if p.remove_jpeg_noise > 33.0 { 1 } else { 0 };
+        let lvl = if p.remove_jpeg_noise > 66.0 {
+            2
+        } else if p.remove_jpeg_noise > 33.0 {
+            1
+        } else {
+            0
+        };
         zoomed = apply_jpeg_deblock(&zoomed, w, h, ch, alpha_ch, &JpegArtifactsParams { enabled: true, strength: lvl });
     }
     let sharp_k = ((p.enhance_details * 0.6 + p.sharpen * 0.8) / 100.0).clamp(0.0, 1.4);
@@ -1321,26 +1165,15 @@ fn apply_super_zoom(
 }
 
 /// Runs the active Neural Filters Gallery pipeline over an interleaved float buffer (`0..=1`).
-pub fn apply_neural_stack_rgba(
-    buf: &[f32],
-    w: usize,
-    h: usize,
-    ch: usize,
-    alpha_ch: Option<usize>,
-    params: &NeuralStackParams,
-) -> Result<Vec<f32>, String> {
+pub fn apply_neural_stack_rgba(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize>, params: &NeuralStackParams) -> Result<Vec<f32>, String> {
     if w == 0 || h == 0 || ch == 0 {
         return Err("neural filter dimensions and channels must be positive".into());
     }
-    let px = w
-        .checked_mul(h)
-        .ok_or_else(|| "neural filter pixel dimensions overflow".to_string())?;
+    let px = w.checked_mul(h).ok_or_else(|| "neural filter pixel dimensions overflow".to_string())?;
     if px > MAX_NEURAL_PIXELS {
         return Err(format!("neural filters support up to {MAX_NEURAL_PIXELS} pixels per region"));
     }
-    let len = px
-        .checked_mul(ch)
-        .ok_or_else(|| "neural filter buffer size overflow".to_string())?;
+    let len = px.checked_mul(ch).ok_or_else(|| "neural filter buffer size overflow".to_string())?;
     if buf.len() < len {
         return Err("neural filter input buffer shorter than bounds".into());
     }
@@ -1382,11 +1215,8 @@ pub fn apply_neural_stack_rgba(
     if params.style_transfer.enabled {
         let preset = infer_preset(&params.style_transfer.prompt);
         let styled = stylize_local(w, h, ch, &cur, preset, None, 0);
-        let mix_p = RestyleParams::from_percent(
-            params.style_transfer.style_strength,
-            params.style_transfer.preserve_color,
-            params.style_transfer.preserve_detail,
-        );
+        let mix_p =
+            RestyleParams::from_percent(params.style_transfer.style_strength, params.style_transfer.preserve_color, params.style_transfer.preserve_detail);
         cur = mix_restyle(w, h, ch, &cur, &styled, mix_p);
     }
     Ok(cur)
@@ -1394,11 +1224,7 @@ pub fn apply_neural_stack_rgba(
 
 /// Runs [`apply_neural_stack_rgba`] directly over `bounds` on a [`Surface`] (any depth/format),
 /// returning a cloned copy with updated region pixels.
-pub fn apply_neural_stack_surface(
-    src: &Surface,
-    bounds: Rect,
-    params: &NeuralStackParams,
-) -> Result<Surface, String> {
+pub fn apply_neural_stack_surface(src: &Surface, bounds: Rect, params: &NeuralStackParams) -> Result<Surface, String> {
     if bounds.is_empty() {
         return Err("neural filters need non-empty target bounds".into());
     }
@@ -1444,13 +1270,7 @@ mod tests {
                 buf[idx + 3] = 1.0;
             }
         }
-        let p = SkinSmoothingParams {
-            enabled: true,
-            blur: 75.0,
-            smoothness: 85.0,
-            preserve_pores: 50.0,
-            skin_mask_only: true,
-        };
+        let p = SkinSmoothingParams { enabled: true, blur: 75.0, smoothness: 85.0, preserve_pores: 50.0, skin_mask_only: true };
         let smoothed = apply_skin_smoothing(&buf, w, h, 4, Some(3), &p);
         // Contrast across blotch centers (x=7 in patch 2 vs x=10 in patch 3) drops significantly
         let orig_diff = (buf[(8 * w + 7) * 4] - buf[(8 * w + 10) * 4]).abs();
@@ -1497,13 +1317,7 @@ mod tests {
             let mut s = Surface::new(PixelFormat::RGBA8.with_sample(st));
             s.fill_rect(Rect::new(0, 0, 16, 16), &[0.55, 0.55, 0.55, 1.0]);
             let params = NeuralStackParams {
-                colorize: ColorizeParams {
-                    enabled: true,
-                    profile: ColorizeProfile::Portrait,
-                    strength: 95.0,
-                    saturation: 140.0,
-                    ..Default::default()
-                },
+                colorize: ColorizeParams { enabled: true, profile: ColorizeProfile::Portrait, strength: 95.0, saturation: 140.0, ..Default::default() },
                 ..Default::default()
             };
             let out = apply_neural_stack_surface(&s, Rect::new(0, 0, 16, 16), &params).unwrap();

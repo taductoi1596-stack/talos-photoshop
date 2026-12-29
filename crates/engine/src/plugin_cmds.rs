@@ -7,10 +7,10 @@
 
 use std::sync::Mutex;
 
+use serde_json::{Map, Value, json};
 use talos_photoshop_doc::{LayerContent, SmartFilter};
 use talos_photoshop_plugins::{Plugin, registry};
 use talos_photoshop_raster::Surface;
-use serde_json::{Map, Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -102,7 +102,13 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
 /// Smart-filter re-render of a recorded `plugin.run` (see `filters::apply_filter_to_surface`).
 /// `None` when `command` isn't a plug-in run or the plug-in isn't installed (the smart filter is
 /// then skipped, as for other unknown filters) or fails.
-pub(crate) fn apply_to_surface(command: &str, params: &Value, surf: &Surface, selection: Option<&Surface>, canvas: talos_photoshop_geom::Rect) -> Option<Surface> {
+pub(crate) fn apply_to_surface(
+    command: &str,
+    params: &Value,
+    surf: &Surface,
+    selection: Option<&Surface>,
+    canvas: talos_photoshop_geom::Rect,
+) -> Option<Surface> {
     if command != RUN {
         return None;
     }

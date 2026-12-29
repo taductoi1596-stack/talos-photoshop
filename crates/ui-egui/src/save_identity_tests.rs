@@ -1,9 +1,9 @@
 //! Save identity belongs to the editable document, after a successful write only.
 
-use crate::{ExportSettings, TalosPhotoshopApp, Services, menus};
-use talos_photoshop_engine::Session;
+use crate::{ExportSettings, Services, TalosPhotoshopApp, menus};
 use serde_json::json;
 use std::{cell::RefCell, rc::Rc};
+use talos_photoshop_engine::Session;
 
 fn app() -> TalosPhotoshopApp {
     let mut app = TalosPhotoshopApp::new(

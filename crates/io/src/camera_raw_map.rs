@@ -1,10 +1,10 @@
 //! Camera Raw Filter descriptors observed in real PSD files (filter version 18.4, process 6).
 //! Verified develop controls are editable. Other processing versions
 //! or settings retain the entire filter through the existing opaque-filter path.
+use serde_json::{Value as J, json};
 use talos_photoshop_algo::camera_raw::CameraRaw;
 use talos_photoshop_doc::SmartFilter;
 use talos_photoshop_psd::descriptor::{Descriptor, UnicodeString, Value};
-use serde_json::{Value as J, json};
 
 use super::{blend_options, from_hex, get_desc, int, rgbc, set, to_hex};
 
@@ -398,7 +398,11 @@ mod tests {
     fn all_controls_item() -> Descriptor {
         let mut item = source_item();
         let mut d = get_desc(&item, "Fltr").unwrap().clone();
-        set(&mut d, "WBal", Value::Enumerated { type_id: talos_photoshop_psd::descriptor::Id::new("WBal"), value: talos_photoshop_psd::descriptor::Id::new("Cst ") });
+        set(
+            &mut d,
+            "WBal",
+            Value::Enumerated { type_id: talos_photoshop_psd::descriptor::Id::new("WBal"), value: talos_photoshop_psd::descriptor::Id::new("Cst ") },
+        );
         set(&mut d, "ShpR", Value::Double(1.2));
         for (key, value) in [
             ("Temp", -26),

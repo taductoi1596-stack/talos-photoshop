@@ -42,11 +42,7 @@ fn ensure_before_texture(app: &TalosPhotoshopApp, ctx: &egui::Context, idx: usiz
     }
 
     let max_dim = fw.max(fh);
-    let scale = if max_dim > MAX_COMPARE_SIDE as usize {
-        MAX_COMPARE_SIDE as f64 / max_dim as f64
-    } else {
-        1.0
-    };
+    let scale = if max_dim > MAX_COMPARE_SIDE as usize { MAX_COMPARE_SIDE as f64 / max_dim as f64 } else { 1.0 };
     let tw = ((fw as f64 * scale).round() as usize).clamp(1, MAX_COMPARE_SIDE as usize);
     let th = ((fh as f64 * scale).round() as usize).clamp(1, MAX_COMPARE_SIDE as usize);
 
@@ -65,22 +61,10 @@ fn ensure_before_texture(app: &TalosPhotoshopApp, ctx: &egui::Context, idx: usiz
         }
     }
 
-    let color_img = egui::ColorImage {
-        size: [tw, th],
-        source_size: vec2(tw as f32, th as f32),
-        pixels,
-    };
+    let color_img = egui::ColorImage { size: [tw, th], source_size: vec2(tw as f32, th as f32), pixels };
     let tex = ctx.load_texture("quick-compare-before", color_img, egui::TextureOptions::LINEAR);
     ctx.data_mut(|m| {
-        m.insert_temp(
-            cache_id,
-            CachedBeforeTex {
-                doc_id: key_id,
-                past_len,
-                size: [orig.size.width, orig.size.height],
-                tex: tex.clone(),
-            },
-        );
+        m.insert_temp(cache_id, CachedBeforeTex { doc_id: key_id, past_len, size: [orig.size.width, orig.size.height], tex: tex.clone() });
     });
     Some(tex)
 }
@@ -98,9 +82,7 @@ pub fn handle_input(app: &mut TalosPhotoshopApp, ctx: &egui::Context, img_rect: 
     let (hover, down, pressed) = ctx.input(|i| (i.pointer.hover_pos(), i.pointer.primary_down(), i.pointer.primary_pressed()));
     let mut dragging = ctx.data(|m| m.get_temp::<bool>(drag_id).unwrap_or(false));
 
-    let near_divider = |p: Pos2| {
-        (p.x - split_x).abs() <= GRAB_HALF_W && p.y >= img_rect.top() && p.y <= img_rect.bottom()
-    };
+    let near_divider = |p: Pos2| (p.x - split_x).abs() <= GRAB_HALF_W && p.y >= img_rect.top() && p.y <= img_rect.bottom();
 
     if pressed && hover.is_some_and(near_divider) {
         dragging = true;
@@ -126,15 +108,7 @@ pub fn handle_input(app: &mut TalosPhotoshopApp, ctx: &egui::Context, img_rect: 
 }
 
 /// Paints the **Before** side clipped to `split_x`, crisp vertical split line, handle, and labels.
-pub fn draw(
-    app: &TalosPhotoshopApp,
-    ctx: &egui::Context,
-    painter: &egui::Painter,
-    canvas_rect: Rect,
-    img_rect: Rect,
-    flip: bool,
-    idx: usize,
-) {
+pub fn draw(app: &TalosPhotoshopApp, ctx: &egui::Context, painter: &egui::Painter, canvas_rect: Rect, img_rect: Rect, flip: bool, idx: usize) {
     if !app.ui.view.quick_compare || !img_rect.is_positive() {
         return;
     }
@@ -142,11 +116,7 @@ pub fn draw(
     let split_x = img_rect.left() + img_rect.width() * split;
 
     if let Some(tex) = ensure_before_texture(app, ctx, idx) {
-        let uv = if flip {
-            Rect::from_min_max(pos2(1.0, 0.0), pos2(0.0, 1.0))
-        } else {
-            Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0))
-        };
+        let uv = if flip { Rect::from_min_max(pos2(1.0, 0.0), pos2(0.0, 1.0)) } else { Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)) };
         let left_clip = Rect::from_min_max(img_rect.min, pos2(split_x, img_rect.bottom())).intersect(canvas_rect);
         if left_clip.is_positive() {
             painter.with_clip_rect(left_clip).image(tex.id(), img_rect, uv, Color32::WHITE);
@@ -163,13 +133,7 @@ pub fn draw(
     let center = pos2(split_x, (top.y + bot.y) * 0.5);
     painter.circle_filled(center, 13.0, Color32::from_rgba_unmultiplied(24, 24, 28, 220));
     painter.circle_stroke(center, 13.0, Stroke::new(1.5, tok.accent));
-    painter.text(
-        center,
-        Align2::CENTER_CENTER,
-        "‹ ›",
-        FontId::proportional(13.0),
-        Color32::WHITE,
-    );
+    painter.text(center, Align2::CENTER_CENTER, "‹ ›", FontId::proportional(13.0), Color32::WHITE);
 
     // Spectrum 2027 Before / After frosted pill badges
     let badge_y = (img_rect.top() + 12.0).max(canvas_rect.top() + 12.0);

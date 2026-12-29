@@ -106,10 +106,9 @@ pub fn panel(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
         // Gamut warning
         let cmyk = rgb_to_cmyk([current_color[0], current_color[1], current_color[2]]);
         let roundtrip_rgb = cmyk_to_rgb(cmyk);
-        let dist = ((current_color[0] - roundtrip_rgb[0]).powi(2)
-            + (current_color[1] - roundtrip_rgb[1]).powi(2)
-            + (current_color[2] - roundtrip_rgb[2]).powi(2))
-        .sqrt();
+        let dist =
+            ((current_color[0] - roundtrip_rgb[0]).powi(2) + (current_color[1] - roundtrip_rgb[1]).powi(2) + (current_color[2] - roundtrip_rgb[2]).powi(2))
+                .sqrt();
         if dist > 0.15 {
             let resp = ui.add(egui::Label::new(RichText::new("⚠").color(Color32::from_rgb(220, 180, 40))).sense(Sense::click()));
             if resp.on_hover_text("Warning: Out of Gamut for printing. Click to correct.").clicked() {
@@ -126,10 +125,7 @@ pub fn panel(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
         // Web safe warning
         let snap_web = |v: f32| ((v * 255.0 / 51.0).round() * 51.0 / 255.0).clamp(0.0, 1.0);
         let web_rgb = [snap_web(current_color[0]), snap_web(current_color[1]), snap_web(current_color[2])];
-        let web_dist = ((current_color[0] - web_rgb[0]).powi(2)
-            + (current_color[1] - web_rgb[1]).powi(2)
-            + (current_color[2] - web_rgb[2]).powi(2))
-        .sqrt();
+        let web_dist = ((current_color[0] - web_rgb[0]).powi(2) + (current_color[1] - web_rgb[1]).powi(2) + (current_color[2] - web_rgb[2]).powi(2)).sqrt();
         if web_dist > 0.05 {
             let resp = ui.add(egui::Label::new(RichText::new("⯀").color(t.text_dim)).sense(Sense::click()));
             if resp.on_hover_text("Warning: Not a Web Safe color. Click to snap to web safe.").clicked() {
@@ -195,11 +191,7 @@ fn render_chips(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, chips: Rect) {
     let p = ui.painter();
 
     let c32 = |c: [f32; 4]| {
-        Color32::from_rgb(
-            (c[0].clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
-            (c[1].clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
-            (c[2].clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
-        )
+        Color32::from_rgb((c[0].clamp(0.0, 1.0) * 255.0 + 0.5) as u8, (c[1].clamp(0.0, 1.0) * 255.0 + 0.5) as u8, (c[2].clamp(0.0, 1.0) * 255.0 + 0.5) as u8)
     };
 
     p.rect_filled(bgr, 2.0, c32(app.session.tools.background));
@@ -232,18 +224,9 @@ fn rgb_sliders(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4])
     let mut g = color[1].clamp(0.0, 1.0) * 255.0;
     let mut b = color[2].clamp(0.0, 1.0) * 255.0;
 
-    let r_stops = [
-        Color32::from_rgb(0, (g + 0.5) as u8, (b + 0.5) as u8),
-        Color32::from_rgb(255, (g + 0.5) as u8, (b + 0.5) as u8),
-    ];
-    let g_stops = [
-        Color32::from_rgb((r + 0.5) as u8, 0, (b + 0.5) as u8),
-        Color32::from_rgb((r + 0.5) as u8, 255, (b + 0.5) as u8),
-    ];
-    let b_stops = [
-        Color32::from_rgb((r + 0.5) as u8, (g + 0.5) as u8, 0),
-        Color32::from_rgb((r + 0.5) as u8, (g + 0.5) as u8, 255),
-    ];
+    let r_stops = [Color32::from_rgb(0, (g + 0.5) as u8, (b + 0.5) as u8), Color32::from_rgb(255, (g + 0.5) as u8, (b + 0.5) as u8)];
+    let g_stops = [Color32::from_rgb((r + 0.5) as u8, 0, (b + 0.5) as u8), Color32::from_rgb((r + 0.5) as u8, 255, (b + 0.5) as u8)];
+    let b_stops = [Color32::from_rgb((r + 0.5) as u8, (g + 0.5) as u8, 0), Color32::from_rgb((r + 0.5) as u8, (g + 0.5) as u8, 255)];
 
     let mut changed = widgets::slider_row(ui, "R", &mut r, 0.0..=255.0, "", dynamic.then_some(&r_stops)).changed();
     changed |= widgets::slider_row(ui, "G", &mut g, 0.0..=255.0, "", dynamic.then_some(&g_stops)).changed();
@@ -262,14 +245,8 @@ fn hsb_sliders(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4])
     let mut v_pct = v * 100.0;
 
     let hue_stops = widgets::hue_stops();
-    let sat_stops = [
-        to_c32(crate::color_picker_ui::hsv_to_rgb(h, 0.0, v.max(0.15))),
-        to_c32(crate::color_picker_ui::hsv_to_rgb(h, 1.0, v.max(0.15))),
-    ];
-    let val_stops = [
-        Color32::BLACK,
-        to_c32(crate::color_picker_ui::hsv_to_rgb(h, s, 1.0)),
-    ];
+    let sat_stops = [to_c32(crate::color_picker_ui::hsv_to_rgb(h, 0.0, v.max(0.15))), to_c32(crate::color_picker_ui::hsv_to_rgb(h, 1.0, v.max(0.15)))];
+    let val_stops = [Color32::BLACK, to_c32(crate::color_picker_ui::hsv_to_rgb(h, s, 1.0))];
 
     let mut changed = widgets::slider_row(ui, "H", &mut h, 0.0..=360.0, "°", dynamic.then_some(&hue_stops)).changed();
     changed |= widgets::slider_row(ui, "S", &mut s_pct, 0.0..=100.0, "%", dynamic.then_some(&sat_stops)).changed();
@@ -292,22 +269,10 @@ fn cmyk_sliders(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4]
     let mut y_pct = cmyk[2] * 100.0;
     let mut k_pct = cmyk[3] * 100.0;
 
-    let c_stops = [
-        to_c32(cmyk_to_rgb([0.0, cmyk[1], cmyk[2], cmyk[3]])),
-        to_c32(cmyk_to_rgb([1.0, cmyk[1], cmyk[2], cmyk[3]])),
-    ];
-    let m_stops = [
-        to_c32(cmyk_to_rgb([cmyk[0], 0.0, cmyk[2], cmyk[3]])),
-        to_c32(cmyk_to_rgb([cmyk[0], 1.0, cmyk[2], cmyk[3]])),
-    ];
-    let y_stops = [
-        to_c32(cmyk_to_rgb([cmyk[0], cmyk[1], 0.0, cmyk[3]])),
-        to_c32(cmyk_to_rgb([cmyk[0], cmyk[1], 1.0, cmyk[3]])),
-    ];
-    let k_stops = [
-        to_c32(cmyk_to_rgb([cmyk[0], cmyk[1], cmyk[2], 0.0])),
-        to_c32(cmyk_to_rgb([cmyk[0], cmyk[1], cmyk[2], 1.0])),
-    ];
+    let c_stops = [to_c32(cmyk_to_rgb([0.0, cmyk[1], cmyk[2], cmyk[3]])), to_c32(cmyk_to_rgb([1.0, cmyk[1], cmyk[2], cmyk[3]]))];
+    let m_stops = [to_c32(cmyk_to_rgb([cmyk[0], 0.0, cmyk[2], cmyk[3]])), to_c32(cmyk_to_rgb([cmyk[0], 1.0, cmyk[2], cmyk[3]]))];
+    let y_stops = [to_c32(cmyk_to_rgb([cmyk[0], cmyk[1], 0.0, cmyk[3]])), to_c32(cmyk_to_rgb([cmyk[0], cmyk[1], 1.0, cmyk[3]]))];
+    let k_stops = [to_c32(cmyk_to_rgb([cmyk[0], cmyk[1], cmyk[2], 0.0])), to_c32(cmyk_to_rgb([cmyk[0], cmyk[1], cmyk[2], 1.0]))];
 
     let mut changed = widgets::slider_row(ui, "C", &mut c_pct, 0.0..=100.0, "%", dynamic.then_some(&c_stops)).changed();
     changed |= widgets::slider_row(ui, "M", &mut m_pct, 0.0..=100.0, "%", dynamic.then_some(&m_stops)).changed();
@@ -329,18 +294,9 @@ fn lab_sliders(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4])
     let mut a = lab[1].clamp(-128.0, 127.0);
     let mut b = lab[2].clamp(-128.0, 127.0);
 
-    let l_stops = [
-        to_c32(lab_to_srgb([0.0, a, b])),
-        to_c32(lab_to_srgb([100.0, a, b])),
-    ];
-    let a_stops = [
-        to_c32(lab_to_srgb([l, -128.0, b])),
-        to_c32(lab_to_srgb([l, 127.0, b])),
-    ];
-    let b_stops = [
-        to_c32(lab_to_srgb([l, a, -128.0])),
-        to_c32(lab_to_srgb([l, a, 127.0])),
-    ];
+    let l_stops = [to_c32(lab_to_srgb([0.0, a, b])), to_c32(lab_to_srgb([100.0, a, b]))];
+    let a_stops = [to_c32(lab_to_srgb([l, -128.0, b])), to_c32(lab_to_srgb([l, 127.0, b]))];
+    let b_stops = [to_c32(lab_to_srgb([l, a, -128.0])), to_c32(lab_to_srgb([l, a, 127.0]))];
 
     let mut changed = widgets::slider_row(ui, "L", &mut l, 0.0..=100.0, "", dynamic.then_some(&l_stops)).changed();
     changed |= widgets::slider_row(ui, "a", &mut a, -128.0..=127.0, "", dynamic.then_some(&a_stops)).changed();
@@ -375,18 +331,9 @@ fn web_sliders(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4])
     let mut g = snap_web(color[1]) * 255.0;
     let mut b = snap_web(color[2]) * 255.0;
 
-    let r_stops = [
-        Color32::from_rgb(0, g as u8, b as u8),
-        Color32::from_rgb(255, g as u8, b as u8),
-    ];
-    let g_stops = [
-        Color32::from_rgb(r as u8, 0, b as u8),
-        Color32::from_rgb(r as u8, 255, b as u8),
-    ];
-    let b_stops = [
-        Color32::from_rgb(r as u8, g as u8, 0),
-        Color32::from_rgb(r as u8, g as u8, 255),
-    ];
+    let r_stops = [Color32::from_rgb(0, g as u8, b as u8), Color32::from_rgb(255, g as u8, b as u8)];
+    let g_stops = [Color32::from_rgb(r as u8, 0, b as u8), Color32::from_rgb(r as u8, 255, b as u8)];
+    let b_stops = [Color32::from_rgb(r as u8, g as u8, 0), Color32::from_rgb(r as u8, g as u8, 255)];
 
     let mut changed = widgets::slider_row(ui, "R", &mut r, 0.0..=255.0, "", dynamic.then_some(&r_stops)).changed();
     changed |= widgets::slider_row(ui, "G", &mut g, 0.0..=255.0, "", dynamic.then_some(&g_stops)).changed();
@@ -442,7 +389,9 @@ fn color_wheel(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4])
     let mut new_h = h;
     let mut new_s = s;
 
-    if (resp.dragged() || resp.clicked()) && let Some(p) = resp.interact_pointer_pos() {
+    if (resp.dragged() || resp.clicked())
+        && let Some(p) = resp.interact_pointer_pos()
+    {
         let delta = p - center;
         let dist = delta.length();
         new_s = (dist / radius).clamp(0.0, 1.0);
@@ -456,10 +405,7 @@ fn color_wheel(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4])
 
     // Brightness slider below wheel
     let mut v_pct = v * 100.0;
-    let val_stops = [
-        Color32::BLACK,
-        to_c32(crate::color_picker_ui::hsv_to_rgb(new_h, new_s, 1.0)),
-    ];
+    let val_stops = [Color32::BLACK, to_c32(crate::color_picker_ui::hsv_to_rgb(new_h, new_s, 1.0))];
     let dynamic = app.session.prefs().interface.dynamic_color_sliders;
     changed |= widgets::slider_row(ui, "B", &mut v_pct, 0.0..=100.0, "%", dynamic.then_some(&val_stops)).changed();
     if changed {
@@ -472,11 +418,7 @@ fn color_wheel(app: &TalosPhotoshopApp, ui: &mut egui::Ui, color: &mut [f32; 4])
 }
 
 fn to_c32(rgb: [f32; 3]) -> Color32 {
-    Color32::from_rgb(
-        (rgb[0].clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
-        (rgb[1].clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
-        (rgb[2].clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
-    )
+    Color32::from_rgb((rgb[0].clamp(0.0, 1.0) * 255.0 + 0.5) as u8, (rgb[1].clamp(0.0, 1.0) * 255.0 + 0.5) as u8, (rgb[2].clamp(0.0, 1.0) * 255.0 + 0.5) as u8)
 }
 
 #[cfg(test)]

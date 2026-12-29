@@ -26,10 +26,6 @@ mod canvas_geom;
 mod channel_clip;
 pub mod channel_cmds;
 mod clip_group;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod local_sd;
-#[cfg(target_arch = "wasm32")]
-pub mod local_sd;
 pub mod color_cmds;
 pub mod color_to_alpha_cmds;
 pub mod commands;
@@ -56,6 +52,7 @@ pub mod fx_view_cmds;
 pub mod fx_visibility_cmds;
 pub mod gallery_cmds;
 pub mod generative_cmds;
+pub mod generative_decompose;
 pub mod gradient_fill_cmds;
 pub mod group_view_cmds;
 pub mod guide_layout;
@@ -76,9 +73,14 @@ pub mod layer_multi_cmds;
 pub mod layer_nav_cmds;
 pub mod layer_style;
 pub mod lens_cmds;
+pub mod libraries_cmds;
 pub mod link_watch;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod local_ai;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod local_sd;
+#[cfg(target_arch = "wasm32")]
+pub mod local_sd;
 #[cfg(not(target_arch = "wasm32"))]
 pub use local_ai as lama;
 pub mod magnetic_cmds;
@@ -145,9 +147,9 @@ mod wia_cmds;
 
 use std::sync::Arc;
 
+use serde_json::Value;
 use talos_photoshop_doc::{Document, LayerId};
 use talos_photoshop_ops::{History, LayerTarget};
-use serde_json::Value;
 
 pub use commands::{CommandSpec, command_specs};
 pub use talos_photoshop_doc as doc;
@@ -437,6 +439,8 @@ pub struct Session {
     color_restrict: Option<usize>,
     /// Words ignored in this session by Check Spelling ("Ignore" / "Ignore All").
     pub ignored_spelling: std::collections::HashSet<String>,
+    /// Local Creative Libraries (`libraries.*`, persisted alongside `actions.json`).
+    pub libraries: libraries_cmds::LibrariesState,
     /// Edit › Preferences, keyboard shortcuts, menu and toolbar customisation (see `prefs`).
     pub prefs: prefs::PrefsStore,
     /// Edit menu state: Fade source, custom shape library (see `edit_menu_cmds`).

@@ -1,10 +1,10 @@
 //! Duplicated smart objects share their editable contents, but not instance settings (#2163).
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{Layer, LayerContent, LayerId, SmartObject};
 use talos_photoshop_engine::Session;
 use talos_photoshop_engine::smart_cmds::{decode_source, source_bytes};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 fn session(depth: u64) -> (Session, u64, u64) {
     let mut s = Session::new();

@@ -8,9 +8,9 @@
 //! gesture is one undo step; this module only turns pointer gestures into them.
 
 use egui::{CursorIcon, Pos2, Rect, Stroke, vec2};
-use talos_photoshop_doc::{Document, Layer, LayerId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Document, Layer, LayerId};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};

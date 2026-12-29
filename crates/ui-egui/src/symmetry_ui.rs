@@ -8,12 +8,12 @@ use crate::{
     widgets,
 };
 use egui::{Atom, Key, Stroke, vec2};
-use talos_photoshop_doc::Document;
-use talos_photoshop_engine::symmetry_cmds::PaintingSymmetry;
-use talos_photoshop_paint::symmetry::{PresetSymmetry, SymmetryMode};
 use serde::Serialize;
 use serde_json::json;
 use std::sync::Arc;
+use talos_photoshop_doc::Document;
+use talos_photoshop_engine::symmetry_cmds::PaintingSymmetry;
+use talos_photoshop_paint::symmetry::{PresetSymmetry, SymmetryMode};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Transform {

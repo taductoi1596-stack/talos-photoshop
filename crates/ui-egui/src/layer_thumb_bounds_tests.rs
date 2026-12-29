@@ -3,9 +3,9 @@
 
 use egui::vec2;
 use egui_kittest::Harness;
+use serde_json::json;
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::mask_thumbs_ui::THUMB_LAYER;

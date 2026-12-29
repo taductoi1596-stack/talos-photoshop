@@ -1,6 +1,6 @@
 //! Actual imported PDN layers exercise the same commands/history as other pixel layers.
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 #[test]
 #[ignore = "requires PDN_TEST_FILE pointing to a real Paint.NET document"]

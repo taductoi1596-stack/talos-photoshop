@@ -4,8 +4,8 @@
 use egui::{Modifiers, PointerButton, Pos2, Rect, accesskit::Role, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use talos_photoshop_doc::LayerId;
 use serde_json::json;
+use talos_photoshop_doc::LayerId;
 
 use crate::TalosPhotoshopApp;
 use crate::layer_row_ui::{Indicator, RowRects, recorded};

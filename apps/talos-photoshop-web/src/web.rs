@@ -9,7 +9,7 @@ use talos_photoshop_doc::Document;
 use talos_photoshop_ui_egui::i18n;
 use talos_photoshop_ui_egui::served_fonts;
 use talos_photoshop_ui_egui::theme::ThemeKind;
-use talos_photoshop_ui_egui::{FileDialogAnswer, FileDialogRequest, TalosPhotoshopApp, Services};
+use talos_photoshop_ui_egui::{FileDialogAnswer, FileDialogRequest, Services, TalosPhotoshopApp};
 use wasm_bindgen::JsCast as _;
 
 type Inbox = Arc<Mutex<Vec<(String, Vec<u8>)>>>;

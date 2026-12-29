@@ -263,6 +263,10 @@ flowchart TD
 | **Giai đoạn 11** | Local AI DirectML & Neural Filters (G15) | 🟢 100% | `AUTO-219-7`, 10/10 Automation, Rule 9 |
 | **Giai đoạn 12** | Phần cứng Windows Pen & HDR (G12, G9) | 🟢 100% | Tilt/Rotation/Eraser, Rgba16Float HDR, `UI-217-5` |
 | **Giai đoạn 13** | Tạo sinh Ảnh Generative Fill, Contextual Bar & Home 2027 (G15) | 🟢 100% | Contextual Task Bar, `edit.generativeFill`, Variations, Home 2027 |
+| **Giai đoạn 14** | Thư viện Tài sản & Path Blur Trực tiếp (`FILE-215-21`, `G7`) | 🟢 100% | `Window > Libraries` (`libraries.json`, Linked/Copy), Path Blur on-canvas pins |
+| **Giai đoạn 15** | Tương thích PSD Smart Filters, Stress Test 150 Lớp & Bảo vệ Bộ nhớ | 🟢 100% | 19 `filterFX` mappings, 150-layer PSD round-trip, `try_reserve_exact` + failpoint |
+| **Giai đoạn 16** | Tối ưu Hiệu năng 24–36 MP (`P30`, `P31`, `P36`) | 🟢 100% | Song song hóa Liquify 16-row bands & Camera Raw histogram/mask |
+| **Giai đoạn 17** | Hoàn thiện Tiếng Việt 100% & Kiểm định Tổng thể | 🟢 100% | `vi.tsv` 2007/2007 (100.00%), `panic_hunt`, `parity`, `scorecard`, release build |
 
 ---
 

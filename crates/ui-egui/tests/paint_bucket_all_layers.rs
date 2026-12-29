@@ -3,12 +3,12 @@
 
 use egui::{Modifiers, PointerButton, Pos2};
 use egui_kittest::kittest::Queryable;
+use serde_json::json;
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_ui_egui::TalosPhotoshopApp;
 use talos_photoshop_ui_egui::canvas::ViewXform;
 use talos_photoshop_ui_egui::control::{ControlRequest, Outcome, handle};
-use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

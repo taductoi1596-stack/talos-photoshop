@@ -2235,15 +2235,18 @@ fn art_history_brush_paints_stylized_strokes_and_undoes() {
         assert!(p_blue[2] > 0.9 && p_blue[0] < 0.1, "depth {depth}: should be blue: {p_blue:?}");
 
         // Now use Art History Brush sampling State 1 (red line) with Dab style
-        let r = s.execute("paint.artHistoryBrush", json!({
-            "points": [[20, 10]],
-            "size": 8,
-            "hardness": 100,
-            "state": 1,
-            "style": "dab",
-            "area": 0,
-            "tolerance": 0
-        }));
+        let r = s.execute(
+            "paint.artHistoryBrush",
+            json!({
+                "points": [[20, 10]],
+                "size": 8,
+                "hardness": 100,
+                "state": 1,
+                "style": "dab",
+                "area": 0,
+                "tolerance": 0
+            }),
+        );
         assert!(r.is_ok(), "{r:?}");
         let p_restored = rgba(&s, 20, 10);
         assert!(p_restored[0] > 0.8 && p_restored[2] < 0.2, "depth {depth}: restored red: {p_restored:?}");
@@ -2255,30 +2258,22 @@ fn art_history_brush_paints_stylized_strokes_and_undoes() {
     }
 
     // Test all styles execute without panic
-    let styles = [
-        "tightShort",
-        "tightMedium",
-        "tightLong",
-        "looseMedium",
-        "looseLong",
-        "dab",
-        "tightCurl",
-        "tightCurlLong",
-        "looseCurl",
-        "looseCurlLong",
-    ];
+    let styles = ["tightShort", "tightMedium", "tightLong", "looseMedium", "looseLong", "dab", "tightCurl", "tightCurlLong", "looseCurl", "looseCurlLong"];
     let mut s = session(30, 30, 8, "rgb");
     s.execute("paint.stroke", json!({"points": [[0, 15], [30, 15]], "size": 6, "color": "#ff0000"})).unwrap();
     s.execute("edit.fill", json!({"color": "#00ff00"})).unwrap();
     for style in styles {
-        let r = s.execute("paint.artHistoryBrush", json!({
-            "points": [[10, 15], [20, 15]],
-            "size": 6,
-            "state": 1,
-            "style": style,
-            "area": 10,
-            "tolerance": 0
-        }));
+        let r = s.execute(
+            "paint.artHistoryBrush",
+            json!({
+                "points": [[10, 15], [20, 15]],
+                "size": 6,
+                "state": 1,
+                "style": style,
+                "area": 10,
+                "tolerance": 0
+            }),
+        );
         assert!(r.is_ok(), "style {style} failed: {r:?}");
     }
 }
@@ -2292,26 +2287,34 @@ fn art_history_brush_respects_area_and_tolerance() {
     s.execute("edit.fill", json!({"color": "#ff0000"})).unwrap();
 
     // High tolerance (100%): when current layer and source history state are identical, nothing is painted
-    let _before_dmg = s.execute("paint.artHistoryBrush", json!({
-        "points": [[15, 15]],
-        "size": 8,
-        "state": 1,
-        "style": "dab",
-        "area": 0,
-        "tolerance": 100
-    })).unwrap();
+    let _before_dmg = s
+        .execute(
+            "paint.artHistoryBrush",
+            json!({
+                "points": [[15, 15]],
+                "size": 8,
+                "state": 1,
+                "style": "dab",
+                "area": 0,
+                "tolerance": 100
+            }),
+        )
+        .unwrap();
     // Damage should be empty or no pixels changed
     assert_eq!(rgba(&s, 15, 15)[0], 1.0);
 
     // Tolerance 0%: allows painting unconditionally
-    let r = s.execute("paint.artHistoryBrush", json!({
-        "points": [[15, 15]],
-        "size": 8,
-        "state": 0, // State 0 is white
-        "style": "dab",
-        "area": 0,
-        "tolerance": 0
-    }));
+    let r = s.execute(
+        "paint.artHistoryBrush",
+        json!({
+            "points": [[15, 15]],
+            "size": 8,
+            "state": 0, // State 0 is white
+            "style": "dab",
+            "area": 0,
+            "tolerance": 0
+        }),
+    );
     assert!(r.is_ok());
     // Point 15, 15 should now be white from State 0
     let p_white = rgba(&s, 15, 15);

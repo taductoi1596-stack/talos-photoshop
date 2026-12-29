@@ -22,11 +22,11 @@
 use std::time::Instant;
 
 use eframe::egui_wgpu::RenderState;
+use rayon::prelude::*;
 use talos_photoshop_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Adjustment, Document, Effect, FxCommon, FxPaint, Layer, LayerContent, Shadow, StrokeFx, StrokePosition, TextLayer};
 use talos_photoshop_geom::{Rect, Size};
 use talos_photoshop_ui_egui::gpu_canvas::GpuCanvas;
-use rayon::prelude::*;
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())

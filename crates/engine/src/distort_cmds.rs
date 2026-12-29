@@ -12,6 +12,7 @@
 
 use std::cell::RefCell;
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::liquify::{LiquifyField, LiquifyStroke, apply_liquify, auto_cell};
 use talos_photoshop_algo::perspective::{PerspectiveMap, Plane, Straighten, straighten};
 use talos_photoshop_algo::puppet::{PuppetDensity, PuppetMode, PuppetPin, PuppetWarp, puppet_warp, puppet_warp_with_mask};
@@ -21,7 +22,6 @@ use talos_photoshop_color::PixelFormat;
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId, Locks, SmartFilter};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::photo_cmds::Stopwatch;
@@ -249,7 +249,8 @@ fn run_on_layer(s: &mut Session, cmd: &str, label: &str, p: &Value, moves: bool,
             // As filters do: a pixel or full lock refuses the smart filter (the position lock
             // doesn't, since the smart object itself stays put).
             check_locks(l, group, false)?;
-            let sf = SmartFilter { command: cmd.to_string(), params: params.clone(), blend: talos_photoshop_color::BlendMode::Normal, opacity: 1.0, visible: true };
+            let sf =
+                SmartFilter { command: cmd.to_string(), params: params.clone(), blend: talos_photoshop_color::BlendMode::Normal, opacity: 1.0, visible: true };
             return crate::smart_cmds::add_smart_filter(doc, id, sf, selection.as_ref());
         }
         check_locks(l, group, moves)?;

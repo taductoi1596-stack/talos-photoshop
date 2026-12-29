@@ -420,6 +420,9 @@ pub struct Panels {
     /// floating window rather than a modal so the canvas stays usable while a gradient is edited.
     #[serde(default)]
     pub gradient_editor: bool,
+    /// Window › Libraries (`FILE-215-21`): floating Local Libraries panel.
+    #[serde(default)]
+    pub libraries: bool,
 }
 
 impl Default for Panels {
@@ -442,6 +445,7 @@ impl Default for Panels {
             rail: true,
             menu_bar: true,
             gradient_editor: false,
+            libraries: false,
         }
     }
 }
@@ -1259,6 +1263,8 @@ pub struct UiState {
     #[serde(default)]
     pub analysis: crate::analysis_ui::AnalysisUi,
     pub timeline: crate::timeline_ui::TimelineUi,
+    #[serde(default)]
+    pub libraries_ui: crate::libraries_ui::LibrariesUiState,
     /// Slice and Slice Select tools (see `slice_ui`).
     #[serde(default)]
     pub slices: crate::slice_ui::SliceUi,
@@ -1462,6 +1468,7 @@ impl Default for UiState {
             camera_raw_scope: Default::default(),
             camera_raw_preview: Default::default(),
             contextual_taskbar: Default::default(),
+            libraries_ui: Default::default(),
         }
     }
 }

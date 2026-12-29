@@ -12,11 +12,11 @@
 //! `?x100 thumb.gif` is exported into `<document>-assets/` whenever the document is saved while
 //! the feature is on; a `default` layer (`default 50% low/ + 200% @2x`) adds variants.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::quantize::{self, Dither, Forced, PaletteKind};
 use talos_photoshop_doc::slices::{self, ResolvedSlice, SliceKind};
 use talos_photoshop_doc::{DocId, Document, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::file_cmds::{join, native_doc, stem, write_file};
@@ -460,8 +460,9 @@ pub fn optimize(px: &[[f32; 4]], bw: usize, rect: Rect, st: &WebSettings, icc: O
             }
             // Save for Web's 0–100 quality → encoder 1–100.
             let q = st.quality.max(1);
-            let bytes = talos_photoshop_codecs::web::encode_jpeg_rgb8(ww, hh, &rgb, q, st.progressive, st.optimized, icc.filter(|_| st.embed_icc), Some(dpi), xmp)
-                .map_err(e)?;
+            let bytes =
+                talos_photoshop_codecs::web::encode_jpeg_rgb8(ww, hh, &rgb, q, st.progressive, st.optimized, icc.filter(|_| st.embed_icc), Some(dpi), xmp)
+                    .map_err(e)?;
             if preview {
                 // The preview shows the compression artefacts.
                 look = match talos_photoshop_codecs::decode(&bytes) {

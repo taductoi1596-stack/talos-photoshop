@@ -1027,8 +1027,8 @@ fn resize_icon(hx: i8, hy: i8, deg: f64, flip: bool) -> CursorIcon {
 mod tests {
     use super::*;
     use crate::canvas::tool_event;
-    use talos_photoshop_doc::{Color, ColorMode, Document, SampleType, Size};
     use serde_json::json;
+    use talos_photoshop_doc::{Color, ColorMode, Document, SampleType, Size};
 
     const NONE: Modifiers = Modifiers::NONE;
     const SHIFT: Modifiers = Modifiers::SHIFT;

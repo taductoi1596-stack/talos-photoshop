@@ -700,8 +700,10 @@ pub fn write(adj: &Adjustment) -> Vec<([u8; 4], Vec<u8>)> {
                 ),
                 _ => (talos_photoshop_cms::lutfile::LutFile { title: String::new(), ..talos_photoshop_cms::lutfile::LutFile::identity(2) }, false),
             };
-            let en =
-                |t: &str, val: &str| Value::Enumerated { type_id: talos_photoshop_psd::descriptor::Id::new(t), value: talos_photoshop_psd::descriptor::Id::new(val) };
+            let en = |t: &str, val: &str| Value::Enumerated {
+                type_id: talos_photoshop_psd::descriptor::Id::new(t),
+                value: talos_photoshop_psd::descriptor::Id::new(val),
+            };
             let text = |t: &str| Value::Text(talos_photoshop_psd::descriptor::UnicodeString::new_nul(t));
             let d = Descriptor::new("null")
                 .with("lookupType", en("colorLookupType", "3DLUT"))
@@ -1037,7 +1039,10 @@ mod tests {
     #[test]
     fn color_lookup_synthetic_block() {
         let cube = b"TITLE \"t\"\nLUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
-        let en = |t: &str, val: &str| Value::Enumerated { type_id: talos_photoshop_psd::descriptor::Id::new(t), value: talos_photoshop_psd::descriptor::Id::new(val) };
+        let en = |t: &str, val: &str| Value::Enumerated {
+            type_id: talos_photoshop_psd::descriptor::Id::new(t),
+            value: talos_photoshop_psd::descriptor::Id::new(val),
+        };
         let desc = Descriptor::new("null")
             .with("lookupType", en("colorLookupType", "3DLUT"))
             .with("NM  ", Value::Text(talos_photoshop_psd::descriptor::UnicodeString::new_nul("Id")))

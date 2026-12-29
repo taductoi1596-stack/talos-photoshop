@@ -7,8 +7,8 @@
 //! `layer.setExpanded` (a view change: no history step).
 
 use egui::{Rect, Sense, Shape, Stroke, pos2, vec2};
-use talos_photoshop_doc::{Document, Layer, LayerContent};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Document, Layer, LayerContent};
 
 use crate::TalosPhotoshopApp;
 use crate::theme::Tokens;

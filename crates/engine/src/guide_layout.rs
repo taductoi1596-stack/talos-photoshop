@@ -1,8 +1,8 @@
 //! Pure guide-layout calculation shared by the command and its non-destructive UI preview.
 
+use serde_json::Value;
 use talos_photoshop_doc::Guides;
 use talos_photoshop_geom::Rect;
-use serde_json::Value;
 
 use crate::{EngineError, Result, Session};
 

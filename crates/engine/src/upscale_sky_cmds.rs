@@ -10,20 +10,17 @@
 
 use std::collections::HashMap;
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::matting::{RefineParams, refine_mask, region_reader};
 use talos_photoshop_algo::resample::Resample;
 use talos_photoshop_algo::segment::Sampler;
 use talos_photoshop_algo::segment::sky::{self, SkyParams};
-use talos_photoshop_algo::sky_replace::{
-    SkyPreset, SkyReplaceParams, compute_sky_ambient_stats, harmonize_foreground, place_and_grade_sky,
-    render_preset_sky,
-};
+use talos_photoshop_algo::sky_replace::{SkyPreset, SkyReplaceParams, compute_sky_ambient_stats, harmonize_foreground, place_and_grade_sky, render_preset_sky};
 use talos_photoshop_algo::upscale::{UpscaleParams, upscale_surface};
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId, LayerMask, MAX_GROUP_DEPTH};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -38,20 +35,14 @@ fn has_doc(s: &Session) -> std::result::Result<(), String> {
 }
 
 fn bad(cmd: &str, msg: impl Into<String>) -> EngineError {
-    EngineError::BadParams {
-        cmd: cmd.into(),
-        msg: msg.into(),
-    }
+    EngineError::BadParams { cmd: cmd.into(), msg: msg.into() }
 }
 
 fn opt_num(p: &Value, cmd: &str, key: &str, min: f64, max: f64, default: f64) -> Result<f64> {
     match p.get(key) {
         None | Some(Value::Null) => Ok(default),
         Some(v) => {
-            let n = v
-                .as_f64()
-                .filter(|x| x.is_finite())
-                .ok_or_else(|| bad(cmd, format!("`{key}` must be a finite number")))?;
+            let n = v.as_f64().filter(|x| x.is_finite()).ok_or_else(|| bad(cmd, format!("`{key}` must be a finite number")))?;
             if n < min || n > max {
                 return Err(bad(cmd, format!("`{key}` must be in {min}..={max}")));
             }
@@ -102,10 +93,8 @@ fn replace_raster_surfaces(layers: &mut [Layer], upscaled: &HashMap<LayerId, Sur
 
 fn surface_from_rgba(fmt: PixelFormat, w: u32, h: u32, rgba: &[f32]) -> Result<Surface> {
     let ch = fmt.channels();
-    let expected = (w as usize)
-        .checked_mul(h as usize)
-        .and_then(|n| n.checked_mul(4))
-        .ok_or_else(|| EngineError::Other("surface dimension overflow".into()))?;
+    let expected =
+        (w as usize).checked_mul(h as usize).and_then(|n| n.checked_mul(4)).ok_or_else(|| EngineError::Other("surface dimension overflow".into()))?;
     if rgba.len() < expected {
         return Err(EngineError::Other("RGBA buffer shorter than canvas dimensions".into()));
     }
@@ -148,13 +137,7 @@ fn mask_surface_from_slice(depth: SampleType, w: u32, h: u32, vals: &[f32]) -> S
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn try_local_esrgan_onnx(
-    src: &Surface,
-    bounds: Rect,
-    dst_w: u32,
-    dst_h: u32,
-    params: &UpscaleParams,
-) -> Option<Surface> {
+fn try_local_esrgan_onnx(src: &Surface, bounds: Rect, dst_w: u32, dst_h: u32, params: &UpscaleParams) -> Option<Surface> {
     let data_dir = crate::local_ai::data_dir().ok()?;
     let runtime_asset = crate::local_ai::RUNTIME_ASSET.as_ref()?;
     let runtime_path = crate::local_ai::runtime_path_in(&data_dir, runtime_asset);
@@ -180,14 +163,8 @@ fn try_local_esrgan_onnx(
         return None;
     }
 
-    let env = ort::init_from(&runtime_path)
-        .ok()?
-        .with_name("talos-photoshop-upscale")
-        .build()
-        .ok()?;
-    let mut sess = ort::session::Session::builder(&env)
-        .and_then(|mut b| b.commit_from_file(&model_path))
-        .ok()?;
+    let env = ort::init_from(&runtime_path).ok()?.with_name("talos-photoshop-upscale").build().ok()?;
+    let mut sess = ort::session::Session::builder(&env).and_then(|mut b| b.commit_from_file(&model_path)).ok()?;
 
     let in_name = sess.inputs().first()?.name().to_string();
     let out_name = sess.outputs().first()?.name().to_string();
@@ -261,14 +238,7 @@ fn try_local_esrgan_onnx(
     }
 }
 
-fn upscale_single_surface(
-    src: &Surface,
-    bounds: Rect,
-    dst_w: u32,
-    dst_h: u32,
-    params: &UpscaleParams,
-    _engine: &str,
-) -> Result<(Surface, &'static str)> {
+fn upscale_single_surface(src: &Surface, bounds: Rect, dst_w: u32, dst_h: u32, params: &UpscaleParams, _engine: &str) -> Result<(Surface, &'static str)> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if let Some(esrgan) = try_local_esrgan_onnx(src, bounds, dst_w, dst_h, params) {
@@ -293,20 +263,14 @@ fn generative_upscale(s: &mut Session, p: &Value) -> Result<Value> {
     let pw = match p.get("width") {
         None | Some(Value::Null) => None,
         Some(v) => {
-            let w = v
-                .as_f64()
-                .filter(|x| x.is_finite() && *x >= 1.0)
-                .ok_or_else(|| bad(CMD, "`width` must be a positive finite number"))?;
+            let w = v.as_f64().filter(|x| x.is_finite() && *x >= 1.0).ok_or_else(|| bad(CMD, "`width` must be a positive finite number"))?;
             Some(w)
         }
     };
     let ph = match p.get("height") {
         None | Some(Value::Null) => None,
         Some(v) => {
-            let h = v
-                .as_f64()
-                .filter(|x| x.is_finite() && *x >= 1.0)
-                .ok_or_else(|| bad(CMD, "`height` must be a positive finite number"))?;
+            let h = v.as_f64().filter(|x| x.is_finite() && *x >= 1.0).ok_or_else(|| bad(CMD, "`height` must be a positive finite number"))?;
             Some(h)
         }
     };
@@ -335,10 +299,7 @@ fn generative_upscale(s: &mut Session, p: &Value) -> Result<Value> {
         Some(Value::String(s)) => match s.trim() {
             "auto" | "local" => s.trim(),
             "cloud" => {
-                return Err(EngineError::Disabled(
-                    CMD.into(),
-                    "Cloud AI has been removed; Talos Photoshop runs locally only".into(),
-                ));
+                return Err(EngineError::Disabled(CMD.into(), "Cloud AI has been removed; Talos Photoshop runs locally only".into()));
             }
             _ => return Err(bad(CMD, "`engine` must be `auto` or `local`")),
         },
@@ -386,13 +347,9 @@ fn decode_sky_image_bytes(spec: &str) -> std::result::Result<Vec<u8>, String> {
         return Err("skyImage cannot be empty".into());
     }
     if let Some(rest) = trimmed.strip_prefix("data:") {
-        let (_, b64) = rest
-            .split_once(";base64,")
-            .ok_or_else(|| "skyImage data URI must contain `;base64,`".to_string())?;
+        let (_, b64) = rest.split_once(";base64,").ok_or_else(|| "skyImage data URI must contain `;base64,`".to_string())?;
         let cleaned: String = b64.chars().filter(|c| !c.is_whitespace()).collect();
-        return talos_photoshop_paint::tile::b64_decode(&cleaned)
-            .filter(|b| !b.is_empty())
-            .ok_or_else(|| "skyImage base64 payload is invalid".to_string());
+        return talos_photoshop_paint::tile::b64_decode(&cleaned).filter(|b| !b.is_empty()).ok_or_else(|| "skyImage base64 payload is invalid".to_string());
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -430,11 +387,7 @@ fn load_custom_sky_rgba(spec: &str) -> std::result::Result<(Vec<f32>, usize, usi
         let r = norm[base].clamp(0.0, 1.0);
         let g = if colours >= 3 { norm[base + 1].clamp(0.0, 1.0) } else { r };
         let b = if colours >= 3 { norm[base + 2].clamp(0.0, 1.0) } else { r };
-        let a = if layout.has_alpha() && ch > colours {
-            norm[base + ch - 1].clamp(0.0, 1.0)
-        } else {
-            1.0
-        };
+        let a = if layout.has_alpha() && ch > colours { norm[base + ch - 1].clamp(0.0, 1.0) } else { 1.0 };
         rgba.push(r);
         rgba.push(g);
         rgba.push(b);
@@ -458,8 +411,7 @@ fn sky_replacement(s: &mut Session, p: &Value) -> Result<Value> {
 
     let preset = match p.get("preset") {
         None | Some(Value::Null) => SkyPreset::ClearBlue,
-        Some(Value::String(s)) => SkyPreset::from_id(s)
-            .ok_or_else(|| bad(CMD, format!("unknown sky `preset`: `{s}`")))?,
+        Some(Value::String(s)) => SkyPreset::from_id(s).ok_or_else(|| bad(CMD, format!("unknown sky `preset`: `{s}`")))?,
         Some(_) => return Err(bad(CMD, "`preset` must be a string")),
     };
 
@@ -488,24 +440,10 @@ fn sky_replacement(s: &mut Session, p: &Value) -> Result<Value> {
 
     let canvas = doc_clone.bounds();
     let sampler = CompositeSampler(&doc_clone);
-    let raw_sky_reg = sky::select_sky(
-        &sampler,
-        canvas,
-        SkyParams {
-            threshold,
-            softness: 50.0,
-        },
-    )
-    .ok_or_else(|| EngineError::Other("No sky was detected in the document".into()))?;
+    let raw_sky_reg = sky::select_sky(&sampler, canvas, SkyParams { threshold, softness: 50.0 })
+        .ok_or_else(|| EngineError::Other("No sky was detected in the document".into()))?;
 
-    let refine_params = RefineParams {
-        radius: 4.0,
-        smart_radius: true,
-        smooth: fade_edge * 0.25,
-        feather: fade_edge * 0.14,
-        contrast: 8.0,
-        shift_edge,
-    };
+    let refine_params = RefineParams { radius: 4.0, smart_radius: true, smooth: fade_edge * 0.25, feather: fade_edge * 0.14, contrast: 8.0, shift_edge };
     let refined_sky = refine_mask(&sampler, &region_reader(&raw_sky_reg), canvas, canvas, &refine_params)
         .ok_or_else(|| EngineError::Other("No sky remained after edge refinement".into()))?;
 
@@ -521,54 +459,27 @@ fn sky_replacement(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let sky_coverage = ((sky_cov_sum / (uw * uh).max(1) as f64) * 1000.0).round() / 10.0;
 
-    let sky_params = SkyReplaceParams {
-        preset,
-        brightness,
-        temperature,
-        scale,
-        offset_x,
-        offset_y,
-        flip,
-        shift_edge,
-        fade_edge,
-        foreground_lighting,
-        foreground_color,
-    };
+    let sky_params =
+        SkyReplaceParams { preset, brightness, temperature, scale, offset_x, offset_y, flip, shift_edge, fade_edge, foreground_lighting, foreground_color };
 
     let sky_rgba = match custom_sky {
-        Some((ref buf, cw, ch)) => {
-            place_and_grade_sky(buf, cw, ch, uw, uh, &sky_params).map_err(EngineError::Other)?
-        }
+        Some((ref buf, cw, ch)) => place_and_grade_sky(buf, cw, ch, uw, uh, &sky_params).map_err(EngineError::Other)?,
         None => render_preset_sky(uw, uh, &sky_params),
     };
     let ambient = compute_sky_ambient_stats(&sky_rgba, uw, uh);
 
     let comp_px = talos_photoshop_compose::render(&doc_clone, canvas).px;
     let comp_rgba: Vec<f32> = comp_px.into_iter().flat_map(|p| p.into_iter()).collect();
-    let (fg_rgba, fg_mask_vals) = harmonize_foreground(
-        &comp_rgba,
-        &sky_mask_vals,
-        ambient,
-        uw,
-        uh,
-        foreground_lighting,
-        foreground_color,
-    );
+    let (fg_rgba, fg_mask_vals) = harmonize_foreground(&comp_rgba, &sky_mask_vals, ambient, uw, uh, foreground_lighting, foreground_color);
 
     let fmt = doc_clone.pixel_format();
     let sky_surface = surface_from_rgba(fmt, w, h, &sky_rgba)?;
-    let sky_mask = LayerMask {
-        surface: mask_surface_from_slice(doc_clone.depth, w, h, &sky_mask_vals),
-        ..LayerMask::reveal_all()
-    };
+    let sky_mask = LayerMask { surface: mask_surface_from_slice(doc_clone.depth, w, h, &sky_mask_vals), ..LayerMask::reveal_all() };
     let mut sky_layer = Layer::new("Sky", LayerContent::Raster(sky_surface));
     sky_layer.mask = Some(sky_mask);
 
     let fg_surface = surface_from_rgba(fmt, w, h, &fg_rgba)?;
-    let fg_mask = LayerMask {
-        surface: mask_surface_from_slice(doc_clone.depth, w, h, &fg_mask_vals),
-        ..LayerMask::reveal_all()
-    };
+    let fg_mask = LayerMask { surface: mask_surface_from_slice(doc_clone.depth, w, h, &fg_mask_vals), ..LayerMask::reveal_all() };
     let mut fg_layer = Layer::new("Foreground Lighting & Color", LayerContent::Raster(fg_surface));
     fg_layer.mask = Some(fg_mask);
 
@@ -655,12 +566,8 @@ mod tests {
     fn generative_upscale_scales_document_and_supports_undo() {
         let mut s = Session::new();
         paint_landscape_doc(&mut s, 24, 16);
-        let res = s
-            .execute(
-                "image.generativeUpscale",
-                json!({"scale": 2.0, "denoiseJpeg": 40, "sharpen": 50, "preserveDetail": 80, "engine": "local"}),
-            )
-            .unwrap();
+        let res =
+            s.execute("image.generativeUpscale", json!({"scale": 2.0, "denoiseJpeg": 40, "sharpen": 50, "preserveDetail": 80, "engine": "local"})).unwrap();
         assert_eq!(res["width"], 48);
         assert_eq!(res["height"], 32);
         assert_eq!(res["engineUsed"], "local-superres");

@@ -59,7 +59,8 @@ fn both_token_and_token_file_exits_with_status_2() {
 #[test]
 fn missing_automation_read_root_exits_with_status_2() {
     // `AuthorizedWorkspace::new` fails when the read root does not exist.
-    let (status, stderr) = run_photocraft(&["--control", "0", "--control-token", VALID_TOKEN, "--automation-read-root", "/nonexistent/talos-photoshop-test-path"]);
+    let (status, stderr) =
+        run_photocraft(&["--control", "0", "--control-token", VALID_TOKEN, "--automation-read-root", "/nonexistent/talos-photoshop-test-path"]);
     assert_eq!(status.code(), Some(2), "missing read root must exit 2, stderr: {stderr}");
     assert!(stderr.contains("cannot configure automation workspace"), "stderr: {stderr}");
 }
@@ -67,7 +68,8 @@ fn missing_automation_read_root_exits_with_status_2() {
 #[test]
 fn missing_automation_write_root_exits_with_status_2() {
     // `AuthorizedWorkspace::new` fails when the write root does not exist.
-    let (status, stderr) = run_photocraft(&["--control", "0", "--control-token", VALID_TOKEN, "--automation-write-root", "/nonexistent/talos-photoshop-test-path"]);
+    let (status, stderr) =
+        run_photocraft(&["--control", "0", "--control-token", VALID_TOKEN, "--automation-write-root", "/nonexistent/talos-photoshop-test-path"]);
     assert_eq!(status.code(), Some(2), "missing write root must exit 2, stderr: {stderr}");
     assert!(stderr.contains("cannot configure automation workspace"), "stderr: {stderr}");
 }

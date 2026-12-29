@@ -3,9 +3,9 @@
 //! `SoLd`/`PlLd`); left on the rasterized layer, they made the reopened file a fill layer or
 //! smart object again and threw the pixels away. Photoshop writes none of them for a pixel layer.
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{Document, LayerContent, LayerId};
 use talos_photoshop_engine::Session;
-use serde_json::{Value, json};
 
 fn id_of(r: Value) -> LayerId {
     LayerId(r["layer"].as_u64().unwrap())

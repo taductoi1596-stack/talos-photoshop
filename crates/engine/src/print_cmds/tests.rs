@@ -286,7 +286,8 @@ fn paths_export_as_illustrator_postscript() {
     s.edit("paths", |d, _| {
         let tri = Subpath::polygon(&[(10.0, 10.0), (100.0, 10.0), (50.0, 90.0)]);
         let mut curve = Subpath::polyline(&[(0.0, 0.0), (300.0, 150.0)]);
-        curve.knots[0] = Knot::smooth(talos_photoshop_geom::Point::new(0.0, 0.0), talos_photoshop_geom::Point::new(0.0, 0.0), talos_photoshop_geom::Point::new(50.0, 0.0));
+        curve.knots[0] =
+            Knot::smooth(talos_photoshop_geom::Point::new(0.0, 0.0), talos_photoshop_geom::Point::new(0.0, 0.0), talos_photoshop_geom::Point::new(50.0, 0.0));
         d.paths.push(NamedPath { name: "Shapes".into(), path: Path::new(vec![tri, curve]), psd_raw: None });
         Ok(())
     })

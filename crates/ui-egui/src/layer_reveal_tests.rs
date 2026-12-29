@@ -2,8 +2,8 @@
 
 use egui::{Rect, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use talos_photoshop_doc::LayerId;
 use serde_json::json;
+use talos_photoshop_doc::LayerId;
 
 use crate::TalosPhotoshopApp;
 use crate::dock::{Group, last_rects};

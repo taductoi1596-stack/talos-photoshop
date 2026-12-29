@@ -1,7 +1,7 @@
 //! Paint helpers: Paint Bucket and Gradient tool.
 
-use talos_photoshop_algo::paint::{GradientShape, bucket_fill_inks, bucket_fill_region_inks, bucket_fill_region_src, bucket_fill_src, paint_gradient};
 use serde_json::{Value, json};
+use talos_photoshop_algo::paint::{GradientShape, bucket_fill_inks, bucket_fill_region_inks, bucket_fill_region_src, bucket_fill_src, paint_gradient};
 
 use crate::commands::{CommandSpec, blend_from_str};
 use crate::presets::gradients;

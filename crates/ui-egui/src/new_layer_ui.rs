@@ -3,9 +3,9 @@
 //! them. The Layers panel's New Layer button makes a layer without asking, and ⌥-click opens the
 //! dialog, as in Photoshop.
 
+use serde_json::{Map, Value, json};
 use talos_photoshop_doc::{BlendMode, LabelColor};
 use talos_photoshop_engine::new_layer::neutral_color;
-use serde_json::{Map, Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::state::DialogKind;

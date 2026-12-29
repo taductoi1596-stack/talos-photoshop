@@ -227,6 +227,10 @@ pub(crate) fn invoke_unguarded(app: &mut TalosPhotoshopApp, ctx: &egui::Context,
     if let Some(r) = crate::timeline_ui::menu(app, id, &params) {
         return r;
     }
+    // Window > Libraries panel (FILE-215-21).
+    if let Some(r) = crate::libraries_ui::menu(app, id, &params) {
+        return r;
+    }
     // Filter › Plug-ins (installed WebAssembly plug-ins, Install Plug-in…).
     if let Some(r) = crate::plugin_ui::menu(app, id, &params) {
         return r;
@@ -611,8 +615,12 @@ pub(crate) fn invoke_unguarded(app: &mut TalosPhotoshopApp, ctx: &egui::Context,
                     let v = &app.ui.views[i];
                     let pz = app.point_zoom();
                     let (hw, hh) = (app.last_canvas_rect.width() / 2.0 / pz / app.ui.view.display_aspect(), app.last_canvas_rect.height() / 2.0 / pz);
-                    let r =
-                        talos_photoshop_geom::Rect::new((v.center[0] - hw) as i32, (v.center[1] - hh) as i32, (v.center[0] + hw) as i32, (v.center[1] + hh) as i32);
+                    let r = talos_photoshop_geom::Rect::new(
+                        (v.center[0] - hw) as i32,
+                        (v.center[1] - hh) as i32,
+                        (v.center[0] + hw) as i32,
+                        (v.center[1] + hh) as i32,
+                    );
                     !clip.bounds.intersect(&r).is_empty()
                 });
             let p = match app.session.active_index() {
@@ -810,7 +818,7 @@ pub fn is_enabled(app: &TalosPhotoshopApp, id: &str) -> bool {
     if crate::analysis_ui::handles(id) {
         return true;
     }
-    if crate::preset_panels::handles(id) || crate::type_panels_ui::handles(id) || crate::timeline_ui::handles(id) {
+    if crate::preset_panels::handles(id) || crate::type_panels_ui::handles(id) || crate::timeline_ui::handles(id) || crate::libraries_ui::handles(id) {
         return true;
     }
     if let Some(e) = crate::view_cmds::is_enabled(app, id) {
@@ -828,7 +836,16 @@ pub fn is_enabled(app: &TalosPhotoshopApp, id: &str) -> bool {
     match id {
         "window.panel.activate" | "window.panel.layout" => true,
         "window.panel.group" | "window.panel.move" | "window.panel.float" | "window.panel.dock" | "window.panel.close" => !app.session.prefs().workspace_locked,
-        "file.open" | "file.exit" | "file.clearRecent" | "file.removeRecent" | "help.about" | "help.systemInfo" | "help.reportBug" | "help.reportIssue" | "help.checkForUpdates" | "edit.search" => true,
+        "file.open"
+        | "file.exit"
+        | "file.clearRecent"
+        | "file.removeRecent"
+        | "help.about"
+        | "help.systemInfo"
+        | "help.reportBug"
+        | "help.reportIssue"
+        | "help.checkForUpdates"
+        | "edit.search" => true,
         i if i.starts_with("file.openRecent.") => true,
         i if i.starts_with(DOCUMENT_ITEM) => true,
         i if crate::links::url_for(i).is_some() => true,
@@ -906,6 +923,9 @@ fn checked(app: &TalosPhotoshopApp, id: &str) -> Option<bool> {
         return Some(c);
     }
     if let Some(c) = crate::timeline_ui::checked(app, id) {
+        return Some(c);
+    }
+    if let Some(c) = crate::libraries_ui::checked(app, id) {
         return Some(c);
     }
     if let Some(c) = crate::type_panels_ui::checked(app, id) {
@@ -1038,6 +1058,7 @@ pub fn is_live(id: &str) -> bool {
         || crate::preset_panels::handles(id)
         || crate::type_panels_ui::handles(id)
         || crate::timeline_ui::handles(id)
+        || crate::libraries_ui::handles(id)
 }
 
 /// Commands outside the catalogue that belong right after a catalogue item: `(id, after)`.

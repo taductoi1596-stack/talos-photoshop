@@ -1,8 +1,8 @@
 //! Flatten Image must leave the same Background behaviour as a newly created document (#1105).
 
+use serde_json::json;
 use talos_photoshop_doc::Layer;
 use talos_photoshop_engine::Session;
-use serde_json::json;
 
 fn layered(depth: u32) -> Session {
     let mut s = Session::new();

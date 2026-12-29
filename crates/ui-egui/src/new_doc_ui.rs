@@ -501,9 +501,7 @@ pub fn body(app: &mut crate::TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<S
     // Category tabs in Photoshop 2027 order: Recent, Saved, Photo, Print, Art & Illustration, Web, Mobile, Film & Video.
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 18.0;
-        let ordered_tabs = std::iter::once("Recent")
-            .chain(std::iter::once("Saved"))
-            .chain(CATEGORIES.iter().skip(1).map(|c| c.0));
+        let ordered_tabs = std::iter::once("Recent").chain(std::iter::once("Saved")).chain(CATEGORIES.iter().skip(1).map(|c| c.0));
         for name in ordered_tabs {
             let on = cat == name;
             let label = if name == "Saved" { tl!("Saved") } else { tl!(name) };
@@ -647,11 +645,7 @@ pub fn body(app: &mut crate::TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<S
                     ui.horizontal(|ui| {
                         let (ic, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                         crate::icons::paint(ui, ic, "sparkles", 14.0, egui::Color32::from_rgb(228, 118, 142));
-                        ui.label(
-                            RichText::new(tl!("Get started quickly in the AI Assisted Editor."))
-                                .font(crate::theme::semibold(12.0))
-                                .color(t.text),
-                        );
+                        ui.label(RichText::new(tl!("Get started quickly in the AI Assisted Editor.")).font(crate::theme::semibold(12.0)).color(t.text));
                         let btn_w = 78.0;
                         ui.add_space((ui.available_width() - btn_w).max(0.0));
                         let try_btn = egui::Button::new(RichText::new(tl!("Try now")).font(crate::theme::semibold(11.5)).color(t.text))

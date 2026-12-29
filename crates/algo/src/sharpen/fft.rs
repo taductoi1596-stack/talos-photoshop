@@ -1,14 +1,14 @@
 //! Wide exact-kernel Gaussian convolution using FFTs. Summation order changes:
 //! positive thresholds and unstable samples retain the sequential f32 fallback.
 use crate::{FilterParams, Image};
-use talos_photoshop_geom::Rect;
-use talos_photoshop_raster::{Interrupt, Surface};
 use rayon::prelude::*;
 use rustfft::{Fft, FftPlanner, num_complex::Complex};
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},
 };
+use talos_photoshop_geom::Rect;
+use talos_photoshop_raster::{Interrupt, Surface};
 
 const MAX_BYTES: usize = 1 << 30;
 const MAX_SIDE: usize = 32_768;

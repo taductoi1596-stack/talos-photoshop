@@ -58,4 +58,3 @@ mod tests {
         assert!(!is_periodic_check_enabled(&app));
     }
 }
-

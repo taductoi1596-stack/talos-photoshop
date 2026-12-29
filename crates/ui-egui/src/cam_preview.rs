@@ -11,9 +11,9 @@
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
+use serde_json::Value;
 use talos_photoshop_doc::{DocId, Document};
 use talos_photoshop_engine::jobs::JobCtx;
-use serde_json::Value;
 
 use crate::TalosPhotoshopApp;
 use crate::state::Tool;
@@ -299,7 +299,8 @@ mod tests {
         app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
         app.run("select.rect", json!({"x": 10, "y": 10, "width": 300, "height": 300})).unwrap();
         assert!(talos_photoshop_engine::retouch_cmds::content_aware_move_preview(&app.session, &json!({"offset": [200, 0]})).is_err());
-        let steps = talos_photoshop_engine::retouch_cmds::content_aware_move_progressive_preview(&app.session, &json!({"offset": [200, 0]})).unwrap().steps().len();
+        let steps =
+            talos_photoshop_engine::retouch_cmds::content_aware_move_progressive_preview(&app.session, &json!({"offset": [200, 0]})).unwrap().steps().len();
         assert!(steps >= 2);
         app.ui.tool = Tool::ContentAwareMove;
         let m = egui::Modifiers::NONE;

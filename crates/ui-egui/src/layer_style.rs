@@ -14,9 +14,9 @@
 //!   the page-only `blendIfChannel`; `channelNames`: the document's colour channels.
 
 use egui::{Color32, RichText, Sense, Stroke, StrokeKind, vec2};
+use serde_json::{Map, Value, json};
 use talos_photoshop_doc::effects::{FxPaint, GlowSource, StrokePosition};
 use talos_photoshop_doc::{Effect, Layer};
-use serde_json::{Map, Value, json};
 
 use crate::theme::Tokens;
 use crate::{TalosPhotoshopApp, widgets};
@@ -1129,7 +1129,8 @@ fn blending_page(ui: &mut egui::Ui, p: &mut Value, names: &[String]) {
         let mut cur = p.get("blend").and_then(Value::as_str).unwrap_or("Normal").to_string();
         // Photoshop's modes, plus the layer's own Paint.NET mode when it has one (an imported .pdn).
         let own = talos_photoshop_color::BlendMode::PAINT_NET_MODES.into_iter().find(|m| m.label() == cur);
-        let opts: Vec<(String, &str)> = talos_photoshop_color::BlendMode::LAYER_MODES.into_iter().chain(own).map(|m| (m.label().to_string(), m.label())).collect();
+        let opts: Vec<(String, &str)> =
+            talos_photoshop_color::BlendMode::LAYER_MODES.into_iter().chain(own).map(|m| (m.label().to_string(), m.label())).collect();
         if widgets::dropdown(ui, "fx-blend-blendingOptions", &mut cur, &opts, 150.0) {
             p["blend"] = json!(cur);
         }
@@ -1657,9 +1658,12 @@ mod tests {
         let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), Default::default());
         let mut layer = talos_photoshop_doc::Layer::new("L", talos_photoshop_doc::LayerContent::Adjustment(talos_photoshop_doc::Adjustment::Invert));
         layer.advanced.knockout = talos_photoshop_doc::Knockout::Deep;
-        for mode in
-            [talos_photoshop_color::ColorMode::Rgb, talos_photoshop_color::ColorMode::Cmyk, talos_photoshop_color::ColorMode::Lab, talos_photoshop_color::ColorMode::Grayscale]
-        {
+        for mode in [
+            talos_photoshop_color::ColorMode::Rgb,
+            talos_photoshop_color::ColorMode::Cmyk,
+            talos_photoshop_color::ColorMode::Lab,
+            talos_photoshop_color::ColorMode::Grayscale,
+        ] {
             let mut f = initial_fields(&layer, Some(BLENDING), 120.0);
             set_blending_fields(&mut f, &layer, mode);
             let mut out = ctx.run_ui(Default::default(), |ui| body(&mut app, ui, &mut f));

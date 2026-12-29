@@ -9,8 +9,8 @@
 //! When targeting a vector shape layer, the fill keys recolor the shape's fill; on a type layer
 //! they recolor the text (#4580), and the layer stays type.
 
-use talos_photoshop_doc::{LayerContent, LayerId};
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::{LayerContent, LayerId};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

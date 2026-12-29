@@ -6,8 +6,8 @@
 //! (completed tile by tile), each undone before the next.
 use std::time::Instant;
 
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 fn ring(cx: f64, cy: f64, r: f64) -> Vec<[f64; 2]> {
     (0..=96).map(|i| f64::from(i) / 96.0 * std::f64::consts::TAU).map(|t| [cx + r * t.cos(), cy + r * t.sin()]).collect()

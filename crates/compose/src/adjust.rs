@@ -32,7 +32,9 @@ impl Transfer {
             return Transfer::Gamma(1.0);
         }
         match mode {
-            talos_photoshop_color::ColorMode::Grayscale | talos_photoshop_color::ColorMode::Duotone | talos_photoshop_color::ColorMode::Bitmap => Transfer::Gamma(1.732),
+            talos_photoshop_color::ColorMode::Grayscale | talos_photoshop_color::ColorMode::Duotone | talos_photoshop_color::ColorMode::Bitmap => {
+                Transfer::Gamma(1.732)
+            }
             _ => Transfer::Srgb,
         }
     }

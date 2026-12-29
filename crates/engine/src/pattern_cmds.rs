@@ -10,10 +10,10 @@
 //!
 //! Patterns are referenced by `"pattern": id | name` (document first, then library).
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Color, Document, Fill, Layer, LayerContent, Pattern, Rect};
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -237,8 +237,9 @@ fn define(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn library_index(s: &Session, cmd: &str, p: &Value) -> Result<usize> {
     let key = p.get("pattern").and_then(Value::as_str).ok_or_else(|| bad(cmd, "missing `pattern` (id or name)"))?;
-    let found =
-        talos_photoshop_doc::pattern::find(&s.patterns.items, key, key).map(|f| f.id.clone()).ok_or_else(|| bad(cmd, format!("no library pattern \"{key}\"")))?;
+    let found = talos_photoshop_doc::pattern::find(&s.patterns.items, key, key)
+        .map(|f| f.id.clone())
+        .ok_or_else(|| bad(cmd, format!("no library pattern \"{key}\"")))?;
     Ok(s.patterns.items.iter().position(|q| q.id == found).unwrap_or(0))
 }
 
@@ -311,7 +312,12 @@ pub(crate) fn placement(p: &Value) -> (f32, f32, bool, (f32, f32)) {
 
 /// The edit of `layer.newFillLayer.pattern`: a Pattern Fill layer of `pat` placed as `p` asks,
 /// above `active`. The Pattern Fill dialog previews it on a copy of the document.
-pub(crate) fn insert_fill_layer(doc: &mut Document, active: &mut Option<talos_photoshop_doc::LayerId>, pat: &Pattern, p: &Value) -> Result<talos_photoshop_doc::LayerId> {
+pub(crate) fn insert_fill_layer(
+    doc: &mut Document,
+    active: &mut Option<talos_photoshop_doc::LayerId>,
+    pat: &Pattern,
+    p: &Value,
+) -> Result<talos_photoshop_doc::LayerId> {
     let (scale, angle, link, phase) = placement(p);
     ensure_in_doc(doc, pat);
     let fill = Fill::Pattern { name: pat.name.clone(), scale, id: pat.id.clone(), angle, link, phase };

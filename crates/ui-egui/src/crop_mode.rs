@@ -287,8 +287,8 @@ mod tests {
     use crate::canvas::{ToolEvent, tool_event};
     use crate::crop_ui::{CropDrag, corners};
     use egui::{Modifiers, Pos2, pos2};
-    use talos_photoshop_doc::{Color, ColorMode, Document, SampleType, Size};
     use serde_json::json;
+    use talos_photoshop_doc::{Color, ColorMode, Document, SampleType, Size};
 
     const NONE: Modifiers = Modifiers::NONE;
 

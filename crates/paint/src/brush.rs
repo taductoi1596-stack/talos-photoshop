@@ -7,8 +7,8 @@
 //! Units: sizes are pixels, angles are degrees, every percentage is a 0..1 fraction (scatter and
 //! texture scale may exceed 1, like Photoshop's 1000 % scatter).
 
-use talos_photoshop_color::BlendMode;
 use serde::{Deserialize, Serialize};
+use talos_photoshop_color::BlendMode;
 
 use crate::curve::ResponseCurve;
 use crate::mixer::MixerSettings;

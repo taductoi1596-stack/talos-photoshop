@@ -11,11 +11,11 @@
 //! Every edit is one command, so one history step per gesture: the UI previews a drag with
 //! [`apply_set`] and commits it once on release.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::Color;
 use talos_photoshop_compose::gradient_fill as gf;
 use talos_photoshop_doc::{Document, Fill, GradientStyle, Layer, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, blend_from_str, check_pixels_unlocked, layer_param};
 use crate::presets::gradients::{GradientPreset, transparency_param};

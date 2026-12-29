@@ -12,12 +12,12 @@
 //! one history step and an action or agent can replay them exactly.
 
 use egui::{Color32, Pos2, Stroke, TextureHandle, pos2};
+use serde_json::{Value, json};
 use talos_photoshop_algo::transform::Homography;
 use talos_photoshop_algo::vanishing::{Edge, PlaneCheck, Scene, VpPlane};
 use talos_photoshop_doc::{LayerContent, LayerId};
 use talos_photoshop_engine::vp_cmds::VP;
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};

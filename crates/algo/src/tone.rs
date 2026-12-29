@@ -7,8 +7,8 @@
 //! derived from its manual and observation, not from its implementation; Shadows/Highlights is
 //! measured on Photoshop (see [`shadows_highlights`]).
 
-use talos_photoshop_color::convert::{lab_to_srgb, srgb_to_lab};
 use serde::{Deserialize, Serialize};
+use talos_photoshop_color::convert::{lab_to_srgb, srgb_to_lab};
 
 use crate::fxutil::gauss_blur_n;
 use crate::other2::{hsl_to_rgb, rgb_to_hsl};

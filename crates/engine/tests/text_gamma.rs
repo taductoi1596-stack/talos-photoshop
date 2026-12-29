@@ -8,8 +8,8 @@
 //! with the one after its undo, and failed on Windows CI that way). Keep any other test that
 //! changes the gamma in this file.
 
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 #[test]
 fn blend_text_gamma_setting() {

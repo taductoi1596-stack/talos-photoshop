@@ -47,10 +47,7 @@ fn path_to_svg_d(path: &Path) -> String {
         d.push_str(&format!("M {:.3} {:.3} ", k0.anchor.x, k0.anchor.y));
         let segs = sub.segments();
         for seg in segs {
-            d.push_str(&format!(
-                "C {:.3} {:.3} {:.3} {:.3} {:.3} {:.3} ",
-                seg[1].x, seg[1].y, seg[2].x, seg[2].y, seg[3].x, seg[3].y
-            ));
+            d.push_str(&format!("C {:.3} {:.3} {:.3} {:.3} {:.3} {:.3} ", seg[1].x, seg[1].y, seg[2].x, seg[2].y, seg[3].x, seg[3].y));
         }
         if sub.closed {
             d.push_str("Z ");

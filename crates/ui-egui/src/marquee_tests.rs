@@ -5,8 +5,8 @@
 use egui::{Modifiers, PointerButton, Pos2, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_geom::Rect;
 use serde_json::json;
+use talos_photoshop_geom::Rect;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ViewXform;

@@ -362,9 +362,9 @@ pub fn ensure(app: &mut TalosPhotoshopApp, ctx: &egui::Context, idx: usize) -> O
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     use talos_photoshop_engine::Session;
     use talos_photoshop_engine::channel_cmds::ChannelTarget;
-    use serde_json::json;
 
     fn session() -> Session {
         let mut s = Session::new();

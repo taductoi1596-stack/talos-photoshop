@@ -4,9 +4,9 @@
 
 use egui::vec2;
 use egui_kittest::Harness;
+use serde_json::json;
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_raster::Surface;
-use serde_json::json;
 
 use crate::mask_thumbs_ui::THUMB_MASK;
 use crate::{TalosPhotoshopApp, surface_fingerprint};

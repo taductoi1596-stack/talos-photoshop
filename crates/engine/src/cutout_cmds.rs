@@ -3,12 +3,12 @@
 //! Like Photoshop it is non-destructive (the pixels stay; the mask hides the background), turns
 //! the Background layer into a normal layer first and has no menu item.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::matting::{self, RefineParams};
 use talos_photoshop_algo::segment::subject;
 use talos_photoshop_algo::selection::Region;
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerMask};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, layer_param};
 use crate::smartselect_cmds::with_doc_sampler;
@@ -40,7 +40,7 @@ fn enabled(s: &Session) -> std::result::Result<(), String> {
 /// Fallback foreground extractor when heuristic Select Subject cannot isolate a distinct subject
 /// (e.g. generative AI image on studio backdrop or dark gradient background). Samples the
 /// layer borders to detect the background and isolates foreground by colour contrast.
-fn extract_foreground_by_contrast(smp: &dyn talos_photoshop_algo::segment::Sampler, bounds: Rect) -> Option<Region> {
+pub(crate) fn extract_foreground_by_contrast(smp: &dyn talos_photoshop_algo::segment::Sampler, bounds: Rect) -> Option<Region> {
     let w = bounds.width() as usize;
     let h = bounds.height() as usize;
     if w < 4 || h < 4 {
@@ -53,14 +53,14 @@ fn extract_foreground_by_contrast(smp: &dyn talos_photoshop_algo::segment::Sampl
 
     // Border sample locations: 4 corners + 4 edge midpoints
     let border_indices = [
-        0,                                   // top-left
-        w / 2,                               // top-mid
-        w.saturating_sub(1),                 // top-right
-        (h / 2) * w,                         // mid-left
-        (h / 2) * w + w.saturating_sub(1),   // mid-right
-        h.saturating_sub(1) * w,             // bottom-left
-        h.saturating_sub(1) * w + w / 2,     // bottom-mid
-        w * h - 1,                           // bottom-right
+        0,                                 // top-left
+        w / 2,                             // top-mid
+        w.saturating_sub(1),               // top-right
+        (h / 2) * w,                       // mid-left
+        (h / 2) * w + w.saturating_sub(1), // mid-right
+        h.saturating_sub(1) * w,           // bottom-left
+        h.saturating_sub(1) * w + w / 2,   // bottom-mid
+        w * h - 1,                         // bottom-right
     ];
 
     let mut bg_samples = Vec::new();
@@ -83,11 +83,7 @@ fn extract_foreground_by_contrast(smp: &dyn talos_photoshop_algo::segment::Sampl
                 any_fg = true;
             }
         }
-        return if any_fg {
-            Some(Region { bbox: bounds, mask })
-        } else {
-            None
-        };
+        return if any_fg { Some(Region { bbox: bounds, mask }) } else { None };
     }
 
     let mut mask = vec![0u8; w * h];
@@ -150,11 +146,7 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
         s,
         "Remove Background",
         move |doc, _, ctx| {
-            let layer_bounds = doc
-                .layer(id)
-                .and_then(Layer::surface)
-                .map(|s| s.content_bounds())
-                .unwrap_or_else(|| doc.bounds());
+            let layer_bounds = doc.layer(id).and_then(Layer::surface).map(|s| s.content_bounds()).unwrap_or_else(|| doc.bounds());
             let target_bounds = if sample_all { doc.bounds() } else { layer_bounds };
 
             // If the layer already has transparent borders (e.g. an already-isolated Generative Fill cutout),
@@ -173,16 +165,8 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
                     // On an un-isolated rectangular image, all 4 corners of `content_bounds()` are opaque.
                     // On an already-isolated cutout (e.g. a car with transparent background), the corners of
                     // `content_bounds()` (above the hood/trunk) are transparent (`alpha < 0.1`).
-                    let corner_indices = [
-                        0,
-                        w.saturating_sub(1),
-                        h.saturating_sub(1) * w,
-                        w * h - 1,
-                    ];
-                    let transparent_corners = corner_indices
-                        .iter()
-                        .filter(|&&idx| px.get(idx).is_none_or(|p| p[3] < 0.1))
-                        .count();
+                    let corner_indices = [0, w.saturating_sub(1), h.saturating_sub(1) * w, w * h - 1];
+                    let transparent_corners = corner_indices.iter().filter(|&&idx| px.get(idx).is_none_or(|p| p[3] < 0.1)).count();
                     if transparent_corners >= 2 {
                         let mut mask = vec![0u8; w * h];
                         let mut any_fg = false;
@@ -214,11 +198,7 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
                     })
                     .map_err(|_| EngineError::Cancelled)?;
                 found
-                    .or_else(|| {
-                        with_doc_sampler(doc, Some(id), sample_all, |smp, _| {
-                            extract_foreground_by_contrast(smp, target_bounds)
-                        })
-                    })
+                    .or_else(|| with_doc_sampler(doc, Some(id), sample_all, |smp, _| extract_foreground_by_contrast(smp, target_bounds)))
                     .ok_or_else(|| EngineError::Other("no subject found".into()))?
             };
             if ctx.cancelled() {

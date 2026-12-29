@@ -7,8 +7,8 @@
 //! away, is left alone until the next change.
 
 use egui::{Rect, pos2};
-use talos_photoshop_doc::{LayerContent, LayerId};
 use serde_json::json;
+use talos_photoshop_doc::{LayerContent, LayerId};
 
 use crate::TalosPhotoshopApp;
 

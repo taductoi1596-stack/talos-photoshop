@@ -266,7 +266,7 @@ mod tests {
         ps.put_u16(3); // Point count: 3
         // Point 0: input 0, output 255
         ps.put_u16(255); // output first
-        ps.put_u16(0);   // input second
+        ps.put_u16(0); // input second
         // Point 1: input 128, output 0 (corner)
         ps.put_u16(0);
         ps.put_u16(128);

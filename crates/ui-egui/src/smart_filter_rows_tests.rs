@@ -5,8 +5,8 @@
 use egui::accesskit::{Role, Toggled};
 use egui::{Modifiers, Pos2};
 use egui_kittest::kittest::{NodeT, Queryable};
-use talos_photoshop_doc::{LayerContent, LayerId};
 use serde_json::json;
+use talos_photoshop_doc::{LayerContent, LayerId};
 
 use crate::TalosPhotoshopApp;
 
@@ -138,10 +138,11 @@ fn a_camera_raw_filter_copies_and_its_copy_opens_on_the_target() {
     h.run_steps(4);
     let (from, to) = (at(&h, "Camera Raw Filter"), at(&h, "Smart B"));
     drag(&mut h, from, to, Modifiers::ALT);
-    let raw = |h: &egui_kittest::Harness<'static, TalosPhotoshopApp>, id: u64| match &h.state().session.active().unwrap().doc.layer(LayerId(id)).unwrap().content {
-        LayerContent::Smart(sm) => sm.smart_filters.iter().find(|f| f.command == "filter.cameraRaw").map(|f| f.params.clone()),
-        _ => None,
-    };
+    let raw =
+        |h: &egui_kittest::Harness<'static, TalosPhotoshopApp>, id: u64| match &h.state().session.active().unwrap().doc.layer(LayerId(id)).unwrap().content {
+            LayerContent::Smart(sm) => sm.smart_filters.iter().find(|f| f.command == "filter.cameraRaw").map(|f| f.params.clone()),
+            _ => None,
+        };
     assert_eq!(raw(&h, b), raw(&h, a), "copied with its settings");
     assert_eq!(raw(&h, b).unwrap()["exposure"], 1.0);
     // B is above A in the panel, so its copy is the upper of the two Camera Raw rows.

@@ -4385,3 +4385,15 @@ shape	Appearance	Izgled
 	Send Support Email	Pošalji e-poštu podršci
 	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — uređivač slika od Talos-photoshop.
 	Visit Website	Poseti veb-sajt
+	+ Color	+ Боја
+	+ Image…	+ Слика…
+	+ Layer	+ Слој
+	+ Pattern	+ Шара
+	Brand / Campaign...	Бренд / Кампања...
+	Click and drag on the image to add a motion path; drag endpoints to reshape, the line to move, or the ring to adjust Speed. Delete removes the selected path.	Кликните и превуците на слици да додате путању покрета; превуците крајње тачке да промените облик, линију да померите или прстен да подесите брзину. Delete брише изабрану путању.
+	Empty library. Capture a color, active layer, pattern, or import an image above.	Библиотека је празна. Сачувајте боју, активни слој, шару или увезите слику изнад.
+	Extract Editable Content (Text & Layers)	Издвој садржај за уређивање (Текст и слојеви)
+	New Name:	Ново име:
+	No path selected	Није изабрана путања
+	Split baked text, foreground subject & clean background into editable layers	Раздели уграђени текст, објекат у предњем плану и чисту позадину у слојеве за уређивање
+	Sync Linked	Синхронизуј повезане

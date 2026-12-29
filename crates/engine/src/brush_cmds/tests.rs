@@ -308,7 +308,11 @@ fn presets_save_captures_size_tool_settings_and_color_as_asked() {
     s.tools.foreground = [0.0, 0.0, 1.0, 1.0];
     s.execute("tools.setBrush", json!({"preset": "Legacy"})).unwrap();
     let b = &s.tools.brush;
-    assert_eq!((b.size, b.opacity, b.flow, b.mode, b.pressure_size), (40.0, 0.5, 0.25, talos_photoshop_color::BlendMode::Multiply, false), "everything it saved");
+    assert_eq!(
+        (b.size, b.opacity, b.flow, b.mode, b.pressure_size),
+        (40.0, 0.5, 0.25, talos_photoshop_color::BlendMode::Multiply, false),
+        "everything it saved"
+    );
     assert_eq!(s.tools.foreground, [0.0, 0.0, 1.0, 1.0], "a preset without Include Color leaves the foreground");
 
     s.execute("tools.setBrush", other.clone()).unwrap();

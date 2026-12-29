@@ -12,9 +12,9 @@
 //! ([`talos_photoshop_compose::flatten_to_surface`]), so no full-size float copy of a large document is
 //! held, and tiles left fully transparent are pruned.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::PixelFormat;
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

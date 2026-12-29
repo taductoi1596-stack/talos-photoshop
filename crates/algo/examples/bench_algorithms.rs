@@ -2,12 +2,12 @@
 //! RAYON_NUM_THREADS=16 cargo run --release -p talos-photoshop-algo --example bench_algorithms -- extrude 6000 4000 u8 3 output.bin
 //! Optional final argument after output.bin: rgb (default), gray, cmyk or lab.
 //! Run the same example at the base commit and the PR commit, then compare output.bin with cmp.
+use std::io::Write;
+use std::time::Instant;
 use talos_photoshop_algo::{FilterParams, apply_in};
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use std::io::Write;
-use std::time::Instant;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();

@@ -420,7 +420,8 @@ impl GpuCanvas {
         }
         let mut comp = match res.compositor.take() {
             Some(c) => c,
-            None => match talos_photoshop_gpu::Compositor::try_new_with_format(device, talos_photoshop_gpu::Compositor::preferred_acc_format(&self.rs.adapter)) {
+            None => match talos_photoshop_gpu::Compositor::try_new_with_format(device, talos_photoshop_gpu::Compositor::preferred_acc_format(&self.rs.adapter))
+            {
                 Ok(c) => c,
                 Err(e) => {
                     log::warn!("{e}; using the CPU compositor");

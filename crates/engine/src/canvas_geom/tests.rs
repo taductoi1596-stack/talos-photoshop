@@ -1,7 +1,7 @@
 use super::*;
 use crate::Session;
-use talos_photoshop_doc::vector::LiveShape;
 use serde_json::json;
+use talos_photoshop_doc::vector::LiveShape;
 
 const W: u32 = 64;
 const H: u32 = 40;

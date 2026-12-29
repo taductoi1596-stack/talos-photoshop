@@ -8,9 +8,9 @@
 //! ([`crate::channel_cmds`]'s target injection), so painting in mask view paints the mask.
 //! The view ends when its layer stops being the active layer or loses its mask ([`fix`]).
 
-use talos_photoshop_doc::LayerId;
 use serde::Serialize;
 use serde_json::{Value, json};
+use talos_photoshop_doc::LayerId;
 
 use crate::commands::CommandSpec;
 use crate::{DocState, EngineError, Result, Session};

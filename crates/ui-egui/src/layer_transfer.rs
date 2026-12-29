@@ -12,8 +12,8 @@
 //! A Move-tool drag starting inside a selection or moving a floating piece stays a move: Photoshop
 //! would copy just the selected pixels, which is not supported yet.
 
-use talos_photoshop_doc::{DocId, LayerId};
 use serde_json::json;
+use talos_photoshop_doc::{DocId, LayerId};
 
 use crate::TalosPhotoshopApp;
 use crate::state::Tool;

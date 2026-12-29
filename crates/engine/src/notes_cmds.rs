@@ -2,9 +2,9 @@
 //! ([`talos_photoshop_doc::Note`]), saved in `.pcraft` and as the PSD `Anno` block; each change is
 //! one history step.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::Color;
 use talos_photoshop_doc::{Document, Note};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -295,7 +295,8 @@ mod tests {
     fn import_notes_from_pcraft_and_psd() {
         let dir = std::env::temp_dir().join(format!("pc-notes-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let mut src = Document::new("src", talos_photoshop_doc::Size::new(400, 400), talos_photoshop_color::ColorMode::Rgb, talos_photoshop_color::SampleType::U8);
+        let mut src =
+            Document::new("src", talos_photoshop_doc::Size::new(400, 400), talos_photoshop_color::ColorMode::Rgb, talos_photoshop_color::SampleType::U8);
         src.notes.push(Note { text: "from pcraft".into(), position: [300.0, 300.0], ..Default::default() });
         let pc = dir.join("a.pcraft");
         std::fs::write(&pc, talos_photoshop_format::save_to_bytes(&src, &Default::default()).unwrap()).unwrap();

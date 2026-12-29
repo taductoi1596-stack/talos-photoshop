@@ -305,8 +305,12 @@ mod tests {
 
     #[test]
     fn absurd_dimensions_and_navigation_fields_are_safe() {
-        let doc =
-            talos_photoshop_doc::Document::new("fixture", talos_photoshop_geom::Size::new(100, 50), talos_photoshop_color::ColorMode::Rgb, talos_photoshop_color::SampleType::U8);
+        let doc = talos_photoshop_doc::Document::new(
+            "fixture",
+            talos_photoshop_geom::Size::new(100, 50),
+            talos_photoshop_color::ColorMode::Rgb,
+            talos_photoshop_color::SampleType::U8,
+        );
         assert!(dimensions(&doc, &json!({"percent": 1e308})).is_err());
         assert!(dimensions(&doc, &json!({"width": 1e300})).is_err());
         let f = serde_json::from_value::<Map<String, Value>>(json!({"__zoom": 1e300, "__center": [1e300, -1e300]})).unwrap();

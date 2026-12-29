@@ -9,11 +9,11 @@
 //! OK runs `filter.liquify` with the same strokes and gets the same field.
 
 use egui::{Align2, Color32, FontId, Pos2, Rect as ERect, Sense, Stroke, TextureHandle, pos2, vec2};
+use serde_json::{Value, json};
 use talos_photoshop_algo::liquify::{LiquifyField, LiquifyStroke, LiquifyTool, ProxyImage, auto_cell};
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ToolEvent;

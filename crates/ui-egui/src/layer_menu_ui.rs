@@ -2,8 +2,8 @@
 //! unavailable ones are greyed using the same enablement as the main menus. Items marked as menu
 //! invocations (`Value::Null` params) go through `menus::invoke`, so dialogs open like in the menu bar.
 
-use talos_photoshop_doc::{LabelColor, Layer, LayerContent};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{LabelColor, Layer, LayerContent};
 
 /// One entry: label, command id. `None` = separator.
 pub type Entry = Option<(&'static str, &'static str)>;

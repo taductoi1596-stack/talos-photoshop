@@ -3,17 +3,16 @@
 //! haze, warmth, grain), Colorize (offline structural colorization),
 //! and Style Transfer inside a single non-destructive stack.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::neural::{
-    ColorTransferParams, ColorizeParams, ColorizeProfile, DepthBlurParams, HarmonizationParams,
-    JpegArtifactsParams, LandscapeMixerParams, MakeupTransferParams, NeuralStackParams,
-    NeuralStyleParams, PhotoRestorationParams, SkinSmoothingParams, SmartPortraitParams,
-    SuperZoomParams, apply_neural_stack_surface,
+    ColorTransferParams, ColorizeParams, ColorizeProfile, DepthBlurParams, HarmonizationParams, JpegArtifactsParams, LandscapeMixerParams,
+    MakeupTransferParams, NeuralStackParams, NeuralStyleParams, PhotoRestorationParams, SkinSmoothingParams, SmartPortraitParams, SuperZoomParams,
+    apply_neural_stack_surface,
 };
 use talos_photoshop_color::BlendMode;
 use talos_photoshop_doc::{Layer, LayerContent, LayerId, SmartFilter};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -21,10 +20,7 @@ use crate::{EngineError, Result, Session};
 pub const COMMAND: &str = "filter.neuralFilters";
 
 fn bad(msg: impl Into<String>) -> EngineError {
-    EngineError::BadParams {
-        cmd: COMMAND.into(),
-        msg: msg.into(),
-    }
+    EngineError::BadParams { cmd: COMMAND.into(), msg: msg.into() }
 }
 
 fn opt_num(obj: Option<&Value>, field: &str, lo: f64, hi: f64, def: f32) -> Result<f32> {
@@ -34,10 +30,7 @@ fn opt_num(obj: Option<&Value>, field: &str, lo: f64, hi: f64, def: f32) -> Resu
     if v.is_null() {
         return Ok(def);
     }
-    let n = v
-        .as_f64()
-        .filter(|x| x.is_finite())
-        .ok_or_else(|| bad(format!("`{field}` must be a finite number")))?;
+    let n = v.as_f64().filter(|x| x.is_finite()).ok_or_else(|| bad(format!("`{field}` must be a finite number")))?;
     if n < lo || n > hi {
         return Err(bad(format!("`{field}` must be in {lo}..={hi}")));
     }
@@ -51,8 +44,7 @@ fn opt_bool(obj: Option<&Value>, field: &str, def: bool) -> Result<bool> {
     if v.is_null() {
         return Ok(def);
     }
-    v.as_bool()
-        .ok_or_else(|| bad(format!("`{field}` must be a boolean")))
+    v.as_bool().ok_or_else(|| bad(format!("`{field}` must be a boolean")))
 }
 
 /// Parses and strictly validates JSON parameters into [`NeuralStackParams`].
@@ -97,8 +89,7 @@ pub fn parse_stack(p: &Value) -> Result<NeuralStackParams> {
     }
     let profile = match col_v.and_then(|o| o.get("profile")) {
         None | Some(Value::Null) => ColorizeProfile::Auto,
-        Some(Value::String(s)) => ColorizeProfile::from_id(s)
-            .ok_or_else(|| bad(format!("unknown colorize `profile`: `{s}`")))?,
+        Some(Value::String(s)) => ColorizeProfile::from_id(s).ok_or_else(|| bad(format!("unknown colorize `profile`: `{s}`")))?,
         Some(_) => return Err(bad("`colorize.profile` must be a string")),
     };
     let colorize = ColorizeParams {
@@ -123,11 +114,7 @@ pub fn parse_stack(p: &Value) -> Result<NeuralStackParams> {
     };
     let style_transfer = NeuralStyleParams {
         enabled: opt_bool(style_v, "enabled", false)?,
-        prompt: if style_prompt.is_empty() {
-            "Painterly oil style".to_string()
-        } else {
-            style_prompt
-        },
+        prompt: if style_prompt.is_empty() { "Painterly oil style".to_string() } else { style_prompt },
         style_strength: opt_num(style_v, "styleStrength", 0.0, 100.0, 65.0)?,
         preserve_color: opt_num(style_v, "preserveColor", 0.0, 100.0, 40.0)?,
         preserve_detail: opt_num(style_v, "preserveDetail", 0.0, 100.0, 60.0)?,
@@ -206,10 +193,7 @@ pub fn parse_stack(p: &Value) -> Result<NeuralStackParams> {
     if jp_v.is_some_and(|v| !v.is_object() && !v.is_null()) {
         return Err(bad("`jpegArtifacts` must be an object"));
     }
-    let jpeg_artifacts = JpegArtifactsParams {
-        enabled: opt_bool(jp_v, "enabled", false)?,
-        strength: opt_num(jp_v, "strength", 0.0, 2.0, 2.0)?.round() as u8,
-    };
+    let jpeg_artifacts = JpegArtifactsParams { enabled: opt_bool(jp_v, "enabled", false)?, strength: opt_num(jp_v, "strength", 0.0, 2.0, 2.0)?.round() as u8 };
 
     let pr_v = p.get("photoRestoration");
     if pr_v.is_some_and(|v| !v.is_object() && !v.is_null()) {
@@ -240,13 +224,7 @@ pub fn parse_stack(p: &Value) -> Result<NeuralStackParams> {
 
 /// Blends `filtered` over `orig` inside `bounds` honoring optional float `selection` coverage
 /// and locked transparency when `preserve_alpha` is set.
-fn composite_with_selection(
-    orig: &Surface,
-    filtered: &Surface,
-    bounds: Rect,
-    selection: Option<&Surface>,
-    preserve_alpha: bool,
-) -> Surface {
+fn composite_with_selection(orig: &Surface, filtered: &Surface, bounds: Rect, selection: Option<&Surface>, preserve_alpha: bool) -> Surface {
     let fmt = orig.format();
     let ch = fmt.channels();
     let w = bounds.width() as usize;
@@ -265,11 +243,7 @@ fn composite_with_selection(
     for y in 0..h {
         for x in 0..w {
             let p_idx = y * w + x;
-            let k = if selection.is_some() {
-                sel_px.get(p_idx).copied().unwrap_or(0.0).clamp(0.0, 1.0)
-            } else {
-                1.0
-            };
+            let k = if selection.is_some() { sel_px.get(p_idx).copied().unwrap_or(0.0).clamp(0.0, 1.0) } else { 1.0 };
             let base = p_idx * ch;
             for c in 0..ch {
                 if preserve_alpha && fmt.alpha && c + 1 == ch {
@@ -289,13 +263,7 @@ fn composite_with_selection(
 }
 
 /// Re-renders a Smart Filter recorded under [`COMMAND`] on `surf`.
-pub fn apply_to_surface(
-    id: &str,
-    params: &Value,
-    surf: &Surface,
-    selection: Option<&Surface>,
-    canvas: Rect,
-) -> Option<Surface> {
+pub fn apply_to_surface(id: &str, params: &Value, surf: &Surface, selection: Option<&Surface>, canvas: Rect) -> Option<Surface> {
     if id != COMMAND {
         return None;
     }
@@ -333,10 +301,7 @@ fn run_neural_filters(s: &mut Session, p: &Value) -> Result<Value> {
         Some(Value::String(s)) => match s.trim() {
             "local" | "auto" => s.trim(),
             "cloud" => {
-                return Err(EngineError::Disabled(
-                    COMMAND.into(),
-                    "Cloud AI has been removed; Talos Photoshop runs locally only".into(),
-                ));
+                return Err(EngineError::Disabled(COMMAND.into(), "Cloud AI has been removed; Talos Photoshop runs locally only".into()));
             }
             _ => return Err(bad("`engine` must be `local` or `auto`")),
         },
@@ -350,10 +315,7 @@ fn run_neural_filters(s: &mut Session, p: &Value) -> Result<Value> {
 
     let locks = doc_clone.effective_locks(target_id);
     if output_mode == "currentLayer" && (locks.pixels || locks.all) {
-        return Err(EngineError::Other(format!(
-            "Could not complete your request because layer \"{}\" is locked",
-            target_layer.name
-        )));
+        return Err(EngineError::Other(format!("Could not complete your request because layer \"{}\" is locked", target_layer.name)));
     }
 
     // Smart Object or explicit Smart Filter request: non-destructive SmartFilter record
@@ -363,23 +325,12 @@ fn run_neural_filters(s: &mut Session, p: &Value) -> Result<Value> {
         }
         let sel = doc_clone.selection.clone();
         let params_rec = serde_json::to_value(&stack).unwrap_or_else(|_| json!({}));
-        let sf = SmartFilter {
-            command: COMMAND.to_string(),
-            params: params_rec,
-            blend: BlendMode::Normal,
-            opacity: 1.0,
-            visible: true,
-        };
-        s.edit("Neural Filters", |doc, _| {
-            crate::smart_cmds::add_smart_filter(doc, target_id, sf, sel.as_ref())
-        })?;
+        let sf = SmartFilter { command: COMMAND.to_string(), params: params_rec, blend: BlendMode::Normal, opacity: 1.0, visible: true };
+        s.edit("Neural Filters", |doc, _| crate::smart_cmds::add_smart_filter(doc, target_id, sf, sel.as_ref()))?;
         return Ok(json!({ "layer": target_id.0, "output": "smartFilter" }));
     }
 
-    let src_surf = target_layer
-        .surface()
-        .ok_or_else(|| EngineError::Other("Neural Filters require a pixel or Smart Object layer".into()))?
-        .clone();
+    let src_surf = target_layer.surface().ok_or_else(|| EngineError::Other("Neural Filters require a pixel or Smart Object layer".into()))?.clone();
 
     let doc_bounds = doc_clone.bounds();
     let sel = doc_clone.selection.clone();
@@ -395,13 +346,7 @@ fn run_neural_filters(s: &mut Session, p: &Value) -> Result<Value> {
 
     let _ = engine;
     let processed = apply_neural_stack_surface(&src_surf, bounds, &stack).map_err(EngineError::Other)?;
-    let final_surf = composite_with_selection(
-        &src_surf,
-        &processed,
-        bounds,
-        sel.as_ref(),
-        locks.transparency && output_mode == "currentLayer",
-    );
+    let final_surf = composite_with_selection(&src_surf, &processed, bounds, sel.as_ref(), locks.transparency && output_mode == "currentLayer");
 
     if output_mode == "newLayer" {
         let new_layer = Layer::new("Neural Filters", LayerContent::Raster(final_surf));

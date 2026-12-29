@@ -2,10 +2,10 @@
 //! estimated from its quantisation tables, a lossy WebP stays lossy and a lossless one lossless,
 //! unless the save asks for a quality; the remembered settings survive a .pcraft round trip.
 
+use serde_json::json;
 use talos_photoshop_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType, WebpEncoding, jpeg_quality, webp_encoding};
 use talos_photoshop_engine::Session;
 use talos_photoshop_engine::file_cmds::open_bytes_as;
-use serde_json::json;
 
 fn photo() -> Image {
     let (w, h) = (48u32, 32u32);
@@ -52,7 +52,8 @@ fn a_jpeg_saves_at_its_own_quality() {
 
 #[test]
 fn a_webp_stays_lossy_or_lossless() {
-    let lossy = talos_photoshop_codecs::encode(&photo(), Format::WebP, &EncodeOptions { webp_lossless: false, webp_quality: 60, ..Default::default() }).unwrap();
+    let lossy =
+        talos_photoshop_codecs::encode(&photo(), Format::WebP, &EncodeOptions { webp_lossless: false, webp_quality: 60, ..Default::default() }).unwrap();
     let (s, saved) = open_and_save("in.webp", &lossy, "lossy.webp", json!({}));
     let e = s.active().unwrap().doc.file_encoding;
     assert_eq!(e.webp_lossless, Some(false));

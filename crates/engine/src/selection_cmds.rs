@@ -2,11 +2,11 @@
 //! (expand/contract/border/smooth/feather), Grow, Similar, Lasso.
 //! Selections are grayscale coverage surfaces clipped to the canvas.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::selection::{self as sel, SelectionMode};
 use talos_photoshop_doc::Document;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

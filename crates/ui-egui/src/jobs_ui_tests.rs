@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_engine::jobs::{JobId, Started};
 use serde_json::{Value, json};
+use talos_photoshop_engine::jobs::{JobId, Started};
 
 use crate::TalosPhotoshopApp;
 

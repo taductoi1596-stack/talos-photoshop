@@ -1,8 +1,8 @@
 //! Layer › New › Layer: Photoshop's New Layer options (name, Use Previous Layer to Create Clipping
 //! Mask, color label, mode, opacity, and Fill with neutral color), applied in one history step.
 
-use talos_photoshop_doc::{BlendMode, LabelColor, Layer};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{BlendMode, LabelColor, Layer};
 
 use crate::{EngineError, Result, Session};
 
@@ -89,9 +89,9 @@ pub fn run(s: &mut Session, p: &Value) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
     use talos_photoshop_doc::{BlendMode, LabelColor};
     use talos_photoshop_geom::Rect;
-    use serde_json::json;
 
     use super::neutral_color;
     use crate::Session;

@@ -3,9 +3,9 @@
 //! picks one blend mode. The criteria live in `UiState` (`layer_filter*`), so the control channel
 //! can read and set them.
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_color::BlendMode;
 use talos_photoshop_doc::{Layer, LayerContent};
-use serde::{Deserialize, Serialize};
 
 use crate::state::UiState;
 use crate::{TalosPhotoshopApp, icons, widgets};

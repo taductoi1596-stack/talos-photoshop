@@ -22,10 +22,10 @@ use std::any::Any;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
-use talos_photoshop_doc::{DocId, Document, LayerId};
-use talos_photoshop_raster::Interrupt;
 use serde::Serialize;
 use serde_json::{Value, json};
+use talos_photoshop_doc::{DocId, Document, LayerId};
+use talos_photoshop_raster::Interrupt;
 
 use crate::{EngineError, Result, Session};
 
@@ -458,7 +458,9 @@ impl Session {
                 ctx.check()?;
                 ctx.progress(0.02, "Decoding");
                 let imported = ctx
-                    .stage(0.02, 0.95, "Decoding", |ctl| talos_photoshop_io::import_with_svg_group_depth_and_interrupt(&name_w, &bytes, max_svg_group_depth, ctl))
+                    .stage(0.02, 0.95, "Decoding", |ctl| {
+                        talos_photoshop_io::import_with_svg_group_depth_and_interrupt(&name_w, &bytes, max_svg_group_depth, ctl)
+                    })
                     .map_err(|e| match e {
                         talos_photoshop_io::IoError::Cancelled => EngineError::Cancelled,
                         e => EngineError::Other(e.to_string()),

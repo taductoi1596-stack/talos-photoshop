@@ -9,10 +9,10 @@
 //! live shape) or a layer's vector mask. Knots are addressed by `subpath` and `knot` index, as
 //! listed by `path.info`, and the result is `{name, path}` in the compact JSON form.
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{LayerContent, Path};
 use talos_photoshop_geom::Point;
 use talos_photoshop_vector::edit::{self, Handle};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::vector_cmds::{bad, has_doc, layer_id, nums, path_json, path_mut, pt, with_shape};
@@ -197,8 +197,8 @@ pub fn specs() -> Vec<CommandSpec> {
 
 #[cfg(test)]
 mod tests {
-    use talos_photoshop_doc::{LayerId, ShapeLayer};
     use serde_json::json;
+    use talos_photoshop_doc::{LayerId, ShapeLayer};
 
     use crate::Session;
 

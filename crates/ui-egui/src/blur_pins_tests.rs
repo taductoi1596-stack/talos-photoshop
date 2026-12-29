@@ -6,7 +6,7 @@ use egui_kittest::Harness;
 use serde_json::json;
 
 use crate::TalosPhotoshopApp;
-use crate::blur_pins::{COMMAND, IRIS, Iris, Pin, SPIN, TILT, pins, selected};
+use crate::blur_pins::{COMMAND, IRIS, Iris, PATH, Pin, SPIN, TILT, blur_paths, pins, selected};
 use crate::canvas::ViewXform;
 
 /// A 400×300 document at 400 %, so it fills the window round the dialog, with Field Blur open.
@@ -424,4 +424,55 @@ fn alt_reset_starts_again_from_one_pin() {
     crate::dialog_alt_reset::apply(&mut app, &egui::Context::default(), &mut fields);
     let p = pins(&fields)[0];
     assert_eq!((p.x, p.y, p.tilt.map(|t| t.angle)), (0.5, 0.5, Some(0.0)));
+}
+
+#[test]
+fn path_blur_workspace_draws_reshapes_tunes_speed_and_scales_for_proxy() {
+    let mut proxy_params = json!({"paths": [{"points": [[0.2, 0.5], [0.8, 0.5]], "speed": 60.0, "taper": 20.0}]});
+    crate::blur_pins::scale_for_proxy(&mut proxy_params, 4);
+    assert_eq!(proxy_params["paths"][0]["speed"], json!(15.0));
+
+    let mut h = harness_for(PATH, false);
+    {
+        let v = &mut h.state_mut().ui.views[0];
+        (v.zoom, v.center, v.fit_pending) = (1.2, [260.0, 150.0], false);
+    }
+    h.run_steps(2);
+    let initial = blur_paths(&fields(&h));
+    assert_eq!(initial.len(), 1);
+    assert_eq!(selected(&fields(&h)), Some(0));
+    assert!((initial[0].points[0][0] - 0.2).abs() < 1e-6 && (initial[0].points[0][1] - 0.5).abs() < 1e-6);
+    assert!((initial[0].points[1][0] - 0.8).abs() < 1e-6 && (initial[0].points[1][1] - 0.5).abs() < 1e-6);
+
+    // Drag the end handle from (320, 150) to (300, 90) in document pixels (left of the dialog).
+    let end_from = xf(&h).to_screen(320.0, 150.0);
+    let end_to = xf(&h).to_screen(300.0, 90.0);
+    drag(&mut h, &[end_from, end_to]);
+    let after_end = blur_paths(&fields(&h));
+    assert!((after_end[0].points[1][0] - 0.75).abs() < 0.03, "{after_end:?}");
+    assert!((after_end[0].points[1][1] - 0.30).abs() < 0.03, "{after_end:?}");
+
+    // Drag the speed ring around the midpoint from top (12 o'clock) clockwise to 3 o'clock (+125 px).
+    let mid = after_end[0].points[0];
+    let end = after_end[0].points[1];
+    let mx = ((mid[0] + end[0]) * 0.5 * 400.0) as f32;
+    let my = ((mid[1] + end[1]) * 0.5 * 300.0) as f32;
+    let mc = xf(&h).to_screen(mx, my);
+    drag(&mut h, &[mc + vec2(0.0, -24.0), mc + vec2(24.0, 0.0)]);
+    let after_ring = blur_paths(&fields(&h));
+    assert!(after_ring[0].speed > 100.0, "expected speed increase, got {}", after_ring[0].speed);
+
+    // Click and drag free canvas to create a 2nd motion path, then confirm OK.
+    let p_start = xf(&h).to_screen(120.0, 220.0);
+    let p_end = xf(&h).to_screen(240.0, 240.0);
+    drag(&mut h, &[p_start, p_end]);
+    let two_paths = blur_paths(&fields(&h));
+    assert_eq!(two_paths.len(), 2);
+    assert_eq!(selected(&fields(&h)), Some(1));
+
+    let id = h.state().ui.dialogs.last().unwrap().id;
+    crate::dialogs::confirm(h.state_mut(), id).unwrap();
+    let (cmd, params) = h.state().session.journal.last().cloned().unwrap();
+    assert_eq!(cmd, PATH);
+    assert_eq!(params["paths"].as_array().map(Vec::len), Some(2));
 }

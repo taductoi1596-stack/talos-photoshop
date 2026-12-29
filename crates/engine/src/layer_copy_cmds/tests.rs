@@ -1,8 +1,8 @@
+use serde_json::{Value, json};
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, LayerContent, LayerId, Pattern};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::Session;
 

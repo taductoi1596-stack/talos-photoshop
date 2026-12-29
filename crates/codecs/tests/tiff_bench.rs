@@ -7,8 +7,8 @@
 
 mod common;
 use common::tiffgen::*;
-use talos_photoshop_codecs::*;
 use std::time::Instant;
+use talos_photoshop_codecs::*;
 
 const W: u32 = 6336;
 const H: u32 = 4752;

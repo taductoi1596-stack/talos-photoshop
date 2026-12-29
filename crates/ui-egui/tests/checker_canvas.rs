@@ -5,9 +5,9 @@
 //! These tests render the real app offscreen and read pixels back. They skip when no GPU adapter
 //! is available. The CPU canvas (no wgpu handed to the app) has its own pixel grid tests at the end.
 
+use serde_json::{Value, json};
 use talos_photoshop_ui_egui::TalosPhotoshopApp;
 use talos_photoshop_ui_egui::control::{ControlRequest, handle};
-use serde_json::{Value, json};
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

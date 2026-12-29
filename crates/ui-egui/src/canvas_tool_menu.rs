@@ -2,10 +2,10 @@
 //! Transform box, text being edited with a Type tool, the pasteboard (outside the image) and a guide.
 
 use egui::Context;
-use talos_photoshop_doc::LayerContent;
-use talos_photoshop_engine::prefs::{self, CanvasColor};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use talos_photoshop_doc::LayerContent;
+use talos_photoshop_engine::prefs::{self, CanvasColor};
 
 use crate::{TalosPhotoshopApp, state::Tool};
 

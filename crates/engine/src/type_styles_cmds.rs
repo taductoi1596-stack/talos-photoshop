@@ -11,10 +11,10 @@
 
 use std::collections::HashSet;
 
+use serde_json::{Map, Value, json};
 use talos_photoshop_doc::text::{CharStyle, ParagraphRun, ParagraphStyle, TextRun};
 use talos_photoshop_doc::text_styles::{self as ts, CharacterStyleDef, ParagraphStyleDef, StyleAttrs};
 use talos_photoshop_doc::{Document, LayerContent, LayerId, TextLayer, TextStyles};
-use serde_json::{Map, Value, json};
 
 use crate::commands::CommandSpec;
 use crate::type_cmds::{apply_char_props, apply_para_props, refresh};

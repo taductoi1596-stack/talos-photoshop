@@ -1,8 +1,8 @@
 //! Smoothing is a tool option: the Brush starts at Photoshop's 10 %, and picking a brush preset
 //! keeps the current smoothing (amount and mode) instead of taking the preset's.
 
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 #[test]
 fn presets_keep_the_tool_smoothing() {

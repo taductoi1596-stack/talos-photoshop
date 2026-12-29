@@ -7,6 +7,7 @@
 //! inks (`Document::duotone`), which display and flat export render through. Like Photoshop the
 //! conversions flatten (Indexed, Bitmap) and require a grayscale source (Bitmap, Duotone).
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::quantize::{self, BitmapMethod, Dither, Forced, HalftoneShape, PaletteKind};
 use talos_photoshop_algo::transform::{Homography, Interp};
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
@@ -14,7 +15,6 @@ use talos_photoshop_doc::adjust::CurvePoint;
 use talos_photoshop_doc::{ColorTable, Document, Duotone, DuotoneInk, Layer, LayerContent, LayerId, Size};
 use talos_photoshop_geom::Affine;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -117,7 +117,9 @@ pub(crate) fn rotate_arbitrary(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             } else {
                 // Rotating the whole image moves locked layers too, including inside groups.
-                with_released_movement_locks(l, |l| crate::transform_cmds::transform_layer(None, talos_photoshop_doc::Locks::default(), l, &h, Some(a), interp))?;
+                with_released_movement_locks(l, |l| {
+                    crate::transform_cmds::transform_layer(None, talos_photoshop_doc::Locks::default(), l, &h, Some(a), interp)
+                })?;
             }
             // What Free Transform leaves alone: unlinked vector masks, gradient angles, artboards…
             crate::canvas_geom::transform_layer_geometry(l, &a, false, dpi);

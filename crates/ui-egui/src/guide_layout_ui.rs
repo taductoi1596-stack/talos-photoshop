@@ -1,8 +1,8 @@
 //! Photoshop-style guide layout dialog. Its preview is a pure guide overlay, never an edit.
 
 use egui::{Color32, Stroke};
-use talos_photoshop_doc::{Document, Guides};
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::{Document, Guides};
 
 use crate::{TalosPhotoshopApp, theme::Tokens, widgets};
 
@@ -78,7 +78,8 @@ pub fn open(app: &mut TalosPhotoshopApp) -> u64 {
     f.insert("__preview".into(), json!(true));
     f.insert("color".into(), json!(app.session.prefs().guides_grid_and_slices.guide_color));
     f.entry("target").or_insert_with(|| json!("document"));
-    if f.get("target").and_then(Value::as_str) == Some("selectedArtboards") && talos_photoshop_engine::guide_layout::selected_artboards(&app.session).is_empty() {
+    if f.get("target").and_then(Value::as_str) == Some("selectedArtboards") && talos_photoshop_engine::guide_layout::selected_artboards(&app.session).is_empty()
+    {
         f.insert("target".into(), json!("document"));
     }
     f.entry("__preset").or_insert_with(|| json!("custom"));

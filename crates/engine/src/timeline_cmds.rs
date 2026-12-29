@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use talos_photoshop_doc::Timeline;
 use serde_json::{Value, json};
+use talos_photoshop_doc::Timeline;
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

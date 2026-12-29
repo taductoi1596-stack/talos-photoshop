@@ -3,8 +3,8 @@
 //! Rulers & Grids toggles. Every edit dispatches an engine or view command, so the panel stays thin.
 
 use egui::{Align2, Rect, RichText, Sense, Stroke, StrokeKind, pos2, vec2};
-use talos_photoshop_doc::{ColorMode, Document, Layer, LayerId, SampleType};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{ColorMode, Document, Layer, LayerId, SampleType};
 
 use crate::theme::Tokens;
 use crate::{TalosPhotoshopApp, icons, widgets};

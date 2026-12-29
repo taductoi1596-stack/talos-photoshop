@@ -2,10 +2,10 @@
 //! Run in release: `cargo run -p talos-photoshop-engine --release --example indexed_color_perf -- image.png`.
 //! Reports palette construction, diffusion and the complete CPU preview path (no GPU upload).
 
-use talos_photoshop_algo::quantize::{self, Dither, Forced, PaletteKind};
-use talos_photoshop_engine::Session;
 use serde_json::json;
 use std::{error::Error, time::Instant};
+use talos_photoshop_algo::quantize::{self, Dither, Forced, PaletteKind};
+use talos_photoshop_engine::Session;
 
 fn elapsed(start: Instant) -> f64 {
     start.elapsed().as_secs_f64() * 1000.0

@@ -3492,3 +3492,18 @@ curves	Smooth	매끄럽게
 	Send Support Email	지원 이메일 보내기
 	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — Talos-photoshop 이미지 편집기.
 	Visit Website	웹사이트 방문
+	+ Color	+ 색상
+	+ Image…	+ 이미지…
+	+ Layer	+ 레이어
+	+ Pattern	+ 패턴
+	Brand / Campaign...	브랜드 / 캠페인...
+	Click and drag on the image to add a motion path; drag endpoints to reshape, the line to move, or the ring to adjust Speed. Delete removes the selected path.	이미지를 클릭하고 드래그하여 모션 패스를 추가하세요. 끝점을 드래그해 형태를 바꾸고, 선을 드래그해 이동하며, 링으로 속도를 조절합니다. Delete 키로 선택한 패스를 삭제합니다.
+	Empty library. Capture a color, active layer, pattern, or import an image above.	라이브러리가 비어 있습니다. 위에서 색상, 활성 레이어, 패턴을 캡처하거나 이미지를 가져오세요.
+	Enable Smart Filters	고급 필터 사용
+	Extract Editable Content (Text & Layers)	편집 가능한 콘텐츠 추출(텍스트 및 레이어)
+	Libraries	라이브러리
+	Link	연결
+	New Name:	새 이름:
+	No path selected	선택된 패스 없음
+	Split baked text, foreground subject & clean background into editable layers	이미지에 합쳐진 텍스트, 전경 피사체 및 깔끔한 배경을 편집 가능한 레이어로 분리
+	Sync Linked	연결 항목 동기화

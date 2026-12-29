@@ -8,10 +8,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, PoisonError};
 
 use egui::{Color32, Pos2, Stroke};
+use serde_json::json;
 use talos_photoshop_doc::{Document, LayerContent, LayerId, Path, Subpath, TextLayer};
 use talos_photoshop_geom::{Affine, Point};
 use talos_photoshop_text::TextLayout;
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ViewXform;
@@ -120,7 +120,8 @@ pub fn edit_active(app: &mut TalosPhotoshopApp) -> Result<(), String> {
         ed.anchor = 0;
         ed.caret = n;
     }
-    let vertical = app.session.active().and_then(|st| text_layer(&st.doc, id)).is_some_and(|t| t.orientation == talos_photoshop_doc::text::Orientation::Vertical);
+    let vertical =
+        app.session.active().and_then(|st| text_layer(&st.doc, id)).is_some_and(|t| t.orientation == talos_photoshop_doc::text::Orientation::Vertical);
     app.ui.text_edit_return_tool = None;
     app.ui.tool = if vertical { crate::state::Tool::VerticalType } else { crate::state::Tool::Type };
     app.ui.mask_target = false;
@@ -145,7 +146,8 @@ pub fn edit_at(app: &mut TalosPhotoshopApp, x: f64, y: f64) -> bool {
     let off = hit_offset(app, id, x, y);
     app.ui.text_edit =
         Some(TextEdit { layer: id.0, caret: off, anchor: off, session: key, created: false, mask: false, dragging: false, resize: None, preedit: None });
-    let vertical = app.session.active().and_then(|st| text_layer(&st.doc, id)).is_some_and(|t| t.orientation == talos_photoshop_doc::text::Orientation::Vertical);
+    let vertical =
+        app.session.active().and_then(|st| text_layer(&st.doc, id)).is_some_and(|t| t.orientation == talos_photoshop_doc::text::Orientation::Vertical);
     if !previous_tool.is_type() {
         app.ui.text_edit_return_tool = Some(previous_tool);
     }
@@ -167,10 +169,7 @@ fn segment_length_to_t(seg: &[Point; 4], t_end: f64) -> f64 {
         let t = (i as f64 / STEPS as f64) * t_end;
         let u = 1.0 - t;
         let (a, b, c, d) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
-        let cur = Point::new(
-            a * seg[0].x + b * seg[1].x + c * seg[2].x + d * seg[3].x,
-            a * seg[0].y + b * seg[1].y + c * seg[2].y + d * seg[3].y,
-        );
+        let cur = Point::new(a * seg[0].x + b * seg[1].x + c * seg[2].x + d * seg[3].x, a * seg[0].y + b * seg[1].y + c * seg[2].y + d * seg[3].y);
         len += (cur.x - prev.x).hypot(cur.y - prev.y);
         prev = cur;
     }
@@ -208,10 +207,15 @@ fn hit_test_path(app: &TalosPhotoshopApp, pt: Point, tol: f64) -> Option<(Option
         }
     }
     // 2. Check shape layers
-    let shape_layers: Vec<_> = st.doc.layers.iter().filter_map(|l| match &l.content {
-        LayerContent::Shape(sh) if l.visible => Some((l.id, &sh.path)),
-        _ => None,
-    }).collect();
+    let shape_layers: Vec<_> = st
+        .doc
+        .layers
+        .iter()
+        .filter_map(|l| match &l.content {
+            LayerContent::Shape(sh) if l.visible => Some((l.id, &sh.path)),
+            _ => None,
+        })
+        .collect();
     for (id, path) in shape_layers {
         if let Some(hit) = talos_photoshop_vector::edit::hit(path, pt, tol, &[]) {
             let (sub_idx, seg_idx, t) = match hit {
@@ -1717,7 +1721,9 @@ pub(crate) fn family_picker_in(
 
         let mut hovered: Option<String> = None;
         let recents: Option<Arc<Vec<String>>> = ui.ctx().data(|d| d.get_temp(font_recents_id()));
-        if ql.is_empty() && let Some(recents) = &recents {
+        if ql.is_empty()
+            && let Some(recents) = &recents
+        {
             let recent_items: Vec<(&String, &str)> = recents
                 .iter()
                 .filter(|f| families.iter().any(|fam| fam == *f))
@@ -1733,7 +1739,9 @@ pub(crate) fn family_picker_in(
                         ));
                     }
                     let response = ui.add_sized([330.0, row_h], button);
-                    if let Some((size, _)) = preview && ui.is_rect_visible(response.rect) {
+                    if let Some((size, _)) = preview
+                        && ui.is_rect_visible(response.rect)
+                    {
                         crate::font_preview::paint(ui, f, response.rect, size);
                     }
                     if response.hovered() {
@@ -2265,14 +2273,7 @@ fn toggle_cell(ui: &mut egui::Ui, w: f32, on: bool, tip: &str, paint: impl FnOnc
 
 /// A toggle button of width `w`, painted by `paint`. When `supported` is false (font lacks
 /// the feature), the button is greyed out as in Photoshop.
-fn toggle_cell_enabled(
-    ui: &mut egui::Ui,
-    w: f32,
-    on: bool,
-    supported: bool,
-    tip: &str,
-    paint: impl FnOnce(&egui::Ui, egui::Rect, Color32),
-) -> bool {
+fn toggle_cell_enabled(ui: &mut egui::Ui, w: f32, on: bool, supported: bool, tip: &str, paint: impl FnOnce(&egui::Ui, egui::Rect, Color32)) -> bool {
     let t = crate::theme::Tokens::get(ui.ctx());
     let (r, resp) = ui.allocate_exact_size(egui::vec2(w, 24.0), egui::Sense::click());
     let bg = if on {
@@ -2321,10 +2322,7 @@ fn opentype_row(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, c: &talos_photos
     let mut clicked = None;
     let supported_flags: Vec<bool> = {
         let mut engine = talos_photoshop_text::shared().lock().unwrap_or_else(|e| e.into_inner());
-        OPENTYPE_BUTTONS
-            .iter()
-            .map(|(tag, _, _)| engine.face_has_feature(&c.font_family, c.weight, c.italic, tag))
-            .collect()
+        OPENTYPE_BUTTONS.iter().map(|(tag, _, _)| engine.face_has_feature(&c.font_family, c.weight, c.italic, tag)).collect()
     };
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
@@ -2418,11 +2416,7 @@ fn opentype_submenus_row(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, c: &tal
                 talos_photoshop_engine::type_extra_cmds::feature_on(c, &tag)
             })
             .count();
-        let ss_label = if active_count == 0 {
-            tl!("Stylistic Sets").to_string()
-        } else {
-            format!("{} ({})", tl!("Stylistic Sets"), active_count)
-        };
+        let ss_label = if active_count == 0 { tl!("Stylistic Sets").to_string() } else { format!("{} ({})", tl!("Stylistic Sets"), active_count) };
 
         let (press_ss, close_ss) = crate::press_menu::PressCombo::before(ui, "type-opentype-stylistic-sets");
         let combo_ss = egui::ComboBox::from_id_salt("type-opentype-stylistic-sets")
@@ -2811,12 +2805,9 @@ fn type_sections(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, character: bool
 fn type_options(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
     use crate::props_layout::{COL_GAP, LABEL_GAP};
     let Some((layer, _)) = target(app) else { return };
-    let Some((aa, vertical)) = app
-        .session
-        .active()
-        .and_then(|st| text_layer(&st.doc, LayerId(layer)))
-        .map(|t| (talos_photoshop_engine::type_extra_cmds::aa_name(t.antialias).to_string(), t.orientation == talos_photoshop_doc::text::Orientation::Vertical))
-    else {
+    let Some((aa, vertical)) = app.session.active().and_then(|st| text_layer(&st.doc, LayerId(layer))).map(|t| {
+        (talos_photoshop_engine::type_extra_cmds::aa_name(t.antialias).to_string(), t.orientation == talos_photoshop_doc::text::Orientation::Vertical)
+    }) else {
         return;
     };
     if !crate::props_layout::section(ui, "typeOptions", "Type Options") {

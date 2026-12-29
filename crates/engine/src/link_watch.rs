@@ -20,8 +20,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use talos_photoshop_doc::{Document, LayerContent, LayerId, SmartSource};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Document, LayerContent, LayerId, SmartSource};
 
 use crate::{EngineError, Result, Session};
 
@@ -152,8 +152,8 @@ impl Session {
 
 #[cfg(test)]
 mod tests {
-    use talos_photoshop_geom::Rect;
     use serde_json::json;
+    use talos_photoshop_geom::Rect;
 
     use crate::Session;
 

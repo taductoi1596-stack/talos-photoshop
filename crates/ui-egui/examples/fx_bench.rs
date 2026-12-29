@@ -13,12 +13,12 @@
 use std::time::Instant;
 
 use eframe::wgpu;
+use serde_json::json;
 use talos_photoshop_color::{BlendMode, Color, ColorMode, SampleType};
 use talos_photoshop_doc::{
     Adjustment, Bevel, BevelStyle, BevelTechnique, Contour, Document, Effect, FxCommon, FxPaint, Layer, LayerContent, StrokeFx, StrokePosition,
 };
 use talos_photoshop_geom::{Rect, Size};
-use serde_json::json;
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())

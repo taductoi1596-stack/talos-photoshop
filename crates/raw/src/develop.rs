@@ -216,11 +216,7 @@ pub(crate) fn apply_highlight_mode(p: [f32; 3], mode: HighlightMode) -> [f32; 3]
             if max_c > 0.92 {
                 let excess = (max_c - 0.92) / 0.08;
                 let t = excess.clamp(0.0, 1.0);
-                [
-                    p[0] * (1.0 - t) + max_c * t,
-                    p[1] * (1.0 - t) + max_c * t,
-                    p[2] * (1.0 - t) + max_c * t,
-                ]
+                [p[0] * (1.0 - t) + max_c * t, p[1] * (1.0 - t) + max_c * t, p[2] * (1.0 - t) + max_c * t]
             } else {
                 p
             }
@@ -232,11 +228,7 @@ pub(crate) fn apply_highlight_mode(p: [f32; 3], mode: HighlightMode) -> [f32; 3]
                 let g = p[1];
                 let t = ((max_c - 0.95) / 0.05).clamp(0.0, 1.0);
                 let target = g.max(max_c * 0.98);
-                [
-                    p[0] * (1.0 - t) + target * t,
-                    p[1],
-                    p[2] * (1.0 - t) + target * t,
-                ]
+                [p[0] * (1.0 - t) + target * t, p[1], p[2] * (1.0 - t) + target * t]
             } else {
                 p
             }

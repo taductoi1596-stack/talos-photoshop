@@ -1,8 +1,8 @@
 //! Paint Bucket and Gradient keep alpha on a transparency-locked layer, as Edit › Fill and the
 //! brushes do (#1104).
 
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 /// A transparent layer with a red stroke across it, transparency locked.
 fn locked() -> Session {

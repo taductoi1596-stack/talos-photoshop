@@ -16,9 +16,9 @@ use talos_photoshop_algo::camera_raw::{CameraRaw, Wheel, curve_lut};
 use talos_photoshop_algo::histogram::RgbHistogram;
 
 use crate::camera_raw_scope_ui::{MAX_SAMPLERS, ToneZone};
+use serde_json::{Value, json};
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::theme::Tokens;
@@ -151,6 +151,18 @@ impl CameraRawDialog {
         }
         talos_photoshop_algo::camera_raw::develop(&mut px, self.pw, self.ph, &p, self.float);
         if let Some(mask) = &self.selection {
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                use rayon::prelude::*;
+                px.par_chunks_mut(4096).zip(self.proxy.par_chunks(4096)).zip(mask.par_chunks(4096)).for_each(|((out_c, orig_c), cov_c)| {
+                    for ((out, original), coverage) in out_c.iter_mut().zip(orig_c).zip(cov_c) {
+                        for (out, original) in out.iter_mut().zip(original) {
+                            *out = *original + (*out - *original) * coverage;
+                        }
+                    }
+                });
+            }
+            #[cfg(target_arch = "wasm32")]
             for ((out, original), coverage) in px.iter_mut().zip(&self.proxy).zip(mask) {
                 for (out, original) in out.iter_mut().zip(original) {
                     *out = *original + (*out - *original) * coverage;
@@ -158,9 +170,12 @@ impl CameraRawDialog {
             }
         }
         let histogram_start = crate::gpu_canvas::now_ms();
-        self.after_histogram = RgbHistogram::from_rgba(&px);
+        #[cfg(not(target_arch = "wasm32"))]
+        let (hist, img) = rayon::join(|| RgbHistogram::from_rgba(&px), || Self::image(&px, self.pw, self.ph, &self.display));
+        #[cfg(target_arch = "wasm32")]
+        let (hist, img) = (RgbHistogram::from_rgba(&px), Self::image(&px, self.pw, self.ph, &self.display));
+        self.after_histogram = hist;
         self.histogram_ms = crate::gpu_canvas::now_ms() - histogram_start;
-        let img = Self::image(&px, self.pw, self.ph, &self.display);
         match &mut self.tex {
             Some(t) => t.set(img, egui::TextureOptions::LINEAR),
             None => self.tex = Some(ctx.load_texture("camera-raw-after", img, egui::TextureOptions::LINEAR)),
@@ -337,7 +352,9 @@ fn commit_open_raw(app: &mut TalosPhotoshopApp, params: &CameraRaw, raw: &RawOpe
                 std::sync::Arc::new(std::fs::read(&p).map_err(|e| talos_photoshop_engine::EngineError::Other(format!("{p}: {e}")))?)
             }
             #[cfg(target_arch = "wasm32")]
-            talos_photoshop_engine::jobs::OpenSource::Path(p) => return Err(talos_photoshop_engine::EngineError::Other(format!("{p}: cannot read files here"))),
+            talos_photoshop_engine::jobs::OpenSource::Path(p) => {
+                return Err(talos_photoshop_engine::EngineError::Other(format!("{p}: cannot read files here")));
+            }
         };
         ctx.check()?;
         ctx.progress(0.05, "Developing");
@@ -370,8 +387,11 @@ fn replace_raw_document(
     r: talos_photoshop_io::ImportResult,
     wb: bool,
 ) -> talos_photoshop_engine::Result<Value> {
-    let index =
-        s.documents().iter().position(|st| st.doc.id == doc_id).ok_or_else(|| talos_photoshop_engine::EngineError::Other("the raw document was closed".into()))?;
+    let index = s
+        .documents()
+        .iter()
+        .position(|st| st.doc.id == doc_id)
+        .ok_or_else(|| talos_photoshop_engine::EngineError::Other("the raw document was closed".into()))?;
     let path = s.documents().get(index).and_then(|st| st.path.clone());
     s.close(index);
     let (opened, _) = s.open_document(r.document, path);
@@ -1418,7 +1438,12 @@ mod tests {
 
     #[test]
     fn preview_texture_uses_linear_document_display_encoding() {
-        let mut doc = talos_photoshop_doc::Document::new("test", talos_photoshop_geom::Size::new(1, 1), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::F32);
+        let mut doc = talos_photoshop_doc::Document::new(
+            "test",
+            talos_photoshop_geom::Size::new(1, 1),
+            talos_photoshop_doc::ColorMode::Rgb,
+            talos_photoshop_doc::SampleType::F32,
+        );
         doc.icc_profile = Some(talos_photoshop_cms::Builtin::LinearSrgb.profile().to_bytes());
         let mut color = talos_photoshop_engine::color_cmds::ColorState::default();
         color.settings.monitor_profile = "srgb".into();

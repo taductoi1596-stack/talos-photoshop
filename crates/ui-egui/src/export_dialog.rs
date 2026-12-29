@@ -6,8 +6,8 @@ use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::Mutex;
 
-use talos_photoshop_doc::Document;
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::Document;
 
 use crate::state::DialogKind;
 use crate::theme::Tokens;
@@ -68,8 +68,22 @@ fn seed_remembered(app: &TalosPhotoshopApp, f: &mut Map<String, Value>) {
 
 /// Record the settings for the next Export As (see [`seed_remembered`]).
 fn remember(app: &mut TalosPhotoshopApp, f: &Map<String, Value>) {
-    const KEYS: [&str; 14] =
-        ["format", "quality", "lossless", "transparency", "scale", "metadata", "tgaBits", "sizing", "width", "height", "lockAspect", "profile", "embedProfile", "resample"];
+    const KEYS: [&str; 14] = [
+        "format",
+        "quality",
+        "lossless",
+        "transparency",
+        "scale",
+        "metadata",
+        "tgaBits",
+        "sizing",
+        "width",
+        "height",
+        "lockAspect",
+        "profile",
+        "embedProfile",
+        "resample",
+    ];
     let saved: Map<String, Value> = KEYS.iter().filter_map(|k| f.get(*k).map(|v| ((*k).to_string(), v.clone()))).collect();
     app.session.prefs.edit(|p| {
         p.dialogs.insert(COMMAND.into(), Value::Object(saved));
@@ -164,8 +178,10 @@ pub fn quick_export_selected_layers_png(app: &mut TalosPhotoshopApp) -> Result<V
     }
     // Capture all sources before showing the dialog: changing selection or document while it
     // is open cannot change which layers get exported.
-    let docs: Vec<_> =
-        layers.into_iter().map(|id| talos_photoshop_engine::layer_menu_cmds::layer_document(&st.doc, id).map_err(|e| e.to_string())).collect::<Result<_, _>>()?;
+    let docs: Vec<_> = layers
+        .into_iter()
+        .map(|id| talos_photoshop_engine::layer_menu_cmds::layer_document(&st.doc, id).map_err(|e| e.to_string()))
+        .collect::<Result<_, _>>()?;
     let suggested = format!("{}.png", export_name(&st.doc.name));
     app.pick_save(&suggested, move |app, path| {
         if !path.to_ascii_lowercase().ends_with(".png") {
@@ -266,9 +282,7 @@ fn export_document(doc: &Document, f: &Map<String, Value>, max_side: Option<u32>
                 _ => "bicubic",
             }
         };
-        session
-            .execute("image.imageSize", json!({"width": w, "height": h, "resample": resample}))
-            .map_err(|e| e.to_string())?;
+        session.execute("image.imageSize", json!({"width": w, "height": h, "resample": resample})).map_err(|e| e.to_string())?;
     }
     let fmt = s_fmt(f);
     if !f.get("transparency").and_then(Value::as_bool).unwrap_or(true) || fmt == "jpg" {
@@ -796,11 +810,8 @@ pub fn body(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, 
                 if !["bicubic", "bilinear", "nearest"].contains(&resample.as_str()) {
                     resample = "bicubic".into();
                 }
-                let opts: Vec<(String, &str)> = vec![
-                    ("bicubic".into(), tl!("Bicubic")),
-                    ("bilinear".into(), tl!("Bilinear")),
-                    ("nearest".into(), tl!("Nearest Neighbor")),
-                ];
+                let opts: Vec<(String, &str)> =
+                    vec![("bicubic".into(), tl!("Bicubic")), ("bilinear".into(), tl!("Bilinear")), ("nearest".into(), tl!("Nearest Neighbor"))];
                 if crate::widgets::dropdown(ui, "export-resample", &mut resample, &opts, 130.0) {
                     f.insert("resample".into(), json!(resample));
                 }

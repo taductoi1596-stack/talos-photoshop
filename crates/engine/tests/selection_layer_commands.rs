@@ -2,9 +2,9 @@
 //! take them (one history step), not only on the active one. An explicit `layer`, or a single
 //! selected layer, behaves exactly as before.
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_engine::Session;
-use serde_json::{Value, json};
 
 fn id_of(r: Value) -> LayerId {
     LayerId(r["layer"].as_u64().unwrap())

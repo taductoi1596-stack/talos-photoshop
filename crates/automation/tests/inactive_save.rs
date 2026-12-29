@@ -1,7 +1,7 @@
 //! Regression for #1350: saving an inactive .pcraft file must not select it.
 
-use talos_photoshop_automation::Headless;
 use serde_json::json;
+use talos_photoshop_automation::Headless;
 
 #[test]
 fn indexed_native_save_preserves_active_document_and_future_command_target() {

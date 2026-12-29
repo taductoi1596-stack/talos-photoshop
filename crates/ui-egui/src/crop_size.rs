@@ -16,8 +16,8 @@
 //!   resolution; Clear empties them; ⇄ and X swap W and H.
 
 use egui::{Modifiers, Stroke, StrokeKind, vec2};
-use talos_photoshop_engine::prefs::Unit;
 use serde_json::{Value, json};
+use talos_photoshop_engine::prefs::Unit;
 
 use crate::TalosPhotoshopApp;
 use crate::state::{Tool, ToolOptions};

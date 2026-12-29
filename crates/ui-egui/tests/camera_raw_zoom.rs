@@ -1,8 +1,8 @@
 //! Camera Raw navigation uses the real modal shell and never changes document history.
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, camera_raw_ui, control, theme::ThemeKind};
 use serde_json::{Value, json};
+use talos_photoshop_ui_egui::{TalosPhotoshopApp, camera_raw_ui, control, theme::ThemeKind};
 
 fn fixture(ppp: f32) -> Harness<'static, TalosPhotoshopApp> {
     let mut h = Harness::builder().with_step_dt(1.0 / 60.0).with_size(vec2(1200.0, 800.0)).with_pixels_per_point(ppp).build_eframe(|cc| {

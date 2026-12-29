@@ -2,8 +2,8 @@
 //! record the current revision as saved, so the session stops reporting `dirty` (as `.pcraft`
 //! already did). A flat export stays a copy and leaves the dirty state and path alone.
 
-use talos_photoshop_automation::Headless;
 use serde_json::json;
+use talos_photoshop_automation::Headless;
 
 fn tmp(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!(

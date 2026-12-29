@@ -10,9 +10,9 @@
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::ColorImage;
+use serde_json::{Value, json};
 use talos_photoshop_engine::edit_menu_cmds::ContentAwareScalePreview;
 use talos_photoshop_engine::jobs::JobCtx;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::state::{ContentAwareOptions, TransformSession};

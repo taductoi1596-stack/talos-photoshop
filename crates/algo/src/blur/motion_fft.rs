@@ -7,9 +7,9 @@
 
 use std::sync::Arc;
 
+use rustfft::{Fft, FftPlanner, num_complex::Complex};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Interrupt;
-use rustfft::{Fft, FftPlanner, num_complex::Complex};
 
 use crate::Image;
 

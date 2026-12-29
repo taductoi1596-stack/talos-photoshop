@@ -13,10 +13,10 @@
 //! the outline drawn, in one history step, and an action replays that outline.
 
 use egui::{Color32, Key, Modifiers, Pos2, Rect, Stroke, vec2};
-use talos_photoshop_algo::magnetic::{self, Settings};
-use talos_photoshop_engine::magnetic_cmds::EdgeSource;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use talos_photoshop_algo::magnetic::{self, Settings};
+use talos_photoshop_engine::magnetic_cmds::EdgeSource;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};

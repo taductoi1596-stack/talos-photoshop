@@ -12,13 +12,13 @@
 //! targeted channel when the caller didn't pass a target. Targeting a single colour channel keeps
 //! those commands from touching the other colour channels of the layer ([`restrict_to_color`]).
 
+use serde::Serialize;
+use serde_json::{Value, json};
 use talos_photoshop_algo::selection::{self as sel, SelectionMode};
 use talos_photoshop_color::{BlendMode, Color, ColorMode, PixelFormat, blend::blend_channel};
 use talos_photoshop_doc::{AlphaChannel, ColorIndicates, Document, Layer, LayerContent, LayerId};
 use talos_photoshop_geom::{Rect, TileCoord};
 use talos_photoshop_raster::{Surface, from_rgba, to_rgba};
-use serde::Serialize;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{DocState, EngineError, Result, Session};

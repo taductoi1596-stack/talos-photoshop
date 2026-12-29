@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
+use serde_json::json;
 use talos_photoshop_engine::Session;
 use talos_photoshop_engine::file_cmds::open_bytes_as;
 use talos_photoshop_engine::jobs::{OpenSource, Started};
-use serde_json::json;
 
 fn fixture() -> Vec<u8> {
     let mut src = Session::new();

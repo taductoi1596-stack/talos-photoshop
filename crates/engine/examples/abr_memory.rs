@@ -13,9 +13,9 @@
 
 use std::time::Instant;
 
+use serde_json::json;
 use talos_photoshop_engine::Session;
 use talos_photoshop_engine::paint::{Pattern, TipShape};
-use serde_json::json;
 
 fn memory() -> String {
     #[cfg(windows)]

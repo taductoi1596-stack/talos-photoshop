@@ -352,7 +352,9 @@ pub fn download_verified(url: &str, dir: &Path, name: &str, bytes: u64, sha256: 
     match fetch_to(url, &part, bytes, sha256, https_only, ctl) {
         Ok(()) => std::fs::rename(&part, &dest).map(|()| dest).map_err(|e| {
             let _ = std::fs::remove_file(&part);
-            failed(format!("can't replace {name} ({e}); the previous file was kept. If Talos Photoshop or another program is using it, close that and try again"))
+            failed(format!(
+                "can't replace {name} ({e}); the previous file was kept. If Talos Photoshop or another program is using it, close that and try again"
+            ))
         }),
         Err(e) => {
             let _ = std::fs::remove_file(&part);
@@ -364,19 +366,13 @@ pub fn download_verified(url: &str, dir: &Path, name: &str, bytes: u64, sha256: 
 fn is_loopback_url(url: &str) -> bool {
     let rest = url.strip_prefix("http://").or_else(|| url.strip_prefix("https://")).unwrap_or("");
     let host_port = rest.split('/').next().unwrap_or("");
-    let host = host_port
-        .strip_prefix('[')
-        .and_then(|s| s.split(']').next())
-        .unwrap_or_else(|| host_port.split(':').next().unwrap_or(""));
+    let host = host_port.strip_prefix('[').and_then(|s| s.split(']').next()).unwrap_or_else(|| host_port.split(':').next().unwrap_or(""));
     matches!(host, "127.0.0.1" | "localhost" | "::1")
 }
 
 fn fetch_to(url: &str, part: &Path, bytes: u64, sha256: &str, https_only: bool, ctl: &DownloadCtl) -> Result<(), DownloadError> {
     ctl.set("Connecting", bytes);
-    let mut cfg = ureq::Agent::config_builder()
-        .https_only(https_only)
-        .timeout_connect(Some(std::time::Duration::from_secs(20)))
-        .user_agent("Photocraft-dev");
+    let mut cfg = ureq::Agent::config_builder().https_only(https_only).timeout_connect(Some(std::time::Duration::from_secs(20))).user_agent("Photocraft-dev");
     if is_loopback_url(url) {
         cfg = cfg.proxy(None);
     }

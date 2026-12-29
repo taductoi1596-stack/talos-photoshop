@@ -1,9 +1,9 @@
 //! Property-based round-trip tests.
 
+use proptest::prelude::*;
 use talos_photoshop_psd::compression::{PlaneLayout, decode_planes, encode_planes, packbits};
 use talos_photoshop_psd::testgen;
 use talos_photoshop_psd::*;
-use proptest::prelude::*;
 
 fn version() -> impl Strategy<Value = Version> {
     prop_oneof![Just(Version::Psd), Just(Version::Psb)]

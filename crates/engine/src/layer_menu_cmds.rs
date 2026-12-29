@@ -3,12 +3,12 @@
 //! Options / Global Light / Create Layer / Scale Effects, Layer Content Options, and exporting
 //! just the active layer (Quick Export as PNG, Export As).
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::selection::Region;
 use talos_photoshop_color::{BlendMode, ColorMode};
 use talos_photoshop_doc::{BlendIf, BlendRange, Document, Effect, Effects, Knockout, Layer, LayerContent, LayerId, LayerMask, SmartSource, StackMode};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, layer_param};
 use crate::{EngineError, Result, Session};
@@ -709,7 +709,10 @@ fn is_below(e: &Effect) -> bool {
         Effect::DropShadow(_) | Effect::OuterGlow(_) => true,
         Effect::Stroke(st) => st.position == talos_photoshop_doc::StrokePosition::Outside,
         Effect::BevelEmboss(b) => {
-            matches!(b.style, talos_photoshop_doc::BevelStyle::OuterBevel | talos_photoshop_doc::BevelStyle::Emboss | talos_photoshop_doc::BevelStyle::PillowEmboss)
+            matches!(
+                b.style,
+                talos_photoshop_doc::BevelStyle::OuterBevel | talos_photoshop_doc::BevelStyle::Emboss | talos_photoshop_doc::BevelStyle::PillowEmboss
+            )
         }
         _ => false,
     }

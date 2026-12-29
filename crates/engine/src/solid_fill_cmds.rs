@@ -1,8 +1,8 @@
 //! Editing a Solid Color Fill is an undoable content edit, independent of its masks.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{Color, ColorMode};
 use talos_photoshop_doc::{Fill, LayerContent};
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, check_pixels_unlocked, layer_param};
 use crate::{EngineError, Result, Session};
@@ -181,7 +181,9 @@ mod tests {
                 let expected = rgb.in_mode(mode);
                 let result = s.execute(SET, json!({"layer": id, "color": value})).unwrap();
                 assert_eq!(serde_json::from_value::<Color>(result["color"].clone()).unwrap(), expected);
-                let LayerContent::Fill(Fill::Solid(stored)) = s.active().unwrap().doc.layer(talos_photoshop_doc::LayerId(id)).unwrap().content else { panic!() };
+                let LayerContent::Fill(Fill::Solid(stored)) = s.active().unwrap().doc.layer(talos_photoshop_doc::LayerId(id)).unwrap().content else {
+                    panic!()
+                };
                 assert_eq!(stored, expected);
                 assert_eq!(stored.alpha, original.alpha);
             }

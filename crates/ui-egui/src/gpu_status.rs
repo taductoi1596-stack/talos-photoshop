@@ -43,6 +43,7 @@ pub fn check(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
 pub fn fall_back(app: &mut TalosPhotoshopApp, fault: &talos_photoshop_gpu::Fault) {
     let Some(gpu) = app.gpu.take() else { return };
     log::error!("{fault}; using the CPU renderer for the rest of the session");
+    crate::prefs_ui::flush_autosave_now(app);
     gpu.release();
     // Canvas caches pointed at GPU textures: rebuild them as egui textures.
     app.canvases.clear();

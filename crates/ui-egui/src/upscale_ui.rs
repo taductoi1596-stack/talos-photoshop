@@ -17,10 +17,7 @@ pub fn owns(fields: &Map<String, Value>) -> bool {
 }
 
 fn field_f32(f: &Map<String, Value>, key: &str, def: f32, lo: f32, hi: f32) -> f32 {
-    f.get(key)
-        .and_then(Value::as_f64)
-        .filter(|v| v.is_finite())
-        .map_or(def, |v| (v as f32).clamp(lo, hi))
+    f.get(key).and_then(Value::as_f64).filter(|v| v.is_finite()).map_or(def, |v| (v as f32).clamp(lo, hi))
 }
 
 pub fn reset(fields: &mut Map<String, Value>) {
@@ -55,27 +52,16 @@ pub fn init(app: &TalosPhotoshopApp, fields: &mut Map<String, Value>) {
 
 pub fn body(app: &TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Value>) {
     let tok = crate::theme::Tokens::get(ui.ctx());
-    let (sw, sh) = app
-        .session
-        .active()
-        .map(|d| (d.doc.size.width, d.doc.size.height))
-        .unwrap_or_else(|| {
-            (
-                f.get("__srcW").and_then(Value::as_u64).unwrap_or(1024) as u32,
-                f.get("__srcH").and_then(Value::as_u64).unwrap_or(1024) as u32,
-            )
+    let (sw, sh) =
+        app.session.active().map(|d| (d.doc.size.width, d.doc.size.height)).unwrap_or_else(|| {
+            (f.get("__srcW").and_then(Value::as_u64).unwrap_or(1024) as u32, f.get("__srcH").and_then(Value::as_u64).unwrap_or(1024) as u32)
         });
 
     let mut scale = field_f32(f, "scale", 2.0, 1.0, 4.0);
     let mut denoise_jpeg = field_f32(f, "denoiseJpeg", 35.0, 0.0, 100.0);
     let mut sharpen = field_f32(f, "sharpen", 40.0, 0.0, 100.0);
     let mut preserve_detail = field_f32(f, "preserveDetail", 70.0, 0.0, 100.0);
-    let current_engine = f
-        .get("engine")
-        .and_then(Value::as_str)
-        .filter(|s| matches!(*s, "auto" | "local"))
-        .unwrap_or("auto")
-        .to_string();
+    let current_engine = f.get("engine").and_then(Value::as_str).filter(|s| matches!(*s, "auto" | "local")).unwrap_or("auto").to_string();
 
     ui.horizontal(|ui| {
         ui.label("Scale:");
@@ -104,10 +90,7 @@ pub fn body(app: &TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Valu
 
     ui.horizontal(|ui| {
         ui.label("AI Engine:");
-        for (id, lbl) in [
-            ("auto", "Auto (ONNX / Local)"),
-            ("local", "Local (ESRGAN / CPU)"),
-        ] {
+        for (id, lbl) in [("auto", "Auto (ONNX / Local)"), ("local", "Local (ESRGAN / CPU)")] {
             if crate::widgets::pill_tab(ui, lbl, current_engine == id).clicked() {
                 f.insert("engine".into(), json!(id));
             }

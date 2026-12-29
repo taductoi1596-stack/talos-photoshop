@@ -2,10 +2,10 @@
 //! Synthetic blue pixels are measured outside the dialog, so its controls cannot pass the test.
 
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_ui_egui::TalosPhotoshopApp;
-use talos_photoshop_ui_egui::control::{ControlRequest, Outcome, handle};
 use serde_json::{Value, json};
 use std::sync::Arc;
+use talos_photoshop_ui_egui::TalosPhotoshopApp;
+use talos_photoshop_ui_egui::control::{ControlRequest, Outcome, handle};
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

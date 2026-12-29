@@ -5,9 +5,9 @@ use egui::accesskit::Role;
 use egui::{PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use serde_json::json;
 use talos_photoshop_color::BlendMode;
 use talos_photoshop_doc::LayerId;
-use serde_json::json;
 
 use super::{damage, display_doc, hover};
 use crate::TalosPhotoshopApp;

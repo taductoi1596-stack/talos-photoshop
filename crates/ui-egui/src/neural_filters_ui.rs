@@ -12,12 +12,10 @@
 use std::hash::{Hash, Hasher};
 
 use egui::{Align2, Color32, Rect as ERect, Sense, Stroke, TextureHandle, pos2, vec2};
-use talos_photoshop_algo::neural::{
-    ColorizeProfile, NeuralStackParams, SkinSmoothingParams, apply_neural_stack_rgba,
-};
+use serde_json::{Map, Value, json};
+use talos_photoshop_algo::neural::{ColorizeProfile, NeuralStackParams, SkinSmoothingParams, apply_neural_stack_rgba};
 use talos_photoshop_doc::LayerContent;
 use talos_photoshop_geom::Rect;
-use serde_json::{Map, Value, json};
 
 use crate::TalosPhotoshopApp;
 
@@ -85,13 +83,7 @@ pub fn owns(fields: &Map<String, Value>) -> bool {
 }
 
 pub fn reset(fields: &mut Map<String, Value>) {
-    let stack = NeuralStackParams {
-        skin_smoothing: SkinSmoothingParams {
-            enabled: true,
-            ..Default::default()
-        },
-        ..Default::default()
-    };
+    let stack = NeuralStackParams { skin_smoothing: SkinSmoothingParams { enabled: true, ..Default::default() }, ..Default::default() };
     write_stack(fields, &stack);
     fields.insert("output".into(), json!("currentLayer"));
     fields.insert("engine".into(), json!("local"));
@@ -104,17 +96,11 @@ pub fn init(app: &TalosPhotoshopApp, fields: &mut Map<String, Value>) {
     if !fields.get("skinSmoothing").is_some_and(Value::is_object) {
         reset(fields);
     }
-    let is_smart = app
-        .session
-        .active()
-        .and_then(|d| d.active_layer.and_then(|id| d.doc.layer(id)))
-        .is_some_and(|l| matches!(l.content, LayerContent::Smart(_)));
+    let is_smart =
+        app.session.active().and_then(|d| d.active_layer.and_then(|id| d.doc.layer(id))).is_some_and(|l| matches!(l.content, LayerContent::Smart(_)));
     if is_smart && !matches!(fields.get("output").and_then(Value::as_str), Some("smartFilter")) {
         fields.insert("output".into(), json!("smartFilter"));
-    } else if !matches!(
-        fields.get("output").and_then(Value::as_str),
-        Some("currentLayer" | "newLayer" | "smartFilter")
-    ) {
+    } else if !matches!(fields.get("output").and_then(Value::as_str), Some("currentLayer" | "newLayer" | "smartFilter")) {
         fields.insert("output".into(), json!("currentLayer"));
     }
     fields.insert("engine".into(), json!("local"));
@@ -169,11 +155,7 @@ fn extract_proxy(app: &TalosPhotoshopApp) -> Option<(u64, usize, usize, Vec<f32>
             let r = one.first().copied().unwrap_or(0.0);
             let g = if ch >= 3 { one.get(1).copied().unwrap_or(r) } else { r };
             let b = if ch >= 3 { one.get(2).copied().unwrap_or(r) } else { r };
-            let a = if surf.format().alpha && ch >= 2 {
-                one.get(ch - 1).copied().unwrap_or(1.0)
-            } else {
-                1.0
-            };
+            let a = if surf.format().alpha && ch >= 2 { one.get(ch - 1).copied().unwrap_or(1.0) } else { 1.0 };
             proxy.push(r.clamp(0.0, 1.0));
             proxy.push(g.clamp(0.0, 1.0));
             proxy.push(b.clamp(0.0, 1.0));
@@ -187,9 +169,7 @@ fn stack_hash(doc_tag: u64, compare_orig: bool, stack: &NeuralStackParams) -> u6
     let mut h = std::collections::hash_map::DefaultHasher::new();
     doc_tag.hash(&mut h);
     compare_orig.hash(&mut h);
-    if !compare_orig
-        && let Ok(s) = serde_json::to_string(stack)
-    {
+    if !compare_orig && let Ok(s) = serde_json::to_string(stack) {
         s.hash(&mut h);
     }
     h.finish()
@@ -256,11 +236,8 @@ pub fn body(app: &TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Valu
     let mut compare_orig = f.get("__compareOrig").and_then(Value::as_bool).unwrap_or(false);
     let mut changed = false;
 
-    let is_smart = app
-        .session
-        .active()
-        .and_then(|d| d.active_layer.and_then(|id| d.doc.layer(id)))
-        .is_some_and(|l| matches!(l.content, LayerContent::Smart(_)));
+    let is_smart =
+        app.session.active().and_then(|d| d.active_layer.and_then(|id| d.doc.layer(id))).is_some_and(|l| matches!(l.content, LayerContent::Smart(_)));
 
     ui.horizontal_top(|ui| {
         // ---- Left column: Categorized 12-Filter Photoshop 2027 Gallery (`All filters` | `Wait list`) ----

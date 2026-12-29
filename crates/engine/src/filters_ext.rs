@@ -9,13 +9,14 @@
 
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::{
     self as algo, BlurPath, BlurQuality, BlurShape, DepthSource, DiffuseMode, Distribution, ExtrudeType, FieldPin, FilterParams, HsbModel, IrisPin, LensType,
-    Light, LightKind, MAX_RELIGHT_LIGHTS, MezzotintType, RelightLight3d, SmartBlurMode, SpinPin, TextureChannel, TileFill, UndefinedAreas, WindMethod, ZigZagStyle,
+    Light, LightKind, MAX_RELIGHT_LIGHTS, MezzotintType, RelightLight3d, SmartBlurMode, SpinPin, TextureChannel, TileFill, UndefinedAreas, WindMethod,
+    ZigZagStyle,
 };
 use talos_photoshop_doc::{Document, Layer};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -607,8 +608,7 @@ fn validate_relight_layer(p: &Value) -> Result<()> {
                     return Err(relight_layer_bad(&format!("light {idx} \"color\" channels must be in 0.0..=1.0")));
                 }
             }
-            let _: RelightLight3d = serde_json::from_value(item.clone())
-                .map_err(|e| relight_layer_bad(&format!("light {idx} invalid: {e}")))?;
+            let _: RelightLight3d = serde_json::from_value(item.clone()).map_err(|e| relight_layer_bad(&format!("light {idx} invalid: {e}")))?;
         }
     }
     Ok(())

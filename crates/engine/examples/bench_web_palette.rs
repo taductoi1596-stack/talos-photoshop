@@ -2,9 +2,9 @@
 //! cargo run --release -p talos-photoshop-engine --example bench_web_palette
 use std::time::Instant;
 
+use serde_json::json;
 use talos_photoshop_engine::web_cmds::{WebSettings, optimize};
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (w, h) = (6000usize, 4000usize);

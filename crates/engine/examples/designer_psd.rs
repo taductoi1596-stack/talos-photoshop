@@ -8,8 +8,8 @@
 //! cargo run -p talos-photoshop-engine --example designer_psd -- out.psd
 //! ```
 
-use talos_photoshop_engine::Session;
 use serde_json::{Value, json};
+use talos_photoshop_engine::Session;
 
 const NAMES: &[&str] = &[
     "BG",

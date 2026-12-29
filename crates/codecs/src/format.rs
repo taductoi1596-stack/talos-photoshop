@@ -304,11 +304,7 @@ pub fn detect(bytes: &[u8]) -> Option<Format> {
     if b.len() >= 3 && b[0] == b'P' && matches!(b[1], b'1'..=b'7' | b'F' | b'f') && b[2].is_ascii_whitespace() {
         return Some(Format::Pnm);
     }
-    if b.starts_with(b"SDPX")
-        || b.starts_with(b"XPDS")
-        || b.starts_with(&[0x80, 0x2A, 0x5F, 0xD7])
-        || b.starts_with(&[0xD7, 0x5F, 0x2A, 0x80])
-    {
+    if b.starts_with(b"SDPX") || b.starts_with(b"XPDS") || b.starts_with(&[0x80, 0x2A, 0x5F, 0xD7]) || b.starts_with(&[0xD7, 0x5F, 0x2A, 0x80]) {
         return Some(Format::Dpx);
     }
     if b.starts_with(b"SIMPLE  =") {

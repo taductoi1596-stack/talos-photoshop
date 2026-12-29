@@ -14,12 +14,12 @@
 //! directly on synthetic buffers (1, 3 and 4 channels).
 use std::time::{Duration, Instant};
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::content_aware::{self, FillOptions};
 use talos_photoshop_algo::inpaint::{self, Adapt, CompleteParams};
 use talos_photoshop_engine::Session;
 use talos_photoshop_engine::jobs::{JobId, Started};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 type Res<T> = Result<T, String>;
 
@@ -55,8 +55,8 @@ fn open_photo(w: u32, h: u32) -> Res<Session> {
             }
         }
     });
-    let img =
-        talos_photoshop_codecs::Image::from_raw(w, h, talos_photoshop_codecs::ChannelLayout::Rgb, talos_photoshop_codecs::SampleType::U8, px).map_err(|e| e.to_string())?;
+    let img = talos_photoshop_codecs::Image::from_raw(w, h, talos_photoshop_codecs::ChannelLayout::Rgb, talos_photoshop_codecs::SampleType::U8, px)
+        .map_err(|e| e.to_string())?;
     let jpeg = talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Jpeg, &Default::default()).map_err(|e| e.to_string())?;
     let doc = talos_photoshop_io::import("photo.jpg", &jpeg).map_err(|e| e.to_string())?.document;
     let mut s = Session::new();

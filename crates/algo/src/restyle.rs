@@ -14,11 +14,7 @@ pub struct RestyleParams {
 
 impl Default for RestyleParams {
     fn default() -> Self {
-        Self {
-            style_strength: 0.75,
-            preserve_color: 0.35,
-            preserve_detail: 0.50,
-        }
+        Self { style_strength: 0.75, preserve_color: 0.35, preserve_detail: 0.50 }
     }
 }
 
@@ -26,11 +22,7 @@ impl RestyleParams {
     /// Constructs normalized parameters from percentage sliders (`0.0..=100.0`).
     pub fn from_percent(style_strength: f32, preserve_color: f32, preserve_detail: f32) -> Self {
         let clamp01 = |v: f32| if v.is_finite() { (v / 100.0).clamp(0.0, 1.0) } else { 0.0 };
-        Self {
-            style_strength: clamp01(style_strength),
-            preserve_color: clamp01(preserve_color),
-            preserve_detail: clamp01(preserve_detail),
-        }
+        Self { style_strength: clamp01(style_strength), preserve_color: clamp01(preserve_color), preserve_detail: clamp01(preserve_detail) }
     }
 }
 
@@ -59,11 +51,20 @@ pub fn infer_preset(prompt: &str) -> RestylePreset {
     let p = prompt.to_lowercase();
     if p.contains("watercolor") || p.contains("màu nước") || p.contains("mau nuoc") || p.contains("gouache") || p.contains("pastel") {
         RestylePreset::Watercolor
-    } else if p.contains("anime") || p.contains("cartoon") || p.contains("comic") || p.contains("cel") || p.contains("illustration") || p.contains("hoạt hình") || p.contains("truyện tranh") || p.contains("manga") {
+    } else if p.contains("anime")
+        || p.contains("cartoon")
+        || p.contains("comic")
+        || p.contains("cel")
+        || p.contains("illustration")
+        || p.contains("hoạt hình")
+        || p.contains("truyện tranh")
+        || p.contains("manga")
+    {
         RestylePreset::Anime
     } else if p.contains("ink wash") || p.contains("sumi") || p.contains("thủy mặc") || p.contains("thuy mac") || p.contains("calligraphy") {
         RestylePreset::InkWash
-    } else if p.contains("sketch") || p.contains("pencil") || p.contains("charcoal") || p.contains("phác thảo") || p.contains("chì") || p.contains("line art") {
+    } else if p.contains("sketch") || p.contains("pencil") || p.contains("charcoal") || p.contains("phác thảo") || p.contains("chì") || p.contains("line art")
+    {
         RestylePreset::Sketch
     } else if p.contains("cyber") || p.contains("neon") || p.contains("synth") || p.contains("vapor") || p.contains("sci-fi") || p.contains("hologram") {
         RestylePreset::Cyberpunk
@@ -205,11 +206,7 @@ fn edge_strength_map(w: usize, h: usize, ch: usize, buf: &[f32]) -> Vec<f32> {
     }
     let lum_at = |x: usize, y: usize| -> f32 {
         let i = (y * w + x) * ch;
-        if ch >= 3 {
-            0.2126 * buf[i] + 0.7152 * buf[i + 1] + 0.0722 * buf[i + 2]
-        } else {
-            buf[i]
-        }
+        if ch >= 3 { 0.2126 * buf[i] + 0.7152 * buf[i + 1] + 0.0722 * buf[i + 2] } else { buf[i] }
     };
     for y in 0..h {
         let yu = y.saturating_sub(1);
@@ -217,10 +214,8 @@ fn edge_strength_map(w: usize, h: usize, ch: usize, buf: &[f32]) -> Vec<f32> {
         for x in 0..w {
             let xl = x.saturating_sub(1);
             let xr = (x + 1).min(w - 1);
-            let gx = (lum_at(xr, yu) + 2.0 * lum_at(xr, y) + lum_at(xr, yd))
-                - (lum_at(xl, yu) + 2.0 * lum_at(xl, y) + lum_at(xl, yd));
-            let gy = (lum_at(xl, yd) + 2.0 * lum_at(x, yd) + lum_at(xr, yd))
-                - (lum_at(xl, yu) + 2.0 * lum_at(x, yu) + lum_at(xr, yu));
+            let gx = (lum_at(xr, yu) + 2.0 * lum_at(xr, y) + lum_at(xr, yd)) - (lum_at(xl, yu) + 2.0 * lum_at(xl, y) + lum_at(xl, yd));
+            let gy = (lum_at(xl, yd) + 2.0 * lum_at(x, yd) + lum_at(xr, yd)) - (lum_at(xl, yu) + 2.0 * lum_at(x, yu) + lum_at(xr, yu));
             edges[y * w + x] = ((gx * gx + gy * gy).sqrt() * 0.75).clamp(0.0, 1.0);
         }
     }
@@ -229,15 +224,7 @@ fn edge_strength_map(w: usize, h: usize, ch: usize, buf: &[f32]) -> Vec<f32> {
 
 /// Renders a clean-room local stylized version of `orig` matching `preset` and optional
 /// `ref_moments` palette stats, deterministic per `variant`.
-pub fn stylize_local(
-    w: usize,
-    h: usize,
-    ch: usize,
-    orig: &[f32],
-    preset: RestylePreset,
-    ref_moments: Option<ColorMoments>,
-    variant: usize,
-) -> Vec<f32> {
+pub fn stylize_local(w: usize, h: usize, ch: usize, orig: &[f32], preset: RestylePreset, ref_moments: Option<ColorMoments>, variant: usize) -> Vec<f32> {
     let Some(total) = w.checked_mul(h).and_then(|n| n.checked_mul(ch)) else {
         return Vec::new();
     };
@@ -293,11 +280,7 @@ pub fn stylize_local(
                 // Translucent wash + soft paper lift + subtle pigment pooling at edges
                 let wash = |v: f32| (v * 0.78 + luma * 0.10 + 0.14).clamp(0.0, 1.0);
                 let pool = (1.0 - e * 0.35).clamp(0.55, 1.0);
-                (
-                    (wash(cr) * pool + v_shift * 0.6).clamp(0.0, 1.0),
-                    (wash(cg) * pool).clamp(0.0, 1.0),
-                    (wash(cb) * pool - v_shift * 0.6).clamp(0.0, 1.0),
-                )
+                ((wash(cr) * pool + v_shift * 0.6).clamp(0.0, 1.0), (wash(cg) * pool).clamp(0.0, 1.0), (wash(cb) * pool - v_shift * 0.6).clamp(0.0, 1.0))
             }
             RestylePreset::Anime => {
                 // Smooth cel-shaded bands + boosted saturation + crisp dark ink contours
@@ -313,11 +296,7 @@ pub fn stylize_local(
                 // Warm paper base with graphite charcoal contours
                 let line = (1.0 - (e * 1.9).clamp(0.0, 0.92)).clamp(0.05, 1.0);
                 let paper = (0.88 + 0.12 * luma) * line;
-                (
-                    (paper + 0.02 + v_shift * 0.4).clamp(0.0, 1.0),
-                    (paper + 0.01).clamp(0.0, 1.0),
-                    (paper - 0.02).clamp(0.0, 1.0),
-                )
+                ((paper + 0.02 + v_shift * 0.4).clamp(0.0, 1.0), (paper + 0.01).clamp(0.0, 1.0), (paper - 0.02).clamp(0.0, 1.0))
             }
             RestylePreset::InkWash => {
                 let ink = ((luma * 3.5).round() / 3.5 * 0.6 + luma * 0.4) * (1.0 - e * 0.72).clamp(0.2, 1.0);
@@ -384,11 +363,7 @@ pub fn mix_restyle(w: usize, h: usize, ch: usize, orig: &[f32], styled: &[f32], 
     let preserve_color = params.preserve_color.clamp(0.0, 1.0);
     let preserve_detail = params.preserve_detail.clamp(0.0, 1.0);
 
-    let blurred_orig = if preserve_detail > 0.001 {
-        separable_box_blur(w, h, ch, &orig[..total], 2)
-    } else {
-        Vec::new()
-    };
+    let blurred_orig = if preserve_detail > 0.001 { separable_box_blur(w, h, ch, &orig[..total], 2) } else { Vec::new() };
 
     let has_alpha = ch == 2 || ch >= 4;
     let color_ch = if has_alpha { ch - 1 } else { ch };

@@ -115,10 +115,18 @@ pub fn pdf_shape_operators(shape: &ShapeLayer, ph: f64, pt_scale: f64) -> String
 
     let op = match (has_fill, has_stroke) {
         (true, true) => {
-            if shape.path.fill_rule == FillRule::EvenOdd { "B*\n" } else { "B\n" }
+            if shape.path.fill_rule == FillRule::EvenOdd {
+                "B*\n"
+            } else {
+                "B\n"
+            }
         }
         (true, false) => {
-            if shape.path.fill_rule == FillRule::EvenOdd { "f*\n" } else { "f\n" }
+            if shape.path.fill_rule == FillRule::EvenOdd {
+                "f*\n"
+            } else {
+                "f\n"
+            }
         }
         (false, true) => "S\n",
         (false, false) => "n\n",

@@ -8,10 +8,10 @@
 //! The rects drawn each frame are recorded ([`recorded`]) for tests and automation.
 
 use egui::{Align2, FontId, Galley, Painter, Pos2, Rect, Sense, Shape, Stroke, pos2, vec2};
-use talos_photoshop_color::BlendMode;
-use talos_photoshop_doc::Layer;
 use serde_json::{Value, json};
 use std::sync::Arc;
+use talos_photoshop_color::BlendMode;
+use talos_photoshop_doc::Layer;
 
 use crate::icons;
 use crate::theme::{self, Tokens};

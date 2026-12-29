@@ -12,6 +12,8 @@
 
 use std::sync::{Arc, OnceLock};
 
+use resvg::tiny_skia;
+use resvg::usvg;
 use talos_photoshop_color::blend::BlendMode;
 use talos_photoshop_color::{Color, ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::effects::GradientStyle;
@@ -19,8 +21,6 @@ use talos_photoshop_doc::vector::{FillRule, Knot, LineCap, LineJoin, Path, PathO
 use talos_photoshop_doc::{Document, Fill, Group, Layer, LayerContent, MAX_GROUP_DEPTH};
 use talos_photoshop_geom::{Point, Rect, Size};
 use talos_photoshop_raster::Surface;
-use resvg::tiny_skia;
-use resvg::usvg;
 
 use crate::{ImportResult, IoError};
 

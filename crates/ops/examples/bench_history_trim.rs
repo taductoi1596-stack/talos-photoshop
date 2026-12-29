@@ -1,11 +1,11 @@
 //! A dense 24 MP document with 50 COW snapshots: trim alone and record + trim.
 //! Run with `cargo run --release -p talos-photoshop-ops --example bench_history_trim`.
 //! Add `-- --layered` for 150 layers sharing the initial photo (about 2.8 M tile visits).
-use talos_photoshop_doc::{Color, ColorMode, Document, Layer, SampleType, Size};
-use talos_photoshop_ops::{History, LayerTarget};
 use std::hint::black_box;
 use std::sync::Arc;
 use std::time::Instant;
+use talos_photoshop_doc::{Color, ColorMode, Document, Layer, SampleType, Size};
+use talos_photoshop_ops::{History, LayerTarget};
 
 fn main() {
     let layers = if std::env::args().any(|a| a == "--layered") { 150 } else { 1 };

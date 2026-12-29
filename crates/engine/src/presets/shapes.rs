@@ -6,10 +6,10 @@
 //! (a circle) and `!` before `M`/`O` to subtract that subpath (holes). Shapes defined with Edit ›
 //! Define Custom Shape appear in a trailing "Custom Shapes" group.
 
-use talos_photoshop_doc::vector::{Knot, Path, PathOp, Subpath};
-use talos_photoshop_geom::{Affine, Point, Rect};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use talos_photoshop_doc::vector::{Knot, Path, PathOp, Subpath};
+use talos_photoshop_geom::{Affine, Point, Rect};
 
 use super::{Group, Named, always, bad, edit_groups, find, group_index, has_doc, req_str, str_param, unique_name};
 use crate::commands::CommandSpec;

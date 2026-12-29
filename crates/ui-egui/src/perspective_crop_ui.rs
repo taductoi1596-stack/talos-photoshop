@@ -14,9 +14,9 @@
 //! A pending quad belongs to the document it was drawn on, like the Crop tool's frame.
 
 use egui::{Color32, Pos2, Stroke};
+use serde_json::{Value, json};
 use talos_photoshop_algo::transform::{Homography, convex_quad};
 use talos_photoshop_engine::prefs::Unit;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};

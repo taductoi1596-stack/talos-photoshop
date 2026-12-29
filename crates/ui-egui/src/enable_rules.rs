@@ -205,7 +205,8 @@ mod tests {
         let mut s = session();
         s.execute("layer.new.layer", json!({})).unwrap();
         let raster = s.active().unwrap().active_layer.unwrap();
-        let text = talos_photoshop_doc::LayerId(s.execute("type.create", json!({"text": "Hi", "size": 12, "x": 2, "y": 12})).unwrap()["layer"].as_u64().unwrap());
+        let text =
+            talos_photoshop_doc::LayerId(s.execute("type.create", json!({"text": "Hi", "size": 12, "x": 2, "y": 12})).unwrap()["layer"].as_u64().unwrap());
         let sel = |s: &talos_photoshop_engine::Session, ids: &[talos_photoshop_doc::LayerId], id: &str| {
             let st = s.active().unwrap();
             disabled_for_selection(&st.doc, ids, ids.last().and_then(|a| st.doc.layer(*a)), id)

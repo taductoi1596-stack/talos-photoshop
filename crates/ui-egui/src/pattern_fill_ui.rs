@@ -8,9 +8,9 @@
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
+use serde_json::{Map, Value, json};
 use talos_photoshop_doc::{DocId, Document, Fill, LayerContent};
 use talos_photoshop_engine::pattern_fill_cmds as cmds;
-use serde_json::{Map, Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::theme::Tokens;

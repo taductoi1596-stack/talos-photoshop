@@ -8,11 +8,11 @@
 
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::magnetic::{self, Settings, Tracer};
 use talos_photoshop_algo::selection as sel;
 use talos_photoshop_doc::{DocId, Document, LayerId};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{DocState, EngineError, Result, Session};

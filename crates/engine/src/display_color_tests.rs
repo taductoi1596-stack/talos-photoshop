@@ -3,13 +3,13 @@
 
 use std::sync::Arc;
 
+use serde_json::json;
 use talos_photoshop_cms::synth::{CmykParams, cmyk_profile};
 use talos_photoshop_cms::{Builtin, Intent, Profile, Transform};
 use talos_photoshop_color::{Color, ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, Layer, LayerContent, Size};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::json;
 
 use crate::Session;
 

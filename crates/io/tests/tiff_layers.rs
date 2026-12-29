@@ -86,7 +86,8 @@ fn tiff_and_psd_open_as_the_same_document() {
         let tif = tiff(&d, true);
         let flat = import(
             "flat.tif",
-            &talos_photoshop_codecs::encode(&talos_photoshop_codecs::decode(&tif.bytes).unwrap(), talos_photoshop_codecs::Format::Tiff, &Default::default()).unwrap(),
+            &talos_photoshop_codecs::encode(&talos_photoshop_codecs::decode(&tif.bytes).unwrap(), talos_photoshop_codecs::Format::Tiff, &Default::default())
+                .unwrap(),
         )
         .unwrap()
         .document;
@@ -404,10 +405,7 @@ fn spot_channels_export_with_tiff_extra_samples() {
     let fmt = PixelFormat::new(ColorMode::Grayscale, SampleType::U8, false);
     let mut spot = Surface::new(fmt);
     spot.write_region(Rect::new(0, 0, 4, 4), &[1.0; 16]);
-    doc.channels.push(AlphaChannel {
-        spot: Some((Color::rgb(1.0, 0.0, 0.0), 0.5)),
-        ..AlphaChannel::new("PANTONE Red", spot)
-    });
+    doc.channels.push(AlphaChannel { spot: Some((Color::rgb(1.0, 0.0, 0.0), 0.5)), ..AlphaChannel::new("PANTONE Red", spot) });
 
     let r = export(&doc, "spot.tif", &ExportOptions { tiff_layers: true, ..Default::default() }).expect("export");
     let info = talos_photoshop_codecs::tiff_info(&r.bytes).expect("tiff info");

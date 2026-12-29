@@ -19,14 +19,7 @@ pub fn diagnostics(app: &TalosPhotoshopApp) -> String {
     }
     if let Some(st) = app.session.active() {
         let (w, h) = (st.doc.size.width, st.doc.size.height);
-        lines.push(format!(
-            "- **Active Document:** {}×{} px, mode: {:?}, depth: {:?}, {} layers",
-            w,
-            h,
-            st.doc.mode,
-            st.doc.depth,
-            st.doc.layers.len()
-        ));
+        lines.push(format!("- **Active Document:** {}×{} px, mode: {:?}, depth: {:?}, {} layers", w, h, st.doc.mode, st.doc.depth, st.doc.layers.len()));
     }
     lines.join("\n")
 }
@@ -51,11 +44,8 @@ pub fn url_encode(input: &str) -> String {
 
 /// Construct the prefilled support email link.
 pub fn build_issue_url(title: &str, description: &str, diag: &str) -> String {
-    let desc_part = if description.trim().is_empty() {
-        "<!-- Please describe what happened, steps to reproduce, and expected behavior -->"
-    } else {
-        description.trim()
-    };
+    let desc_part =
+        if description.trim().is_empty() { "<!-- Please describe what happened, steps to reproduce, and expected behavior -->" } else { description.trim() };
     let subject = if title.trim().is_empty() { "Talos Photoshop Bug Report" } else { title.trim() };
     let body = format!("### Description / Steps to Reproduce\n{desc_part}\n\n{diag}");
     format!("{SUPPORT_MAILTO}?subject={}&body={}", url_encode(subject), url_encode(&body))
@@ -132,4 +122,3 @@ mod tests {
         assert!(url.contains("diag+info"));
     }
 }
-

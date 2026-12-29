@@ -3,8 +3,8 @@
 //! below to the selection. They follow the Layers panel's rows, top to bottom: a group's row comes
 //! before its children, and the children of a collapsed group are skipped.
 
-use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId};
 
 use crate::commands::CommandSpec;
 use crate::layer_multi_cmds::set_selection;

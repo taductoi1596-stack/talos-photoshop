@@ -9,10 +9,10 @@
 //! Quick Mask) to straight RGBA, so every colour model and bit depth is handled, and blend the
 //! result through the selection like the other Image › Adjustments commands.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::tone::{self, HdrToning, MatchColor, ShadowsHighlights};
 use talos_photoshop_doc::{Adjustment, Document, Layer, LayerContent, Rect};
 use talos_photoshop_raster::{Surface, to_rgba};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

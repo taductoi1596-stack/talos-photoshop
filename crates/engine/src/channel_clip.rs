@@ -9,10 +9,10 @@
 //! - Cut with a colour channel targeted copies that channel and fills the cut area of that channel
 //!   only with the background colour (#2698).
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{ColorMode, PixelFormat};
 use talos_photoshop_doc::{Layer, LayerId};
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::channel_cmds::ChannelTarget;
 use crate::edit_cmds::Clip;

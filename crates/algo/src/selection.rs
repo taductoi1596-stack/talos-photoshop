@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_color::PixelFormat;
 use talos_photoshop_geom::{Rect, TILE_SIZE, TileCoord};
 use talos_photoshop_raster::Surface;
-use serde::{Deserialize, Serialize};
 
 use crate::photo_util::{par_map, par_rows};
 

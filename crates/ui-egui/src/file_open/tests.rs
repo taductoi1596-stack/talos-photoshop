@@ -1,12 +1,12 @@
 use super::*;
 use crate::file_dialog::{self, FileDialogAnswer, FileDialogRequest};
 use crate::{Services, menus, notices};
-use talos_photoshop_color::{ColorMode, SampleType};
-use talos_photoshop_doc::Document;
-use talos_photoshop_geom::Size;
 use serde_json::json;
 use std::cell::RefCell;
 use std::rc::Rc;
+use talos_photoshop_color::{ColorMode, SampleType};
+use talos_photoshop_doc::Document;
+use talos_photoshop_geom::Size;
 
 /// Writes recorded by the fake writer: (path, bytes).
 type Written = Rc<RefCell<Vec<(String, Vec<u8>)>>>;

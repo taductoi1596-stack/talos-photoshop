@@ -1,12 +1,12 @@
 //! Everyday Photoshop commands: clipboard (Cut/Copy/Copy Merged/Paste/Paste in Place), Layer via
 //! Copy/Cut, Merge Visible, Auto Tone/Contrast/Color, Toggle Last State and Transform Again.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{ColorMode, PixelFormat};
 use talos_photoshop_doc::adjust::LevelsChannel;
 use talos_photoshop_doc::{Adjustment, Document, Layer, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

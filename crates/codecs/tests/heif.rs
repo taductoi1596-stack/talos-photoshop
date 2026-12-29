@@ -10,8 +10,8 @@
 
 mod common;
 use common::*;
-use talos_photoshop_codecs::*;
 use std::sync::LazyLock;
+use talos_photoshop_codecs::*;
 
 /// A file of `corpus/heif/`.
 fn corpus(rel: &str) -> Vec<u8> {

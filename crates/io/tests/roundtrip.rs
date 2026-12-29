@@ -106,8 +106,8 @@ fn round_trip_reaches_a_fixed_point() {
 
 #[test]
 fn text_shape_smart_raw_blocks_survive() {
-    use talos_photoshop_doc::*;
     use std::sync::Arc;
+    use talos_photoshop_doc::*;
     let mut d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     let fmt = d.pixel_format();
     let cache = pattern(fmt, talos_photoshop_geom::Rect::new(1, 1, 6, 4), 42, true);
@@ -192,8 +192,8 @@ fn psd_ids_are_kept_and_deduplicated() {
 
 #[test]
 fn edited_adjustment_regenerates_block_unedited_keeps_raw() {
-    use talos_photoshop_doc::*;
     use std::sync::Arc;
+    use talos_photoshop_doc::*;
     let mut d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     // Levels block with non-default extra records (record 5 changed).
     let base =
@@ -375,10 +375,10 @@ fn group_effects_use_lfxs() {
     use talos_photoshop_doc::*;
     let mut d = gen_doc(ColorMode::Rgb, SampleType::U8, Features::PIXELS);
     let n = d.layers.iter().position(|l| l.is_group()).unwrap();
-    d.layers[n]
-        .effects
-        .items
-        .push(Effect::ColorOverlay { common: FxCommon::new(talos_photoshop_color::BlendMode::Normal, 1.0), color: talos_photoshop_color::Color::rgb(1.0, 0.0, 0.0) });
+    d.layers[n].effects.items.push(Effect::ColorOverlay {
+        common: FxCommon::new(talos_photoshop_color::BlendMode::Normal, 1.0),
+        color: talos_photoshop_color::Color::rgb(1.0, 0.0, 0.0),
+    });
     let f = document_to_psd(&d);
     let rec = f.layers().iter().find(|r| r.name() == d.layers[n].name && r.section_type().is_folder()).unwrap();
     assert!(rec.block(b"lfxs").is_some() && rec.block(b"lfx2").is_none());

@@ -8,10 +8,10 @@
 //! transparent backdrop of the isolated layer, so it can look different afterwards; no single
 //! layer of pixels can blend one part Multiply and another Screen.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::BlendMode;
 use talos_photoshop_doc::{Knockout, Layer, LayerContent, LayerId};
 use talos_photoshop_raster::{Surface, from_rgba_into};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

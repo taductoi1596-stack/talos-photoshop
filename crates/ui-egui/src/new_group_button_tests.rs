@@ -3,8 +3,8 @@
 
 use egui::Modifiers;
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_doc::{Layer, LayerId};
 use serde_json::json;
+use talos_photoshop_doc::{Layer, LayerId};
 
 use crate::TalosPhotoshopApp;
 

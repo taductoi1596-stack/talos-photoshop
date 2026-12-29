@@ -1,6 +1,6 @@
+use serde_json::json;
 use talos_photoshop_doc::LayerContent;
 use talos_photoshop_doc::vector::LiveShape;
-use serde_json::json;
 
 use super::*;
 use crate::canvas::{Drag, finish_gesture};

@@ -1,9 +1,9 @@
 //! Running a filter plug-in over a surface, band by band.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_geom::{Rect, TILE_SIZE, TileCoord};
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::manifest::Area;
 use crate::runtime::{Deadline, Plugin};

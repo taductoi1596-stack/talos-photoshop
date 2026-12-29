@@ -122,16 +122,11 @@ pub fn valid_local_url(raw: &str) -> std::result::Result<String, String> {
     };
 
     if !matches!(host, "127.0.0.1" | "localhost" | "::1") {
-        return Err(
-            "only loopback local hosts (127.0.0.1, localhost, or ::1) are allowed; Talos Photoshop runs locally without external APIs"
-                .into(),
-        );
+        return Err("only loopback local hosts (127.0.0.1, localhost, or ::1) are allowed; Talos Photoshop runs locally without external APIs".into());
     }
 
     if let Some(p_str) = port_opt {
-        let p_num: u16 = p_str
-            .parse()
-            .map_err(|_| "invalid port number in local server URL".to_string())?;
+        let p_num: u16 = p_str.parse().map_err(|_| "invalid port number in local server URL".to_string())?;
         if p_num == 0 {
             return Err("port number must be 1..=65535".into());
         }
@@ -191,9 +186,7 @@ pub fn set_configured_url(url: Option<&str>) -> std::result::Result<(), String> 
 
 pub fn candidate_endpoints(preferred_model: Option<&str>) -> Vec<(String, LocalBackend)> {
     let pref = preferred_model.map(str::to_ascii_lowercase);
-    let prefer_sd_webui = pref
-        .as_deref()
-        .is_some_and(|m| m.contains("sd-webui") || m.contains("sd_webui") || m.contains("forge") || m.contains("a1111"));
+    let prefer_sd_webui = pref.as_deref().is_some_and(|m| m.contains("sd-webui") || m.contains("sd_webui") || m.contains("forge") || m.contains("a1111"));
 
     if let Some((custom, _)) = configured_url() {
         return if prefer_sd_webui {
@@ -204,15 +197,9 @@ pub fn candidate_endpoints(preferred_model: Option<&str>) -> Vec<(String, LocalB
     }
 
     if prefer_sd_webui {
-        vec![
-            (DEFAULT_SD_WEBUI_URL.into(), LocalBackend::SdWebUi),
-            (DEFAULT_COMFYUI_URL.into(), LocalBackend::ComfyUi),
-        ]
+        vec![(DEFAULT_SD_WEBUI_URL.into(), LocalBackend::SdWebUi), (DEFAULT_COMFYUI_URL.into(), LocalBackend::ComfyUi)]
     } else {
-        vec![
-            (DEFAULT_COMFYUI_URL.into(), LocalBackend::ComfyUi),
-            (DEFAULT_SD_WEBUI_URL.into(), LocalBackend::SdWebUi),
-        ]
+        vec![(DEFAULT_COMFYUI_URL.into(), LocalBackend::ComfyUi), (DEFAULT_SD_WEBUI_URL.into(), LocalBackend::SdWebUi)]
     }
 }
 
@@ -240,10 +227,7 @@ pub fn sd_webui_payload(
     });
     if let (Some(init), Some(map)) = (init_b64, obj.as_object_mut()) {
         map.insert("init_images".into(), json!([init]));
-        map.insert(
-            "denoising_strength".into(),
-            json!(f64::from(denoising_strength.clamp(0.15, 0.98))),
-        );
+        map.insert("denoising_strength".into(), json!(f64::from(denoising_strength.clamp(0.15, 0.98))));
         if let Some(mask) = mask_b64 {
             map.insert("mask".into(), json!(mask));
             map.insert("mask_blur".into(), json!(4));
@@ -350,47 +334,13 @@ pub struct FluxRefConfig {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ComfyModelPlan {
-    FluxCheckpoint {
-        ckpt: String,
-        turbo_lora: Option<String>,
-        redux: Option<FluxRefConfig>,
-    },
-    FluxDevUnet {
-        unet: String,
-        clip_vae: FluxClipVaeSource,
-        turbo_lora: Option<String>,
-        redux: Option<FluxRefConfig>,
-    },
-    FluxFillUnet {
-        unet: String,
-        clip_vae: FluxClipVaeSource,
-        redux: Option<FluxRefConfig>,
-    },
-    FluxKontextUnet {
-        unet: String,
-        clip_vae: FluxClipVaeSource,
-        redux: Option<FluxRefConfig>,
-    },
-    FluxKreaUnet {
-        unet: String,
-        is_gguf: bool,
-        clip_vae: FluxClipVaeSource,
-        turbo_lora: Option<String>,
-        redux: Option<FluxRefConfig>,
-    },
-    QwenImageEdit {
-        unet: String,
-        is_gguf: bool,
-        clip_qwen: String,
-        vae: String,
-        lightning_lora: Option<String>,
-    },
-    Flux2Klein {
-        unet: String,
-        is_gguf: bool,
-        clip_qwen3: String,
-        vae: String,
-    },
+    FluxCheckpoint { ckpt: String, turbo_lora: Option<String>, redux: Option<FluxRefConfig> },
+    FluxDevUnet { unet: String, clip_vae: FluxClipVaeSource, turbo_lora: Option<String>, redux: Option<FluxRefConfig> },
+    FluxFillUnet { unet: String, clip_vae: FluxClipVaeSource, redux: Option<FluxRefConfig> },
+    FluxKontextUnet { unet: String, clip_vae: FluxClipVaeSource, redux: Option<FluxRefConfig> },
+    FluxKreaUnet { unet: String, is_gguf: bool, clip_vae: FluxClipVaeSource, turbo_lora: Option<String>, redux: Option<FluxRefConfig> },
+    QwenImageEdit { unet: String, is_gguf: bool, clip_qwen: String, vae: String, lightning_lora: Option<String> },
+    Flux2Klein { unet: String, is_gguf: bool, clip_qwen3: String, vae: String },
     ZImageTurbo { unet: String, clip_qwen: String, vae: String },
     StandardCheckpoint { ckpt: String },
 }
@@ -415,21 +365,12 @@ pub fn extract_node_enum_list(object_info: &Value, node: &str, field: &str) -> V
         .get(node)
         .and_then(|n| n.pointer(&format!("/input/required/{field}/0")))
         .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .filter_map(Value::as_str)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(ToString::to_string)
-                .collect()
-        })
+        .map(|arr| arr.iter().filter_map(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(ToString::to_string).collect())
         .unwrap_or_default()
 }
 
 pub fn extract_first_comfy_checkpoint(object_info: &Value) -> Option<String> {
-    extract_node_enum_list(object_info, "CheckpointLoaderSimple", "ckpt_name")
-        .into_iter()
-        .find(|s| is_usable_image_checkpoint(s))
+    extract_node_enum_list(object_info, "CheckpointLoaderSimple", "ckpt_name").into_iter().find(|s| is_usable_image_checkpoint(s))
 }
 
 fn pick_matching(list: &[String], needles: &[&str], excludes: &[&str]) -> Option<String> {
@@ -450,15 +391,14 @@ fn flux_clip_vae(caps: &ComfyCaps) -> Option<FluxClipVaeSource> {
     }
     let clip_l = pick_matching(&caps.dual_clips, &["clip_l"], &[])?;
     let t5 = pick_matching(&caps.dual_clips, &["t5"], &[])?;
-    let vae = pick_matching(&caps.vaes, &["ae.safetensors"], &[])
-        .or_else(|| pick_matching(&caps.vaes, &["flux"], &["flux2"]))
-        .or_else(|| caps.vaes.iter().find(|v| v.ends_with(".safetensors") && !v.to_ascii_lowercase().contains("flux2") && !v.to_ascii_lowercase().contains("qwen")).cloned())?;
+    let vae = pick_matching(&caps.vaes, &["ae.safetensors"], &[]).or_else(|| pick_matching(&caps.vaes, &["flux"], &["flux2"])).or_else(|| {
+        caps.vaes.iter().find(|v| v.ends_with(".safetensors") && !v.to_ascii_lowercase().contains("flux2") && !v.to_ascii_lowercase().contains("qwen")).cloned()
+    })?;
     Some(FluxClipVaeSource::Separate { clip_l, t5, vae })
 }
 
 fn flux_turbo_lora(caps: &ComfyCaps) -> Option<String> {
-    pick_matching(&caps.loras, &["flux", "turbo"], &[])
-        .or_else(|| pick_matching(&caps.loras, &["turbo", "8step"], &[]))
+    pick_matching(&caps.loras, &["flux", "turbo"], &[]).or_else(|| pick_matching(&caps.loras, &["turbo", "8step"], &[]))
 }
 
 fn flux_redux_config(caps: &ComfyCaps, has_ref: bool) -> Option<FluxRefConfig> {
@@ -466,25 +406,20 @@ fn flux_redux_config(caps: &ComfyCaps, has_ref: bool) -> Option<FluxRefConfig> {
         return None;
     }
     let style_model = pick_matching(&caps.style_models, &["redux"], &[])?;
-    let clip_vision = pick_matching(&caps.clip_visions, &["sigclip"], &[])
-        .or_else(|| caps.clip_visions.first().cloned())?;
+    let clip_vision = pick_matching(&caps.clip_visions, &["sigclip"], &[]).or_else(|| caps.clip_visions.first().cloned())?;
     Some(FluxRefConfig { style_model, clip_vision })
 }
 
 fn z_image_plan(caps: &ComfyCaps) -> Option<ComfyModelPlan> {
     let unet = pick_matching(&caps.unets, &["z_image"], &[])?;
-    let clip_qwen = pick_matching(&caps.single_clips, &["qwen"], &["2.5", "qwen3", "qwen_3_8"])
-        .or_else(|| pick_matching(&caps.single_clips, &["qwen"], &["2.5"]))?;
+    let clip_qwen =
+        pick_matching(&caps.single_clips, &["qwen"], &["2.5", "qwen3", "qwen_3_8"]).or_else(|| pick_matching(&caps.single_clips, &["qwen"], &["2.5"]))?;
     let vae = pick_matching(&caps.vaes, &["ae.safetensors"], &[])
         .or_else(|| caps.vaes.iter().find(|v| v.ends_with(".safetensors") && !v.to_ascii_lowercase().contains("flux2")).cloned())?;
     Some(ComfyModelPlan::ZImageTurbo { unet, clip_qwen, vae })
 }
 
-fn flux_dev_plan(
-    caps: &ComfyCaps,
-    turbo_lora: Option<String>,
-    redux: Option<FluxRefConfig>,
-) -> Option<ComfyModelPlan> {
+fn flux_dev_plan(caps: &ComfyCaps, turbo_lora: Option<String>, redux: Option<FluxRefConfig>) -> Option<ComfyModelPlan> {
     if let Some(ckpt) = pick_matching(&caps.checkpoints, &["flux", "dev"], &["fill", "kontext", "krea", "klein"])
         .or_else(|| pick_matching(&caps.checkpoints, &["flux"], &["fill", "kontext", "krea", "klein"]))
     {
@@ -495,14 +430,8 @@ fn flux_dev_plan(
     Some(ComfyModelPlan::FluxDevUnet { unet, clip_vae, turbo_lora, redux })
 }
 
-fn flux_krea_plan(
-    caps: &ComfyCaps,
-    turbo_lora: Option<String>,
-    redux: Option<FluxRefConfig>,
-) -> Option<ComfyModelPlan> {
-    let (unet, is_gguf) = if let Some(u) = pick_matching(&caps.unets, &["flux", "krea"], &[])
-        .or_else(|| pick_matching(&caps.unets, &["krea"], &[]))
-    {
+fn flux_krea_plan(caps: &ComfyCaps, turbo_lora: Option<String>, redux: Option<FluxRefConfig>) -> Option<ComfyModelPlan> {
+    let (unet, is_gguf) = if let Some(u) = pick_matching(&caps.unets, &["flux", "krea"], &[]).or_else(|| pick_matching(&caps.unets, &["krea"], &[])) {
         (u, false)
     } else if let Some(u) = pick_matching(&caps.unets_gguf, &["krea"], &[]) {
         (u, true)
@@ -516,29 +445,24 @@ fn flux_krea_plan(
 }
 
 fn qwen_edit_plan(caps: &ComfyCaps) -> Option<ComfyModelPlan> {
-    let (unet, is_gguf) = if let Some(u) = pick_matching(&caps.unets_gguf, &["qwen", "edit"], &[])
-        .or_else(|| pick_matching(&caps.unets_gguf_kj, &["qwen", "edit"], &[]))
-    {
-        (u, true)
-    } else if let Some(u) = pick_matching(&caps.unets, &["qwen", "edit"], &[]) {
-        (u, false)
-    } else {
-        return None;
-    };
+    let (unet, is_gguf) =
+        if let Some(u) = pick_matching(&caps.unets_gguf, &["qwen", "edit"], &[]).or_else(|| pick_matching(&caps.unets_gguf_kj, &["qwen", "edit"], &[])) {
+            (u, true)
+        } else if let Some(u) = pick_matching(&caps.unets, &["qwen", "edit"], &[]) {
+            (u, false)
+        } else {
+            return None;
+        };
     let clip_qwen = pick_matching(&caps.single_clips, &["qwen_2.5_vl"], &[])
         .or_else(|| pick_matching(&caps.single_clips, &["qwen2.5"], &[]))
         .or_else(|| pick_matching(&caps.single_clips, &["qwen_2.5"], &[]))?;
-    let vae = pick_matching(&caps.vaes, &["qwen_image_vae"], &[])
-        .or_else(|| pick_matching(&caps.vaes, &["qwen"], &[]))?;
-    let lightning_lora = pick_matching(&caps.loras, &["qwen", "edit", "lightning"], &[])
-        .or_else(|| pick_matching(&caps.loras, &["qwen", "lightning"], &[]));
+    let vae = pick_matching(&caps.vaes, &["qwen_image_vae"], &[]).or_else(|| pick_matching(&caps.vaes, &["qwen"], &[]))?;
+    let lightning_lora = pick_matching(&caps.loras, &["qwen", "edit", "lightning"], &[]).or_else(|| pick_matching(&caps.loras, &["qwen", "lightning"], &[]));
     Some(ComfyModelPlan::QwenImageEdit { unet, is_gguf, clip_qwen, vae, lightning_lora })
 }
 
 fn flux2_klein_plan(caps: &ComfyCaps) -> Option<ComfyModelPlan> {
-    let (unet, is_gguf) = if let Some(u) = pick_matching(&caps.unets, &["flux", "klein"], &[])
-        .or_else(|| pick_matching(&caps.unets, &["klein"], &[]))
-    {
+    let (unet, is_gguf) = if let Some(u) = pick_matching(&caps.unets, &["flux", "klein"], &[]).or_else(|| pick_matching(&caps.unets, &["klein"], &[])) {
         (u, false)
     } else if let Some(u) = pick_matching(&caps.unets_gguf, &["klein"], &[]) {
         (u, true)
@@ -548,8 +472,7 @@ fn flux2_klein_plan(caps: &ComfyCaps) -> Option<ComfyModelPlan> {
     let clip_qwen3 = pick_matching(&caps.single_clips, &["qwen_3_8b"], &[])
         .or_else(|| pick_matching(&caps.single_clips, &["qwen3"], &[]))
         .or_else(|| pick_matching(&caps.single_clips, &["qwen_3"], &[]))?;
-    let vae = pick_matching(&caps.vaes, &["flux2-vae"], &[])
-        .or_else(|| pick_matching(&caps.vaes, &["flux2"], &[]))?;
+    let vae = pick_matching(&caps.vaes, &["flux2-vae"], &[]).or_else(|| pick_matching(&caps.vaes, &["flux2"], &[]))?;
     Some(ComfyModelPlan::Flux2Klein { unet, is_gguf, clip_qwen3, vae })
 }
 
@@ -563,8 +486,7 @@ fn flux_fill_plan(caps: &ComfyCaps, redux: Option<FluxRefConfig>) -> Option<Comf
 }
 
 fn flux_kontext_plan(caps: &ComfyCaps, redux: Option<FluxRefConfig>) -> Option<ComfyModelPlan> {
-    let unet = pick_matching(&caps.unets, &["flux", "kontext"], &[])
-        .or_else(|| pick_matching(&caps.unets, &["kontext"], &[]))?;
+    let unet = pick_matching(&caps.unets, &["flux", "kontext"], &[]).or_else(|| pick_matching(&caps.unets, &["kontext"], &[]))?;
     let clip_vae = flux_clip_vae(caps)?;
     Some(ComfyModelPlan::FluxKontextUnet { unet, clip_vae, redux })
 }
@@ -583,13 +505,7 @@ fn standard_ckpt_plan(caps: &ComfyCaps) -> Option<ComfyModelPlan> {
 }
 
 /// Chooses the best local ComfyUI model & node pipeline for the requested model and edit mode.
-pub fn select_comfy_plan(
-    caps: &ComfyCaps,
-    preferred_model: Option<&str>,
-    has_init: bool,
-    has_mask: bool,
-    has_ref: bool,
-) -> Option<ComfyModelPlan> {
+pub fn select_comfy_plan(caps: &ComfyCaps, preferred_model: Option<&str>, has_init: bool, has_mask: bool, has_ref: bool) -> Option<ComfyModelPlan> {
     let pref = preferred_model.unwrap_or("").trim().to_ascii_lowercase();
     let redux = flux_redux_config(caps, has_ref);
     if pref == "flux-turbo" {
@@ -605,12 +521,15 @@ pub fn select_comfy_plan(
     if pref == "flux-2-klein" {
         return flux2_klein_plan(caps);
     }
-    if pref == "flux-fill" && has_init && has_mask
+    if pref == "flux-fill"
+        && has_init
+        && has_mask
         && let Some(p) = flux_fill_plan(caps, redux.clone())
     {
         return Some(p);
     }
-    if pref == "flux-kontext" && has_init
+    if pref == "flux-kontext"
+        && has_init
         && let Some(p) = flux_kontext_plan(caps, redux.clone())
     {
         return Some(p);
@@ -639,55 +558,33 @@ pub fn select_comfy_plan(
 #[cfg(not(target_arch = "wasm32"))]
 fn missing_comfy_model_hint(base: &str, preferred_model: Option<&str>) -> String {
     match preferred_model.unwrap_or("").trim().to_ascii_lowercase().as_str() {
-        "flux-turbo" => format!(
-            "Chưa tìm thấy LoRA FLUX Turbo 8-step (`loras/flux_turbo_8steps.safetensors`) hoặc model FLUX trên ComfyUI tại {base}"
-        ),
-        "flux-krea" => format!(
-            "Chưa tìm thấy model FLUX.1 Krea dev (`diffusion_models/flux1-krea-dev_fp8_scaled.safetensors`) trên ComfyUI tại {base}"
-        ),
+        "flux-turbo" => format!("Chưa tìm thấy LoRA FLUX Turbo 8-step (`loras/flux_turbo_8steps.safetensors`) hoặc model FLUX trên ComfyUI tại {base}"),
+        "flux-krea" => format!("Chưa tìm thấy model FLUX.1 Krea dev (`diffusion_models/flux1-krea-dev_fp8_scaled.safetensors`) trên ComfyUI tại {base}"),
         "qwen-edit" => format!(
             "Chưa đủ file Qwen-Image-Edit 2511 (`unet/qwen-image-edit-2511-Q4_K_M.gguf`, `text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors`, `vae/qwen_image_vae.safetensors`) trên ComfyUI tại {base}"
         ),
         "flux-2-klein" => format!(
             "Chưa đủ file FLUX.2 Klein 9B (`diffusion_models/flux-2-klein-9b*.safetensors` hoặc `unet/flux-2-klein-9b*.gguf`, `text_encoders/qwen_3_8b_fp8mixed.safetensors`, `vae/flux2-vae.safetensors`) trên ComfyUI tại {base}"
         ),
-        _ => format!(
-            "ComfyUI đang chạy tại {base} nhưng chưa tìm thấy model FLUX / Krea / Qwen Edit / FLUX.2 / Z-Image / SD hợp lệ"
-        ),
+        _ => format!("ComfyUI đang chạy tại {base} nhưng chưa tìm thấy model FLUX / Krea / Qwen Edit / FLUX.2 / Z-Image / SD hợp lệ"),
     }
 }
 
-fn insert_flux_clip_vae(
-    nodes: &mut serde_json::Map<String, Value>,
-    clip_vae: &FluxClipVaeSource,
-) -> (Value, Value) {
+fn insert_flux_clip_vae(nodes: &mut serde_json::Map<String, Value>, clip_vae: &FluxClipVaeSource) -> (Value, Value) {
     match clip_vae {
         FluxClipVaeSource::Checkpoint { ckpt } => {
-            nodes.insert(
-                "20".into(),
-                json!({"class_type":"CheckpointLoaderSimple","inputs":{"ckpt_name":ckpt}}),
-            );
+            nodes.insert("20".into(), json!({"class_type":"CheckpointLoaderSimple","inputs":{"ckpt_name":ckpt}}));
             (json!(["20", 1]), json!(["20", 2]))
         }
         FluxClipVaeSource::Separate { clip_l, t5, vae } => {
-            nodes.insert(
-                "14".into(),
-                json!({"class_type":"DualCLIPLoader","inputs":{"clip_name1":clip_l,"clip_name2":t5,"type":"flux","device":"cpu"}}),
-            );
-            nodes.insert(
-                "15".into(),
-                json!({"class_type":"VAELoader","inputs":{"vae_name":vae}}),
-            );
+            nodes.insert("14".into(), json!({"class_type":"DualCLIPLoader","inputs":{"clip_name1":clip_l,"clip_name2":t5,"type":"flux","device":"cpu"}}));
+            nodes.insert("15".into(), json!({"class_type":"VAELoader","inputs":{"vae_name":vae}}));
             (json!(["14", 0]), json!(["15", 0]))
         }
     }
 }
 
-fn insert_flux_neg(
-    nodes: &mut serde_json::Map<String, Value>,
-    caps: &ComfyCaps,
-    clip_ref: &Value,
-) -> Value {
+fn insert_flux_neg(nodes: &mut serde_json::Map<String, Value>, caps: &ComfyCaps, clip_ref: &Value) -> Value {
     if caps.has_zero_out {
         nodes.insert("7".into(), json!({"class_type":"ConditioningZeroOut","inputs":{"conditioning":["6",0]}}));
     } else {
@@ -696,12 +593,7 @@ fn insert_flux_neg(
     json!(["7", 0])
 }
 
-fn insert_optional_turbo_lora(
-    nodes: &mut serde_json::Map<String, Value>,
-    model_ref: Value,
-    turbo_lora: Option<&str>,
-    default_steps: usize,
-) -> (Value, usize) {
+fn insert_optional_turbo_lora(nodes: &mut serde_json::Map<String, Value>, model_ref: Value, turbo_lora: Option<&str>, default_steps: usize) -> (Value, usize) {
     if let Some(lora) = turbo_lora {
         nodes.insert(
             "21".into(),
@@ -716,21 +608,13 @@ fn insert_optional_turbo_lora(
     }
 }
 
-fn insert_optional_redux(
-    nodes: &mut serde_json::Map<String, Value>,
-    cond_ref: Value,
-    redux: Option<&FluxRefConfig>,
-    uploaded_ref: Option<&str>,
-) -> Value {
+fn insert_optional_redux(nodes: &mut serde_json::Map<String, Value>, cond_ref: Value, redux: Option<&FluxRefConfig>, uploaded_ref: Option<&str>) -> Value {
     let (Some(cfg), Some(ref_name)) = (redux, uploaded_ref) else {
         return cond_ref;
     };
     nodes.insert("22".into(), json!({"class_type":"LoadImage","inputs":{"image":ref_name}}));
     nodes.insert("23".into(), json!({"class_type":"CLIPVisionLoader","inputs":{"clip_name":cfg.clip_vision}}));
-    nodes.insert(
-        "24".into(),
-        json!({"class_type":"CLIPVisionEncode","inputs":{"clip_vision":["23",0],"image":["22",0],"crop":"center"}}),
-    );
+    nodes.insert("24".into(), json!({"class_type":"CLIPVisionEncode","inputs":{"clip_vision":["23",0],"image":["22",0],"crop":"center"}}));
     nodes.insert("25".into(), json!({"class_type":"StyleModelLoader","inputs":{"style_model_name":cfg.style_model}}));
     nodes.insert(
         "26".into(),
@@ -757,12 +641,7 @@ struct LatentSetup<'a> {
     use_flux2_latent: bool,
 }
 
-fn insert_latent_or_init(
-    nodes: &mut serde_json::Map<String, Value>,
-    caps: &ComfyCaps,
-    vae_ref: &Value,
-    setup: &LatentSetup<'_>,
-) -> (Value, f64) {
+fn insert_latent_or_init(nodes: &mut serde_json::Map<String, Value>, caps: &ComfyCaps, vae_ref: &Value, setup: &LatentSetup<'_>) -> (Value, f64) {
     if let Some(init_name) = setup.uploaded_init {
         nodes.insert("10".into(), json!({"class_type":"LoadImage","inputs":{"image":init_name}}));
         nodes.insert("11".into(), json!({"class_type":"VAEEncode","inputs":{"pixels":["10",0],"vae":vae_ref}}));
@@ -803,11 +682,7 @@ struct FluxStdInputs<'a> {
     uploaded_ref: Option<&'a str>,
 }
 
-fn finish_flux_std_workflow(
-    caps: &ComfyCaps,
-    mut nodes: serde_json::Map<String, Value>,
-    inp: FluxStdInputs<'_>,
-) -> Value {
+fn finish_flux_std_workflow(caps: &ComfyCaps, mut nodes: serde_json::Map<String, Value>, inp: FluxStdInputs<'_>) -> Value {
     let (model_ref, steps) = insert_optional_turbo_lora(&mut nodes, inp.model_ref, inp.turbo_lora, inp.steps);
     nodes.insert("6".into(), json!({"class_type":"CLIPTextEncode","inputs":{"text":inp.prompt,"clip":inp.clip_ref}}));
     let redux_cond = insert_optional_redux(&mut nodes, json!(["6", 0]), inp.redux, inp.uploaded_ref);
@@ -909,12 +784,7 @@ pub fn build_comfy_workflow(
                 return json!({"client_id":"photocraft","prompt":nodes});
             }
             return build_comfy_workflow(
-                &ComfyModelPlan::FluxDevUnet {
-                    unet: unet.clone(),
-                    clip_vae: clip_vae.clone(),
-                    turbo_lora: None,
-                    redux: redux.clone(),
-                },
+                &ComfyModelPlan::FluxDevUnet { unet: unet.clone(), clip_vae: clip_vae.clone(), turbo_lora: None, redux: redux.clone() },
                 caps,
                 prompt,
                 negative_prompt,
@@ -1073,20 +943,14 @@ pub fn build_comfy_workflow(
             } else {
                 nodes.insert("4".into(), json!({"class_type":"UNETLoader","inputs":{"unet_name":unet,"weight_dtype":"default"}}));
                 if caps.has_torch_settings {
-                    nodes.insert(
-                        "41".into(),
-                        json!({"class_type":"ModelPatchTorchSettings","inputs":{"model":["4",0],"enable_fp16_accumulation":false}}),
-                    );
+                    nodes.insert("41".into(), json!({"class_type":"ModelPatchTorchSettings","inputs":{"model":["4",0],"enable_fp16_accumulation":false}}));
                     json!(["41", 0])
                 } else {
                     json!(["4", 0])
                 }
             };
             let (mut model_ref, steps, cfg) = if let Some(lora) = lightning_lora.as_deref() {
-                nodes.insert(
-                    "21".into(),
-                    json!({"class_type":"LoraLoaderModelOnly","inputs":{"model":base_model_ref,"lora_name":lora,"strength_model":1.0}}),
-                );
+                nodes.insert("21".into(), json!({"class_type":"LoraLoaderModelOnly","inputs":{"model":base_model_ref,"lora_name":lora,"strength_model":1.0}}));
                 base_model_ref = json!(["21", 0]);
                 (base_model_ref, 4usize, 1.0f64)
             } else {
@@ -1152,14 +1016,7 @@ pub fn build_comfy_workflow(
                     &mut nodes,
                     caps,
                     &vae_ref,
-                    &LatentSetup {
-                        width,
-                        height,
-                        denoise: den.max(0.85),
-                        uploaded_init,
-                        uploaded_mask,
-                        use_flux2_latent: false,
-                    },
+                    &LatentSetup { width, height, denoise: den.max(0.85), uploaded_init, uploaded_mask, use_flux2_latent: false },
                 )
             } else {
                 let empty_cls = if caps.has_sd3_latent { "EmptySD3LatentImage" } else { "EmptyLatentImage" };
@@ -1192,6 +1049,15 @@ pub fn build_comfy_workflow(
             let vae_ref = json!(["15", 0]);
             nodes.insert("6".into(), json!({"class_type":"CLIPTextEncode","inputs":{"text":prompt,"clip":clip_ref}}));
             let mut cond_ref = json!(["6", 0]);
+            if let Some(init_name) = uploaded_init
+                && uploaded_mask.is_none()
+                && caps.has_ref_latent
+            {
+                nodes.insert("10".into(), json!({"class_type":"LoadImage","inputs":{"image":init_name}}));
+                nodes.insert("11".into(), json!({"class_type":"VAEEncode","inputs":{"pixels":["10",0],"vae":vae_ref}}));
+                nodes.insert("19".into(), json!({"class_type":"ReferenceLatent","inputs":{"conditioning":cond_ref,"latent":["11",0]}}));
+                cond_ref = json!(["19", 0]);
+            }
             if let Some(ref_name) = uploaded_ref
                 && caps.has_ref_latent
             {
@@ -1201,7 +1067,7 @@ pub fn build_comfy_workflow(
                 cond_ref = json!(["24", 0]);
             }
 
-            if uploaded_init.is_none() && caps.has_flux2_scheduler && caps.has_sampler_custom_adv {
+            if (uploaded_init.is_none() || (uploaded_mask.is_none() && caps.has_ref_latent)) && caps.has_flux2_scheduler && caps.has_sampler_custom_adv {
                 let empty_cls = if caps.has_flux2_latent {
                     "EmptyFlux2LatentImage"
                 } else if caps.has_sd3_latent {
@@ -1228,14 +1094,7 @@ pub fn build_comfy_workflow(
                     &mut nodes,
                     caps,
                     &vae_ref,
-                    &LatentSetup {
-                        width,
-                        height,
-                        denoise: den,
-                        uploaded_init,
-                        uploaded_mask,
-                        use_flux2_latent: true,
-                    },
+                    &LatentSetup { width, height, denoise: den, uploaded_init, uploaded_mask, use_flux2_latent: true },
                 );
                 let neg_ref = insert_flux_neg(&mut nodes, caps, &clip_ref);
                 nodes.insert(
@@ -1320,14 +1179,7 @@ pub fn build_comfy_workflow(
     })
 }
 
-pub fn comfyui_txt2img_workflow(
-    ckpt_name: &str,
-    prompt: &str,
-    negative_prompt: &str,
-    width: usize,
-    height: usize,
-    seed: u64,
-) -> Value {
+pub fn comfyui_txt2img_workflow(ckpt_name: &str, prompt: &str, negative_prompt: &str, width: usize, height: usize, seed: u64) -> Value {
     let s = seed % 2_147_483_647;
     json!({
         "client_id": "photocraft",
@@ -1393,14 +1245,7 @@ pub fn comfyui_txt2img_workflow(
     })
 }
 
-pub fn comfyui_img2img_workflow(
-    ckpt_name: &str,
-    uploaded_image_name: &str,
-    prompt: &str,
-    negative_prompt: &str,
-    denoise: f32,
-    seed: u64,
-) -> Value {
+pub fn comfyui_img2img_workflow(ckpt_name: &str, uploaded_image_name: &str, prompt: &str, negative_prompt: &str, denoise: f32, seed: u64) -> Value {
     let s = seed % 2_147_483_647;
     json!({
         "client_id": "photocraft",
@@ -1514,16 +1359,8 @@ pub fn extract_comfy_output_image(history_entry: &Value) -> Option<ComfyImageRef
                 if let Some(filename) = item.get("filename").and_then(Value::as_str)
                     && !filename.is_empty()
                 {
-                    let subfolder = item
-                        .get("subfolder")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_string();
-                    let kind = item
-                        .get("type")
-                        .and_then(Value::as_str)
-                        .unwrap_or("output")
-                        .to_string();
+                    let subfolder = item.get("subfolder").and_then(Value::as_str).unwrap_or("").to_string();
+                    let kind = item.get("type").and_then(Value::as_str).unwrap_or("output").to_string();
                     return Some(ComfyImageRef { filename: filename.to_string(), subfolder, kind });
                 }
             }
@@ -1535,12 +1372,7 @@ pub fn extract_comfy_output_image(history_entry: &Value) -> Option<ComfyImageRef
 #[cfg(not(target_arch = "wasm32"))]
 fn read_json_body(resp: &mut ureq::http::Response<ureq::Body>, limit: u64) -> std::result::Result<Value, String> {
     let mut raw = Vec::new();
-    resp.body_mut()
-        .with_config()
-        .limit(limit)
-        .reader()
-        .read_to_end(&mut raw)
-        .map_err(|e| format!("interrupted reading local server response: {e}"))?;
+    resp.body_mut().with_config().limit(limit).reader().read_to_end(&mut raw).map_err(|e| format!("interrupted reading local server response: {e}"))?;
     serde_json::from_slice(&raw).map_err(|e| format!("invalid JSON from local server: {e}"))
 }
 
@@ -1573,22 +1405,14 @@ fn probe_sd_webui(agent: &ureq::Agent, base: &str) -> Option<Option<String>> {
         && let Ok(val) = read_json_body(&mut resp, 512 << 10)
         && val.is_object()
     {
-        let model = val
-            .get("sd_model_checkpoint")
-            .and_then(Value::as_str)
-            .filter(|s| !s.trim().is_empty())
-            .map(ToString::to_string);
+        let model = val.get("sd_model_checkpoint").and_then(Value::as_str).filter(|s| !s.trim().is_empty()).map(ToString::to_string);
         return Some(model);
     }
     if let Ok(mut resp) = agent.get(&format!("{base}/sdapi/v1/sd-models")).call()
         && resp.status().as_u16() == 200
         && let Ok(Value::Array(arr)) = read_json_body(&mut resp, 1 << 20)
     {
-        let first = arr
-            .first()
-            .and_then(|v| v.get("title").or_else(|| v.get("model_name")))
-            .and_then(Value::as_str)
-            .map(ToString::to_string);
+        let first = arr.first().and_then(|v| v.get("title").or_else(|| v.get("model_name"))).and_then(Value::as_str).map(ToString::to_string);
         return Some(first);
     }
     None
@@ -1616,30 +1440,18 @@ fn probe_comfy_caps(agent: &ureq::Agent, base: &str, full: bool) -> Option<Comfy
     }
     let mut caps = ComfyCaps::default();
     if let Some(v) = fetch_object_info(agent, base, "CheckpointLoaderSimple") {
-        caps.checkpoints = extract_node_enum_list(&v, "CheckpointLoaderSimple", "ckpt_name")
-            .into_iter()
-            .filter(|s| is_usable_image_checkpoint(s))
-            .collect();
+        caps.checkpoints = extract_node_enum_list(&v, "CheckpointLoaderSimple", "ckpt_name").into_iter().filter(|s| is_usable_image_checkpoint(s)).collect();
     }
     if let Some(v) = fetch_object_info(agent, base, "UNETLoader") {
-        caps.unets = extract_node_enum_list(&v, "UNETLoader", "unet_name")
-            .into_iter()
-            .filter(|s| is_usable_image_unet(s))
-            .collect();
+        caps.unets = extract_node_enum_list(&v, "UNETLoader", "unet_name").into_iter().filter(|s| is_usable_image_unet(s)).collect();
     }
     if let Some(v) = fetch_object_info(agent, base, "UnetLoaderGGUF") {
-        caps.unets_gguf = extract_node_enum_list(&v, "UnetLoaderGGUF", "unet_name")
-            .into_iter()
-            .filter(|s| is_usable_image_unet(s))
-            .collect();
+        caps.unets_gguf = extract_node_enum_list(&v, "UnetLoaderGGUF", "unet_name").into_iter().filter(|s| is_usable_image_unet(s)).collect();
     }
     if full {
         if let Some(v) = fetch_object_info(agent, base, "GGUFLoaderKJ") {
             caps.has_gguf_kj = true;
-            caps.unets_gguf_kj = extract_node_enum_list(&v, "GGUFLoaderKJ", "model_name")
-                .into_iter()
-                .filter(|s| is_usable_image_unet(s))
-                .collect();
+            caps.unets_gguf_kj = extract_node_enum_list(&v, "GGUFLoaderKJ", "model_name").into_iter().filter(|s| is_usable_image_unet(s)).collect();
         }
         caps.has_torch_settings = fetch_object_info(agent, base, "ModelPatchTorchSettings").is_some();
         if let Some(v) = fetch_object_info(agent, base, "DualCLIPLoader") {
@@ -1701,22 +1513,12 @@ pub fn probe_server(preferred_model: Option<&str>) -> ProbeStatus {
         match kind {
             LocalBackend::SdWebUi => {
                 if let Some(model) = probe_sd_webui(&agent, &base) {
-                    return ProbeStatus {
-                        reachable: true,
-                        backend: Some(LocalBackend::SdWebUi),
-                        url: Some(base),
-                        model,
-                    };
+                    return ProbeStatus { reachable: true, backend: Some(LocalBackend::SdWebUi), url: Some(base), model };
                 }
             }
             LocalBackend::ComfyUi => {
                 if let Some(model) = probe_comfyui(&agent, &base) {
-                    return ProbeStatus {
-                        reachable: true,
-                        backend: Some(LocalBackend::ComfyUi),
-                        url: Some(base),
-                        model,
-                    };
+                    return ProbeStatus { reachable: true, backend: Some(LocalBackend::ComfyUi), url: Some(base), model };
                 }
             }
         }
@@ -1758,11 +1560,7 @@ struct GenJob<'a> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn run_sd_webui(
-    base: &str,
-    job: &GenJob<'_>,
-    ctx: &crate::jobs::JobCtx,
-) -> std::result::Result<Vec<u8>, String> {
+fn run_sd_webui(base: &str, job: &GenJob<'_>, ctx: &crate::jobs::JobCtx) -> std::result::Result<Vec<u8>, String> {
     if ctx.cancelled() {
         return Err("cancelled".into());
     }
@@ -1774,11 +1572,7 @@ fn run_sd_webui(
     ctx.progress(0.32, "Generating via local SD WebUI / Forge…");
     let init_b64 = job.init_png.map(talos_photoshop_paint::tile::b64_encode);
     let mask_b64 = job.mask_png.map(talos_photoshop_paint::tile::b64_encode);
-    let endpoint = if init_b64.is_some() {
-        format!("{base}/sdapi/v1/img2img")
-    } else {
-        format!("{base}/sdapi/v1/txt2img")
-    };
+    let endpoint = if init_b64.is_some() { format!("{base}/sdapi/v1/img2img") } else { format!("{base}/sdapi/v1/txt2img") };
     let payload = serde_json::to_vec(&sd_webui_payload(
         job.prompt,
         job.negative_prompt,
@@ -1801,29 +1595,16 @@ fn run_sd_webui(
     let body = read_json_body(&mut resp, MAX_RESPONSE_BYTES)?;
     if code != 200 {
         let detail = body.get("detail").or_else(|| body.get("error")).and_then(Value::as_str).unwrap_or("");
-        return Err(if detail.is_empty() {
-            format!("SD WebUI HTTP {code} at {base}")
-        } else {
-            format!("SD WebUI HTTP {code} at {base}: {detail}")
-        });
+        return Err(if detail.is_empty() { format!("SD WebUI HTTP {code} at {base}") } else { format!("SD WebUI HTTP {code} at {base}: {detail}") });
     }
-    let b64 = body
-        .pointer("/images/0")
-        .and_then(Value::as_str)
-        .ok_or_else(|| format!("SD WebUI at {base} returned no image"))?;
-    let bytes = talos_photoshop_paint::tile::b64_decode(b64)
-        .filter(|b| !b.is_empty())
-        .ok_or_else(|| format!("SD WebUI at {base} returned invalid base64 image"))?;
+    let b64 = body.pointer("/images/0").and_then(Value::as_str).ok_or_else(|| format!("SD WebUI at {base} returned no image"))?;
+    let bytes =
+        talos_photoshop_paint::tile::b64_decode(b64).filter(|b| !b.is_empty()).ok_or_else(|| format!("SD WebUI at {base} returned invalid base64 image"))?;
     Ok(bytes)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn upload_comfy_png(
-    agent: &ureq::Agent,
-    base: &str,
-    png_bytes: &[u8],
-    file_name: &str,
-) -> std::result::Result<String, String> {
+fn upload_comfy_png(agent: &ureq::Agent, base: &str, png_bytes: &[u8], file_name: &str) -> std::result::Result<String, String> {
     let boundary = "----PhotoCraftLocalBoundary9F7A";
     let mut body = Vec::with_capacity(png_bytes.len() + 256);
     body.extend_from_slice(
@@ -1860,12 +1641,67 @@ enum LocalAttemptError {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn run_comfyui(
-    base: &str,
-    job: &GenJob<'_>,
-    preferred_model: Option<&str>,
-    ctx: &crate::jobs::JobCtx,
-) -> std::result::Result<Vec<u8>, LocalAttemptError> {
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ComfyQueueState {
+    Running,
+    Pending,
+    Absent,
+    Unknown,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn parse_comfy_queue_state(queue_json: &Value, prompt_id: &str) -> ComfyQueueState {
+    let contains_id = |key: &str| {
+        queue_json.get(key).and_then(Value::as_array).is_some_and(|items| items.iter().any(|item| item.get(1).and_then(Value::as_str) == Some(prompt_id)))
+    };
+    if contains_id("queue_running") {
+        ComfyQueueState::Running
+    } else if contains_id("queue_pending") {
+        ComfyQueueState::Pending
+    } else if queue_json.is_object() {
+        ComfyQueueState::Absent
+    } else {
+        ComfyQueueState::Unknown
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn query_comfy_queue_state(agent: &ureq::Agent, base: &str, prompt_id: &str) -> ComfyQueueState {
+    let Ok(mut resp) = agent.get(&format!("{base}/queue")).call() else {
+        return ComfyQueueState::Unknown;
+    };
+    if resp.status().as_u16() != 200 {
+        return ComfyQueueState::Unknown;
+    }
+    let Ok(json) = read_json_body(&mut resp, 512 << 10) else {
+        return ComfyQueueState::Unknown;
+    };
+    parse_comfy_queue_state(&json, prompt_id)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn cancel_comfy_prompt(base: &str, prompt_id: &str) {
+    let agent = short_probe_agent();
+    match query_comfy_queue_state(&agent, base, prompt_id) {
+        ComfyQueueState::Pending => {
+            if let Ok(body) = serde_json::to_vec(&json!({ "delete": [prompt_id] })) {
+                let _ = agent.post(&format!("{base}/queue")).header("content-type", "application/json").send(body.as_slice());
+            }
+        }
+        ComfyQueueState::Running => {
+            let _ = agent.post(&format!("{base}/interrupt")).header("content-type", "application/json").send(&b"{}"[..]);
+        }
+        ComfyQueueState::Absent => {}
+        ComfyQueueState::Unknown => {
+            if let Ok(body) = serde_json::to_vec(&json!({ "delete": [prompt_id] })) {
+                let _ = agent.post(&format!("{base}/queue")).header("content-type", "application/json").send(body.as_slice());
+            }
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn run_comfyui(base: &str, job: &GenJob<'_>, preferred_model: Option<&str>, ctx: &crate::jobs::JobCtx) -> std::result::Result<Vec<u8>, LocalAttemptError> {
     if ctx.cancelled() {
         return Err(LocalAttemptError::Execution("cancelled".into()));
     }
@@ -1873,13 +1709,7 @@ fn run_comfyui(
     let Some(caps) = probe_comfy_caps(&probe, base, true) else {
         return Err(LocalAttemptError::NotReachable(format!("ComfyUI not reachable at {base}")));
     };
-    let Some(plan) = select_comfy_plan(
-        &caps,
-        preferred_model,
-        job.init_png.is_some(),
-        job.mask_png.is_some(),
-        job.ref_png.is_some(),
-    ) else {
+    let Some(plan) = select_comfy_plan(&caps, preferred_model, job.init_png.is_some(), job.mask_png.is_some(), job.ref_png.is_some()) else {
         return Err(LocalAttemptError::Execution(missing_comfy_model_hint(base, preferred_model)));
     };
 
@@ -1888,24 +1718,15 @@ fn run_comfyui(
     let agent = gen_agent();
 
     let uploaded_init = match job.init_png {
-        Some(init_bytes) => Some(
-            upload_comfy_png(&agent, base, init_bytes, "talos_photoshop_init.png")
-                .map_err(LocalAttemptError::Execution)?,
-        ),
+        Some(init_bytes) => Some(upload_comfy_png(&agent, base, init_bytes, "talos_photoshop_init.png").map_err(LocalAttemptError::Execution)?),
         None => None,
     };
     let uploaded_mask = match job.mask_png {
-        Some(mask_bytes) => Some(
-            upload_comfy_png(&agent, base, mask_bytes, "talos_photoshop_mask.png")
-                .map_err(LocalAttemptError::Execution)?,
-        ),
+        Some(mask_bytes) => Some(upload_comfy_png(&agent, base, mask_bytes, "talos_photoshop_mask.png").map_err(LocalAttemptError::Execution)?),
         None => None,
     };
     let uploaded_ref = match job.ref_png {
-        Some(ref_bytes) => Some(
-            upload_comfy_png(&agent, base, ref_bytes, "talos_photoshop_ref.png")
-                .map_err(LocalAttemptError::Execution)?,
-        ),
+        Some(ref_bytes) => Some(upload_comfy_png(&agent, base, ref_bytes, "talos_photoshop_ref.png").map_err(LocalAttemptError::Execution)?),
         None => None,
     };
     let workflow = build_comfy_workflow(
@@ -1921,8 +1742,7 @@ fn run_comfyui(
         uploaded_mask.as_deref(),
         uploaded_ref.as_deref(),
     );
-    let payload = serde_json::to_vec(&workflow)
-        .map_err(|e| LocalAttemptError::Execution(format!("can't serialize ComfyUI workflow: {e}")))?;
+    let payload = serde_json::to_vec(&workflow).map_err(|e| LocalAttemptError::Execution(format!("can't serialize ComfyUI workflow: {e}")))?;
 
     let mut q_resp = agent
         .post(&format!("{base}/prompt"))
@@ -1941,13 +1761,20 @@ fn run_comfyui(
         .filter(|s| !s.is_empty() && s.len() <= 128 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'))
         .ok_or_else(|| LocalAttemptError::Execution("ComfyUI did not return a valid prompt_id".to_string()))?;
 
-    let mut img_ref: Option<ComfyImageRef> = None;
-    for poll_idx in 0..1200 {
+    let started_at = std::time::Instant::now();
+    const DEFAULT_POLL_DEADLINE_SECS: u64 = 480;
+    const ACTIVE_QUEUE_DEADLINE_SECS: u64 = 900;
+    let mut queue_state = ComfyQueueState::Unknown;
+    let mut poll_idx: usize = 0;
+
+    let found = loop {
         if ctx.cancelled() {
+            cancel_comfy_prompt(base, prompt_id);
             return Err(LocalAttemptError::Execution("cancelled".into()));
         }
         std::thread::sleep(Duration::from_millis(250));
         if ctx.cancelled() {
+            cancel_comfy_prompt(base, prompt_id);
             return Err(LocalAttemptError::Execution("cancelled".into()));
         }
         if let Ok(mut h_resp) = agent.get(&format!("{base}/history/{prompt_id}")).call()
@@ -1957,22 +1784,32 @@ fn run_comfyui(
         {
             if entry.pointer("/status/status_str").and_then(Value::as_str) == Some("error") {
                 let detail = extract_comfy_history_error(entry).unwrap_or_else(|| "node execution failed".into());
-                return Err(LocalAttemptError::Execution(format!(
-                    "ComfyUI ({model_name}) lỗi tại {base}: {detail}"
-                )));
+                return Err(LocalAttemptError::Execution(format!("ComfyUI ({model_name}) lỗi tại {base}: {detail}")));
             }
-            if let Some(found) = extract_comfy_output_image(entry) {
-                img_ref = Some(found);
-                break;
+            if let Some(img) = extract_comfy_output_image(entry) {
+                break img;
             }
         }
+        if poll_idx.is_multiple_of(12) {
+            queue_state = query_comfy_queue_state(&probe, base, prompt_id);
+        }
+        let elapsed_secs = started_at.elapsed().as_secs();
+        let max_wait_secs = match queue_state {
+            ComfyQueueState::Running | ComfyQueueState::Pending => ACTIVE_QUEUE_DEADLINE_SECS,
+            ComfyQueueState::Absent | ComfyQueueState::Unknown => DEFAULT_POLL_DEADLINE_SECS,
+        };
+        if elapsed_secs >= max_wait_secs {
+            cancel_comfy_prompt(base, prompt_id);
+            return Err(LocalAttemptError::Execution(format!("ComfyUI timed out waiting for output at {base} after {elapsed_secs}s")));
+        }
         let frac = (0.35 + (poll_idx as f32 / 240.0) * 0.50).min(0.85);
-        ctx.progress(frac, &format!("Generating via {model_name} (ComfyUI)…"));
-    }
-
-    let found = img_ref.ok_or_else(|| {
-        LocalAttemptError::Execution(format!("ComfyUI timed out waiting for output at {base}"))
-    })?;
+        let status_label = match queue_state {
+            ComfyQueueState::Pending => format!("Waiting in ComfyUI queue ({model_name})…"),
+            _ => format!("Generating via {model_name} (ComfyUI)…"),
+        };
+        ctx.progress(frac, &status_label);
+        poll_idx = poll_idx.saturating_add(1);
+    };
     ctx.progress(0.84, "Reading generated image from local ComfyUI…");
     let view_url = format!(
         "{base}/view?filename={}&subfolder={}&type={}",
@@ -1980,15 +1817,9 @@ fn run_comfyui(
         encode_query_component(&found.subfolder),
         encode_query_component(&found.kind),
     );
-    let mut img_resp = agent
-        .get(&view_url)
-        .call()
-        .map_err(|e| LocalAttemptError::Execution(format!("failed reading ComfyUI image at {base}: {e}")))?;
+    let mut img_resp = agent.get(&view_url).call().map_err(|e| LocalAttemptError::Execution(format!("failed reading ComfyUI image at {base}: {e}")))?;
     if img_resp.status().as_u16() != 200 {
-        return Err(LocalAttemptError::Execution(format!(
-            "ComfyUI /view HTTP {}",
-            img_resp.status().as_u16()
-        )));
+        return Err(LocalAttemptError::Execution(format!("ComfyUI /view HTTP {}", img_resp.status().as_u16())));
     }
     let mut out = Vec::new();
     img_resp
@@ -2027,30 +1858,15 @@ pub fn generate_image(
     let mut offline_errors: Vec<String> = Vec::new();
     let mut exec_errors: Vec<String> = Vec::new();
 
-    let job = GenJob {
-        prompt,
-        negative_prompt,
-        width: w,
-        height: h,
-        seed,
-        init_png,
-        mask_png,
-        ref_png,
-        denoising_strength,
-    };
+    let job = GenJob { prompt, negative_prompt, width: w, height: h, seed, init_png, mask_png, ref_png, denoising_strength };
 
     for (base, backend) in candidate_endpoints(preferred_model) {
         if ctx.cancelled() {
             return Err("cancelled".into());
         }
         let res = match backend {
-            LocalBackend::SdWebUi => run_sd_webui(&base, &job, ctx).map_err(|e| {
-                if e.contains("not reachable") {
-                    LocalAttemptError::NotReachable(e)
-                } else {
-                    LocalAttemptError::Execution(e)
-                }
-            }),
+            LocalBackend::SdWebUi => run_sd_webui(&base, &job, ctx)
+                .map_err(|e| if e.contains("not reachable") { LocalAttemptError::NotReachable(e) } else { LocalAttemptError::Execution(e) }),
             LocalBackend::ComfyUi => run_comfyui(&base, &job, preferred_model, ctx),
         };
         match res {
@@ -2073,11 +1889,7 @@ pub fn generate_image(
     if !exec_errors.is_empty() {
         return Err(exec_errors.join("; "));
     }
-    let detail = if offline_errors.is_empty() {
-        "No local server checked".to_string()
-    } else {
-        offline_errors.join("; ")
-    };
+    let detail = if offline_errors.is_empty() { "No local server checked".to_string() } else { offline_errors.join("; ") };
     Err(format!(
         "Không tìm thấy ComfyUI (127.0.0.1:8188) hoặc SD WebUI (127.0.0.1:7860) đang chạy trên máy ({detail}). Hãy bật ComfyUI / SD WebUI hoặc chọn Offline Local."
     ))
@@ -2114,10 +1926,7 @@ fn local_status(_s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => false,
         Some(Value::Bool(b)) => *b,
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: "ai.local.status".into(),
-                msg: "`probe` must be a boolean".into(),
-            });
+            return Err(EngineError::BadParams { cmd: "ai.local.status".into(), msg: "`probe` must be a boolean".into() });
         }
     };
     Ok(status_json(probe))
@@ -2127,14 +1936,10 @@ fn local_status(_s: &mut Session, p: &Value) -> Result<Value> {
 fn set_local_server(_s: &mut Session, p: &Value) -> Result<Value> {
     const CMD: &str = "ai.local.setServer";
     match p.get("url") {
-        Some(Value::String(u)) => set_configured_url(Some(u))
-            .map_err(|m| EngineError::BadParams { cmd: CMD.into(), msg: m })?,
+        Some(Value::String(u)) => set_configured_url(Some(u)).map_err(|m| EngineError::BadParams { cmd: CMD.into(), msg: m })?,
         Some(Value::Null) | None => set_configured_url(None).map_err(EngineError::Other)?,
         Some(_) => {
-            return Err(EngineError::BadParams {
-                cmd: CMD.into(),
-                msg: "`url` must be a loopback HTTP URL string or null".into(),
-            });
+            return Err(EngineError::BadParams { cmd: CMD.into(), msg: "`url` must be a loopback HTTP URL string or null".into() });
         }
     }
     Ok(status_json(false))
@@ -2176,13 +1981,7 @@ mod tests {
     use super::*;
 
     fn sample_png_bytes() -> Vec<u8> {
-        let img = talos_photoshop_codecs::Image::from_u8(
-            8,
-            8,
-            talos_photoshop_codecs::ChannelLayout::Rgb,
-            vec![200u8; 8 * 8 * 3],
-        )
-        .unwrap();
+        let img = talos_photoshop_codecs::Image::from_u8(8, 8, talos_photoshop_codecs::ChannelLayout::Rgb, vec![200u8; 8 * 8 * 3]).unwrap();
         talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap()
     }
 
@@ -2240,20 +2039,9 @@ mod tests {
             unets_gguf: vec!["qwen-image-edit-2511-Q4_K_M.gguf".into()],
             unets_gguf_kj: vec!["qwen-image-edit-2511-Q4_K_M.gguf".into()],
             dual_clips: vec!["clip_l.safetensors".into(), "t5xxl_fp8_e4m3fn.safetensors".into()],
-            single_clips: vec![
-                "qwen_3_4b.safetensors".into(),
-                "qwen_2.5_vl_7b_fp8_scaled.safetensors".into(),
-                "qwen_3_8b_fp8mixed.safetensors".into(),
-            ],
-            vaes: vec![
-                "ae.safetensors".into(),
-                "qwen_image_vae.safetensors".into(),
-                "flux2-vae.safetensors".into(),
-            ],
-            loras: vec![
-                "flux_turbo_8steps.safetensors".into(),
-                "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors".into(),
-            ],
+            single_clips: vec!["qwen_3_4b.safetensors".into(), "qwen_2.5_vl_7b_fp8_scaled.safetensors".into(), "qwen_3_8b_fp8mixed.safetensors".into()],
+            vaes: vec!["ae.safetensors".into(), "qwen_image_vae.safetensors".into(), "flux2-vae.safetensors".into()],
+            loras: vec!["flux_turbo_8steps.safetensors".into(), "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors".into()],
             style_models: vec!["flux1-redux-dev.safetensors".into()],
             clip_visions: vec!["sigclip_vision_patch14_384.safetensors".into()],
             has_flux_guidance: true,
@@ -2319,6 +2107,10 @@ mod tests {
         assert_eq!(klein_wf.pointer("/prompt/5/class_type").unwrap(), "EmptyFlux2LatentImage");
         assert_eq!(klein_wf.pointer("/prompt/33/class_type").unwrap(), "Flux2Scheduler");
         assert_eq!(klein_wf.pointer("/prompt/3/class_type").unwrap(), "SamplerCustomAdvanced");
+
+        let klein_edit_wf = build_comfy_workflow(&klein_plan, &caps, "change button color to green", "", 768, 512, 0.72, 19, Some("init.png"), None, None);
+        assert_eq!(klein_edit_wf.pointer("/prompt/19/class_type").unwrap(), "ReferenceLatent");
+        assert_eq!(klein_edit_wf.pointer("/prompt/3/class_type").unwrap(), "SamplerCustomAdvanced");
 
         let fill_plan = select_comfy_plan(&caps, Some("flux"), true, true, false).unwrap();
         assert!(matches!(fill_plan, ComfyModelPlan::FluxFillUnet { .. }));
@@ -2390,11 +2182,8 @@ mod tests {
                             let end = pos + 4;
                             hdr_end = Some(end);
                             let hdr_str = String::from_utf8_lossy(&buf[..end]).to_ascii_lowercase();
-                            content_len = hdr_str
-                                .lines()
-                                .find_map(|l| l.strip_prefix("content-length:"))
-                                .and_then(|v| v.trim().parse::<usize>().ok())
-                                .unwrap_or(0);
+                            content_len =
+                                hdr_str.lines().find_map(|l| l.strip_prefix("content-length:")).and_then(|v| v.trim().parse::<usize>().ok()).unwrap_or(0);
                         }
                         if let Some(end) = hdr_end
                             && buf.len() >= end + content_len
@@ -2424,11 +2213,7 @@ mod tests {
                 } else {
                     format!(r#"{{"images":["{sd_b64}"]}}"#)
                 };
-                let resp = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                    body.len(),
-                    body
-                );
+                let resp = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
                 let _ = stream.write_all(resp.as_bytes());
                 let _ = stream.flush();
                 let _ = stream.shutdown(Shutdown::Write);
@@ -2463,31 +2248,31 @@ mod tests {
                 if req.starts_with("GET /system_stats") {
                     let b = r#"{"system":{"os":"windows"}}"#;
                     let _ = stream.write_all(
-                        format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()).as_bytes()
+                        format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()).as_bytes(),
                     );
                 } else if req.starts_with("GET /object_info/CheckpointLoaderSimple") {
                     let b = r#"{"CheckpointLoaderSimple":{"input":{"required":{"ckpt_name":[["flux1-dev-fp8.safetensors"]]}}}}"#;
                     let _ = stream.write_all(
-                        format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()).as_bytes()
+                        format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()).as_bytes(),
                     );
                 } else if req.starts_with("GET /object_info/") {
                     let b = r"{}";
                     let _ = stream.write_all(
-                        format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()).as_bytes()
+                        format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()).as_bytes(),
                     );
                 } else if req.starts_with("POST /prompt") {
                     let b = r#"{"prompt_id":"job-local-1"}"#;
                     let _ = stream.write_all(
-                        format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()).as_bytes()
+                        format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()).as_bytes(),
                     );
                 } else if req.starts_with("GET /history/job-local-1") {
                     let b = r#"{"job-local-1":{"outputs":{"9":{"images":[{"filename":"out.png","subfolder":"","type":"output"}]}}}}"#;
                     let _ = stream.write_all(
-                        format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()).as_bytes()
+                        format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len()).as_bytes(),
                     );
                 } else if req.starts_with("GET /view") {
                     let _ = stream.write_all(
-                        format!("HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", comfy_png.len()).as_bytes()
+                        format!("HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", comfy_png.len()).as_bytes(),
                     );
                     let _ = stream.write_all(&comfy_png);
                     let _ = stream.flush();
@@ -2515,21 +2300,22 @@ mod tests {
         assert_eq!(st["defaultSdWebUi"], DEFAULT_SD_WEBUI_URL);
         assert_eq!(st["defaultComfyUi"], DEFAULT_COMFYUI_URL);
 
-        assert!(matches!(
-            s.execute("ai.local.status", json!({"probe": "yes"})),
-            Err(EngineError::BadParams { .. })
-        ));
-        assert!(matches!(
-            s.execute("ai.local.setServer", json!({"url": 123})),
-            Err(EngineError::BadParams { .. })
-        ));
-        assert!(matches!(
-            s.execute("ai.local.setServer", json!({"url": "https://api.openai.com"})),
-            Err(EngineError::BadParams { .. })
-        ));
-        assert!(matches!(
-            s.execute("ai.local.setServer", json!({"url": "http://192.168.1.50:7860"})),
-            Err(EngineError::BadParams { .. })
-        ));
+        assert!(matches!(s.execute("ai.local.status", json!({"probe": "yes"})), Err(EngineError::BadParams { .. })));
+        assert!(matches!(s.execute("ai.local.setServer", json!({"url": 123})), Err(EngineError::BadParams { .. })));
+        assert!(matches!(s.execute("ai.local.setServer", json!({"url": "https://api.openai.com"})), Err(EngineError::BadParams { .. })));
+        assert!(matches!(s.execute("ai.local.setServer", json!({"url": "http://192.168.1.50:7860"})), Err(EngineError::BadParams { .. })));
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn parse_comfy_queue_state_distinguishes_running_pending_and_absent() {
+        let queue_json = json!({
+            "queue_running": [[1, "prompt-run-1", {}]],
+            "queue_pending": [[2, "prompt-wait-2", {}]]
+        });
+        assert_eq!(parse_comfy_queue_state(&queue_json, "prompt-run-1"), ComfyQueueState::Running);
+        assert_eq!(parse_comfy_queue_state(&queue_json, "prompt-wait-2"), ComfyQueueState::Pending);
+        assert_eq!(parse_comfy_queue_state(&queue_json, "prompt-other"), ComfyQueueState::Absent);
+        assert_eq!(parse_comfy_queue_state(&json!("invalid"), "prompt-run-1"), ComfyQueueState::Unknown);
     }
 }

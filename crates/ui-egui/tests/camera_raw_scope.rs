@@ -1,8 +1,8 @@
 //! Real dialog/controller acceptance: interactions never make a second document edit path.
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, camera_raw_ui, control, theme::ThemeKind};
 use serde_json::{Value, json};
+use talos_photoshop_ui_egui::{TalosPhotoshopApp, camera_raw_ui, control, theme::ThemeKind};
 
 use talos_photoshop_testkit::gpu_lock;
 

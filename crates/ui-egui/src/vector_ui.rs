@@ -3,11 +3,11 @@
 //! All edits go through the engine's `shape.*` / `path.*` commands.
 
 use egui::{Color32, Pos2, Rect, Sense, Stroke, pos2, vec2};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use talos_photoshop_doc::vector::Path;
 use talos_photoshop_doc::{Document, LayerContent};
 use talos_photoshop_geom::Affine;
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ViewXform;

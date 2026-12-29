@@ -2,8 +2,8 @@
 //! canvas, fills the area the image doesn't cover from its surroundings instead of the background
 //! colour, in the crop's one undo step; an unrotated crop inside the canvas is unaffected.
 
-use talos_photoshop_engine::Session;
 use serde_json::{Value, json};
+use talos_photoshop_engine::Session;
 
 const MODES: [(&str, u32); 5] = [("rgb", 8), ("rgb", 16), ("rgb", 32), ("grayscale", 16), ("cmyk", 8)];
 

@@ -3,8 +3,8 @@
 //! a preset opens it: the picker's [+] and its gear menu, the Brush Settings [+] and the Brushes
 //! tab's [+]. Nothing is saved until OK.
 use egui::{Color32, pos2, vec2};
-use talos_photoshop_paint::{BrushPreset, BrushSettings};
 use serde_json::{Map, Value, json};
+use talos_photoshop_paint::{BrushPreset, BrushSettings};
 
 use crate::{TalosPhotoshopApp, state::DialogKind, theme::Tokens, widgets};
 

@@ -409,9 +409,11 @@ mod tests {
         type Written = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
         let written: Written = Arc::default();
         let w = written.clone();
-        let aco =
-            talos_photoshop_psd::aco::write(&[talos_photoshop_psd::aco::AcoSwatch { name: "Teal".into(), color: talos_photoshop_psd::aco::AcoColor::Rgb([0, 32768, 32768]) }])
-                .unwrap();
+        let aco = talos_photoshop_psd::aco::write(&[talos_photoshop_psd::aco::AcoSwatch {
+            name: "Teal".into(),
+            color: talos_photoshop_psd::aco::AcoColor::Rgb([0, 32768, 32768]),
+        }])
+        .unwrap();
         use crate::file_dialog::FileDialogAnswer;
         let answers = vec![
             Some(FileDialogAnswer::Contents("Ocean.aco".into(), aco.clone())),

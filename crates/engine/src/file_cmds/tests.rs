@@ -427,7 +427,8 @@ fn file_info_reads_camera_data_from_jpeg_and_psd_exif() {
 #[test]
 fn camera_data_formats_like_photoshop_and_falls_back_to_xmp() {
     let info = |t: Option<f64>, n: Option<f64>, f: Option<f64>| {
-        let exif = talos_photoshop_algo::exif::build(&talos_photoshop_algo::exif::CameraInfo { exposure_time: t, f_number: n, focal_length: f, ..Default::default() });
+        let exif =
+            talos_photoshop_algo::exif::build(&talos_photoshop_algo::exif::CameraInfo { exposure_time: t, f_number: n, focal_length: f, ..Default::default() });
         camera_data(Some(&exif), None)
     };
     assert_eq!(info(Some(2.0), Some(2.8), Some(35.0)), json!({"exposure": "2 s", "fNumber": "f/2.8", "focalLength": "35 mm"}));

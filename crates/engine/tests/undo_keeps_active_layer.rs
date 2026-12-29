@@ -2,9 +2,9 @@
 //! layer is not a history step, so the state a step leaves behind targets what was selected just
 //! before the step, not what was selected when the state before it was made.
 
+use serde_json::json;
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_engine::Session;
-use serde_json::json;
 
 fn target(s: &Session) -> (Option<LayerId>, Vec<LayerId>) {
     let st = s.active().unwrap();

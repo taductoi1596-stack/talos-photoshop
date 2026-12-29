@@ -16,11 +16,11 @@
 //!   display unchanged: the canvas texture is clamped to 0–1, so there is nothing above white
 //!   to compress.
 
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use talos_photoshop_cms::{Builtin, Intent, Lut3d, Transform};
 use talos_photoshop_color::SampleType;
 use talos_photoshop_doc::Document;
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 use crate::color_cmds::ColorState;
 use crate::commands::CommandSpec;

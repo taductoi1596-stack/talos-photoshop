@@ -4,12 +4,12 @@
 //! there is no GPU adapter.
 
 use eframe::egui_wgpu::RenderState;
+use serde_json::json;
 use talos_photoshop_color::{Color, ColorMode, SampleType};
 use talos_photoshop_doc::{Document, Size};
 use talos_photoshop_gpu::Fault;
 use talos_photoshop_ui_egui::gpu_canvas::{self, GpuCanvas};
 use talos_photoshop_ui_egui::{TalosPhotoshopApp, gpu_status};
-use serde_json::json;
 
 use talos_photoshop_testkit::gpu_lock;
 
@@ -32,7 +32,10 @@ fn composite_reuse_reports_held_bytes_and_honors_the_canvas_override() {
     let Some(rs) = render_state() else { return };
     let g = GpuCanvas::new(&rs);
     let mut d = doc();
-    d.layers.push(talos_photoshop_doc::Layer::new("top", talos_photoshop_doc::LayerContent::Fill(talos_photoshop_doc::Fill::Solid(Color::rgba(0.8, 0.1, 0.2, 0.5)))));
+    d.layers.push(talos_photoshop_doc::Layer::new(
+        "top",
+        talos_photoshop_doc::LayerContent::Fill(talos_photoshop_doc::Fill::Solid(Color::rgba(0.8, 0.1, 0.2, 0.5))),
+    ));
     g.set_memory_budget(1 << 30);
     g.set_composite_cache_budget(0);
     assert_eq!(g.composite(&d, d.bounds(), false).unwrap().prefix_hits, 0);

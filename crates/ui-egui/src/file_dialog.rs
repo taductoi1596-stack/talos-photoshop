@@ -15,8 +15,8 @@
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
-use talos_photoshop_doc::DocId;
 use serde_json::{Value, json};
+use talos_photoshop_doc::DocId;
 
 use crate::TalosPhotoshopApp;
 use crate::file_open::display_name;

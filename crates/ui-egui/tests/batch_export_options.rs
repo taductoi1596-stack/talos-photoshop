@@ -2,11 +2,11 @@
 //! The menu controls are exercised separately from the existing engine's decoded outputs.
 
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_codecs::{ChannelLayout, EncodeOptions, Format, Image};
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, menus};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use talos_photoshop_codecs::{ChannelLayout, EncodeOptions, Format, Image};
+use talos_photoshop_ui_egui::{TalosPhotoshopApp, menus};
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

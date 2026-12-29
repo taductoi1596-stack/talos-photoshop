@@ -1,8 +1,8 @@
 //! Clear, Cut and Image › Adjustments refuse a pixel-locked layer and leave it unchanged, as
 //! painting does (#1103).
 
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 /// A layer with a red stroke across it, pixels locked.
 fn locked() -> Session {

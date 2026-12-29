@@ -99,7 +99,8 @@ fn write_clipping_indicator_preview() {
                     .unwrap();
                 let rgba = image.pixels.iter().flat_map(|pixel| pixel.to_array()).collect();
                 let image =
-                    talos_photoshop_codecs::Image::from_u8(image.size[0] as u32, image.size[1] as u32, talos_photoshop_codecs::ChannelLayout::Rgba, rgba).unwrap();
+                    talos_photoshop_codecs::Image::from_u8(image.size[0] as u32, image.size[1] as u32, talos_photoshop_codecs::ChannelLayout::Rgba, rgba)
+                        .unwrap();
                 let png = talos_photoshop_codecs::encode(&image, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap();
                 std::fs::write(output.join(format!("{}-{width:.0}-{scale:.0}x.png", theme.id())), png).unwrap();
             }

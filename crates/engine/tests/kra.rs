@@ -2,8 +2,8 @@
 //! layers with history, and saving as OpenRaster or native. The files come from
 //! `tools/krita-oracles/generate.py` in https://github.com/storytold/photocraft-corpus. Run with
 //! `KRITA_TEST_DIR=<dir> cargo test -p talos-photoshop-engine --test kra -- --ignored --nocapture`.
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 fn open(path: &std::path::Path) -> Session {
     let mut session = Session::new();

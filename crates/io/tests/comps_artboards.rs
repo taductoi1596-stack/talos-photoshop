@@ -216,7 +216,8 @@ fn synthetic_pcraft_roundtrip_keeps_everything() {
     assert_eq!(back.artboards().len(), 2);
     assert_eq!(back.layers[1].artboard(), d.layers[1].artboard());
     // Remapped ids still point at the same layers.
-    let fresh = talos_photoshop_format::load_from_bytes_with(&bytes, &talos_photoshop_format::LoadOptions { preserve_ids: false, ..Default::default() }).unwrap();
+    let fresh =
+        talos_photoshop_format::load_from_bytes_with(&bytes, &talos_photoshop_format::LoadOptions { preserve_ids: false, ..Default::default() }).unwrap();
     let c = &fresh.layer_comps[0];
     assert_eq!(c.states.len(), fresh.layer_count());
     assert!(c.states.iter().all(|s| fresh.layer(s.layer).is_some()));

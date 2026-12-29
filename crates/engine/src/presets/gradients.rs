@@ -5,9 +5,9 @@
 //! Photoshop's "Foreground to Background") and transparency stops, both at `0..=1`. Midpoints are
 //! always 50 %. Built-in colours are our own.
 
-use talos_photoshop_doc::{Color, Fill, Layer, LayerContent};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Color, Fill, Layer, LayerContent};
 
 use super::{Group, Named, always, bad, edit_groups, find, group_index, req_str, str_param, unique_name};
 use crate::commands::CommandSpec;

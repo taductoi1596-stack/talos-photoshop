@@ -3,9 +3,9 @@
 //! `cargo run --release -p talos-photoshop-engine --example bench_plugin_invert [width] [height] [depth]`
 use std::time::Instant;
 
+use serde_json::json;
 use talos_photoshop_engine::Session;
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 fn main() {
     let mut args = std::env::args().skip(1).map(|v| v.parse::<u64>().unwrap_or(0));

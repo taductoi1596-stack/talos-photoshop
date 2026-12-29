@@ -1,9 +1,9 @@
 //! Cold shape rendering on a synthetic 24 MP canvas, excluding fixture construction.
 //! Run in release mode; keep concurrent CPU-heavy work stopped while measuring.
+use std::time::Instant;
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{LineCap, ShapeLayer, ShapeStroke};
 use talos_photoshop_geom::{Rect, Size};
-use std::time::Instant;
 
 fn main() {
     let clip = Rect::from_size(Size::new(6000, 4000));

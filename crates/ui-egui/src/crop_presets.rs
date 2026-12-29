@@ -335,8 +335,8 @@ pub fn confirm(app: &mut TalosPhotoshopApp, fields: &Map<String, Value>) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use talos_photoshop_doc::{Color, ColorMode, Document, SampleType, Size};
     use std::{cell::RefCell, rc::Rc};
+    use talos_photoshop_doc::{Color, ColorMode, Document, SampleType, Size};
 
     fn app_with(services: crate::Services) -> TalosPhotoshopApp {
         let mut doc = Document::with_background("crop", Size::new(400, 300), ColorMode::Rgb, SampleType::U8, Color::WHITE);

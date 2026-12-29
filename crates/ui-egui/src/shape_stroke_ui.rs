@@ -1,8 +1,8 @@
 //! Shape stroke geometry controls shared by the tool defaults and Properties.
 use egui::vec2;
-use talos_photoshop_doc::{LineCap, LineJoin, ShapeStroke, StrokeAlign};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{LineCap, LineJoin, ShapeStroke, StrokeAlign};
 
 /// Colour and width stay in their existing controls. These options never replace a shape's paint.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -104,7 +104,8 @@ pub fn paint_shape_preview(painter: &egui::Painter, shape: &talos_photoshop_doc:
         if let Some(stroke) = proxy.stroke.as_mut() {
             stroke.width *= scale;
         }
-        let canvas = talos_photoshop_geom::Rect::from_size(talos_photoshop_geom::Size::new((clip.width() * scale).ceil() as u32, (clip.height() * scale).ceil() as u32));
+        let canvas =
+            talos_photoshop_geom::Rect::from_size(talos_photoshop_geom::Size::new((clip.width() * scale).ceil() as u32, (clip.height() * scale).ceil() as u32));
         let compiled = talos_photoshop_vector::CompiledShape::new(&proxy, talos_photoshop_vector::DEFAULT_TOLERANCE, canvas);
         let bounds = compiled.bounds()?.intersect(&canvas);
         if bounds.is_empty() {

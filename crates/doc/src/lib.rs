@@ -37,11 +37,11 @@ pub use effects::{
 };
 pub use mode::{ColorTable, Duotone, DuotoneInk, StackMode};
 pub use pattern::Pattern;
+use serde::{Deserialize, Serialize};
+pub use slices::{Slice, SliceKind, SliceOrigin, Slices};
 pub use talos_photoshop_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
 pub use talos_photoshop_geom::{Affine, Rect, Size};
 pub use talos_photoshop_raster::Surface;
-use serde::{Deserialize, Serialize};
-pub use slices::{Slice, SliceKind, SliceOrigin, Slices};
 pub use text_styles::TextStyles;
 pub use variables::{DataSet, DataValue, PixelAlign, PixelMethod, VarKind, VariableDef, Variables};
 pub use vector::{

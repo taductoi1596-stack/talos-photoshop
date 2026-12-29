@@ -1,12 +1,12 @@
 //! Image menu: Image Size, Canvas Size, Crop, Trim, Mode (colour model and
 //! bit depth) conversions, Duplicate.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::resample::{Resample, crop_surface, resize_surface_in_canvas, translate_surface};
 use talos_photoshop_color::{ColorMode, SampleType};
 use talos_photoshop_doc::{Document, Effect, Effects, FxPaint, Layer, LayerContent, LayerId, Size};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

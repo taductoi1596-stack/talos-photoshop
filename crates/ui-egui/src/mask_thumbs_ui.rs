@@ -10,8 +10,8 @@
 //! mask to load it as a selection, and click the vector mask to target it (brackets).
 
 use egui::{Color32, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
-use talos_photoshop_doc::{Document, Layer, LayerId, VectorMask};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Document, Layer, LayerId, VectorMask};
 
 use crate::TalosPhotoshopApp;
 use crate::theme::Tokens;
@@ -192,7 +192,8 @@ pub fn click_command(l: &Layer, kind: MaskKind, m: egui::Modifiers) -> Option<(S
     }
     if m.alt {
         let mode = if m.shift { "toggleOverlay" } else { "toggleGray" };
-        return (kind == MaskKind::Pixel && l.mask.is_some()).then(|| (talos_photoshop_engine::mask_view_cmds::ID.into(), json!({"layer": l.id.0, "mode": mode})));
+        return (kind == MaskKind::Pixel && l.mask.is_some())
+            .then(|| (talos_photoshop_engine::mask_view_cmds::ID.into(), json!({"layer": l.id.0, "mode": mode})));
     }
     if !m.shift {
         return None;
@@ -225,7 +226,9 @@ pub fn double_click_command(app: &TalosPhotoshopApp, kind: MaskKind) -> Option<(
 
 /// The active layer of `st` has a vector mask (shape layers' paths are content, not masks).
 pub fn has_vector_mask(st: &talos_photoshop_engine::DocState) -> bool {
-    st.active_layer.and_then(|id| st.doc.layer(id)).is_some_and(|l| l.vector_mask.is_some() && !matches!(l.content, talos_photoshop_doc::LayerContent::Shape(_)))
+    st.active_layer
+        .and_then(|id| st.doc.layer(id))
+        .is_some_and(|l| l.vector_mask.is_some() && !matches!(l.content, talos_photoshop_doc::LayerContent::Shape(_)))
 }
 
 /// Photoshop's target brackets: corner marks just outside thumbnail `r`.

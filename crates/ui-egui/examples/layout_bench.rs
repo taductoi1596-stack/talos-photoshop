@@ -26,11 +26,11 @@ use std::time::Instant;
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::kittest::Queryable;
+use serde_json::{Value, json};
 use talos_photoshop_doc::{LayerContent, LayerId};
 use talos_photoshop_ui_egui::canvas::ViewXform;
 use talos_photoshop_ui_egui::state::Tool;
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, Services};
-use serde_json::{Value, json};
+use talos_photoshop_ui_egui::{Services, TalosPhotoshopApp};
 
 type H = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

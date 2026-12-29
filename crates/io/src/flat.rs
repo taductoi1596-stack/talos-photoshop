@@ -704,7 +704,13 @@ fn matte_over_white(img: &Image) -> Result<Image, IoError> {
 
 /// RGB pixels converted from their profile (sRGB when untagged) to `dst`, unclamped, untagged and
 /// stored as `sample`. `None` when the image isn't RGB or already holds `dst`'s colours.
-fn convert_rgb(img: &Image, dst: &talos_photoshop_cms::Profile, intent: talos_photoshop_cms::Intent, bpc: bool, sample: CSample) -> Result<Option<Image>, IoError> {
+fn convert_rgb(
+    img: &Image,
+    dst: &talos_photoshop_cms::Profile,
+    intent: talos_photoshop_cms::Intent,
+    bpc: bool,
+    sample: CSample,
+) -> Result<Option<Image>, IoError> {
     use talos_photoshop_cms::{Builtin, ColorSpace, Profile};
     if !img.layout().is_rgb() {
         return Ok(None);

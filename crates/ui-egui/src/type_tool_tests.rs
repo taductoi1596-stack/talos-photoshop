@@ -6,9 +6,9 @@
 use egui::{Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use serde_json::json;
 use talos_photoshop_doc::{LayerContent, LayerId, TextLayer};
 use talos_photoshop_geom::{Affine, Point};
-use serde_json::json;
 
 use super::{layout, text_layer};
 use crate::TalosPhotoshopApp;
@@ -87,7 +87,12 @@ fn fast_harness(app: TalosPhotoshopApp) -> Harness<'static, TalosPhotoshopApp> {
     make_harness_with(Harness::builder().with_step_dt(1.0 / 60.0), 1.0, app, false)
 }
 
-fn make_harness_with(builder: egui_kittest::HarnessBuilder<TalosPhotoshopApp>, ppp: f32, app: TalosPhotoshopApp, render: bool) -> Harness<'static, TalosPhotoshopApp> {
+fn make_harness_with(
+    builder: egui_kittest::HarnessBuilder<TalosPhotoshopApp>,
+    ppp: f32,
+    app: TalosPhotoshopApp,
+    render: bool,
+) -> Harness<'static, TalosPhotoshopApp> {
     let builder = builder.with_size(vec2(1200.0, 800.0)).with_pixels_per_point(ppp);
     let builder = if render { builder.wgpu() } else { builder };
     let mut h = builder.build_ui_state(

@@ -327,7 +327,11 @@ mod tests {
         assert!(check(&[c("talos-photoshop-codecs", &[("talos-photoshop-heif", Normal, true)])]).is_empty());
         assert!(check(&[c("talos-photoshop-codecs", &[("talos-photoshop-heif", Dev, true)])]).is_empty());
         // Not the other way round, not for other standalone crates, and heif stays dependency-free.
-        for (from, to) in [("talos-photoshop-heif", "talos-photoshop-codecs"), ("talos-photoshop-psd", "talos-photoshop-heif"), ("talos-photoshop-heif", "talos-photoshop-geom")] {
+        for (from, to) in [
+            ("talos-photoshop-heif", "talos-photoshop-codecs"),
+            ("talos-photoshop-psd", "talos-photoshop-heif"),
+            ("talos-photoshop-heif", "talos-photoshop-geom"),
+        ] {
             let v = check(&[c(from, &[(to, Normal, true)])]);
             assert!(matches!(v[..], [Violation::StandaloneHasWorkspaceDep { .. }]), "{from} -> {to}");
         }

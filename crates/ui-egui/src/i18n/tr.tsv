@@ -4042,3 +4042,16 @@ cameraData	Lens	Lens
 	Send Support Email	Destek E-postası Gönder
 	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — Talos-photoshop resim düzenleyicisi.
 	Visit Website	Web Sitesini Ziyaret Et
+	+ Color	+ Renk
+	+ Image…	+ Görüntü…
+	+ Layer	+ Katman
+	+ Pattern	+ Desen
+	Brand / Campaign...	Marka / Kampanya...
+	Click and drag on the image to add a motion path; drag endpoints to reshape, the line to move, or the ring to adjust Speed. Delete removes the selected path.	Hareket yolu eklemek için görüntü üzerinde tıklayıp sürükleyin; yeniden şekillendirmek için uç noktaları, taşımak için çizgiyi veya Hızı ayarlamak için halkayı sürükleyin. Delete seçili yolu kaldırır.
+	Empty library. Capture a color, active layer, pattern, or import an image above.	Kitaplık boş. Yukarıdan bir renk, etkin katman, desen yakalayın veya görüntü içe aktarın.
+	Extract Editable Content (Text & Layers)	Düzenlenebilir İçeriği Ayıkla (Metin ve Katmanlar)
+	Link	Bağla
+	New Name:	Yeni Ad:
+	No path selected	Yol seçilmedi
+	Split baked text, foreground subject & clean background into editable layers	Gömülü metni, ön plan öznesini ve temiz arka planı düzenlenebilir katmanlara ayırın
+	Sync Linked	Bağlıları Eşitle

@@ -6,12 +6,12 @@
 //! so the PSD `TySh` data (and with it warp, anti-aliasing and the OpenType flags) is regenerated
 //! and the layer saves as editable text.
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::text::{AntiAlias, FontFeature, Orientation, TextAlign, TextShape, TextWarp};
 use talos_photoshop_doc::vector::{Knot, Path, PathOp, Subpath};
 use talos_photoshop_doc::{Affine, Document, Fill, Layer, LayerContent, LayerId, ShapeLayer, TextLayer};
 use talos_photoshop_geom::Point;
 use talos_photoshop_text::render::PathEl;
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, layer_param};
 use crate::type_cmds::{
@@ -417,8 +417,8 @@ fn detach_from_path(s: &mut Session, p: &Value) -> Result<Value> {
 fn warp_text(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "type.warpText";
     let style = p.get("style").and_then(Value::as_str).unwrap_or("arc");
-    let psd =
-        talos_photoshop_text::warp::psd_style(style).ok_or_else(|| EngineError::BadParams { cmd: cmd.into(), msg: format!("unknown warp style \"{style}\"") })?;
+    let psd = talos_photoshop_text::warp::psd_style(style)
+        .ok_or_else(|| EngineError::BadParams { cmd: cmd.into(), msg: format!("unknown warp style \"{style}\"") })?;
     let f = |k: &str, d: f64| p.get(k).and_then(Value::as_f64).unwrap_or(d).clamp(-100.0, 100.0) as f32;
     let warp = (psd != "warpNone").then(|| TextWarp {
         style: psd.into(),
@@ -505,10 +505,7 @@ fn set_figure_style(s: &mut Session, p: &Value, style: &str) -> Result<Value> {
 
 fn toggle_stylistic_set(s: &mut Session, p: &Value, set_num: u8) -> Result<Value> {
     if !(1..=20).contains(&set_num) {
-        return Err(EngineError::BadParams {
-            cmd: "type.openType.stylisticSet".into(),
-            msg: "stylistic set must be between 1 and 20".into(),
-        });
+        return Err(EngineError::BadParams { cmd: "type.openType.stylisticSet".into(), msg: "stylistic set must be between 1 and 20".into() });
     }
     let tag = format!("ss{set_num:02}");
     let ids = format_targets(s, p)?;
@@ -730,14 +727,29 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("type.openType.ornaments", "Ornaments", &["Type", "OpenType"], OT, has_format_target, |s, p| toggle_opentype(s, p, "ornm")),
         spec!("type.openType.ordinals", "Ordinals", &["Type", "OpenType"], OT, has_format_target, |s, p| toggle_opentype(s, p, "ordn")),
         spec!("type.openType.fractions", "Fractions", &["Type", "OpenType"], OT, has_format_target, |s, p| toggle_opentype(s, p, "frac")),
-        spec!("type.openType.figureStyle", "Figure Style", &[], r##"{"style":"default|tabularLining|proportionalOldstyle|proportionalLining|tabularOldstyle"}"##, has_format_target, |s, p| {
-            let style = p.get("style").and_then(Value::as_str).unwrap_or("default");
-            set_figure_style(s, p, style)
-        }),
+        spec!(
+            "type.openType.figureStyle",
+            "Figure Style",
+            &[],
+            r##"{"style":"default|tabularLining|proportionalOldstyle|proportionalLining|tabularOldstyle"}"##,
+            has_format_target,
+            |s, p| {
+                let style = p.get("style").and_then(Value::as_str).unwrap_or("default");
+                set_figure_style(s, p, style)
+            }
+        ),
         spec!("type.openType.figureStyle.default", "Default Figure Style", &[], FP, has_format_target, |s, p| set_figure_style(s, p, "default")),
         spec!("type.openType.figureStyle.tabularLining", "Tabular Lining", &[], FP, has_format_target, |s, p| set_figure_style(s, p, "tabularLining")),
-        spec!("type.openType.figureStyle.proportionalOldstyle", "Proportional Oldstyle", &[], FP, has_format_target, |s, p| set_figure_style(s, p, "proportionalOldstyle")),
-        spec!("type.openType.figureStyle.proportionalLining", "Proportional Lining", &[], FP, has_format_target, |s, p| set_figure_style(s, p, "proportionalLining")),
+        spec!("type.openType.figureStyle.proportionalOldstyle", "Proportional Oldstyle", &[], FP, has_format_target, |s, p| set_figure_style(
+            s,
+            p,
+            "proportionalOldstyle"
+        )),
+        spec!("type.openType.figureStyle.proportionalLining", "Proportional Lining", &[], FP, has_format_target, |s, p| set_figure_style(
+            s,
+            p,
+            "proportionalLining"
+        )),
         spec!("type.openType.figureStyle.tabularOldstyle", "Tabular Oldstyle", &[], FP, has_format_target, |s, p| set_figure_style(s, p, "tabularOldstyle")),
         spec!("type.openType.stylisticSet", "Stylistic Set", &[], r##"{"set":1..20,"on":bool?}"##, has_format_target, |s, p| {
             let Some(set_num) = p.get("set").and_then(Value::as_u64).map(|v| v as u8) else {

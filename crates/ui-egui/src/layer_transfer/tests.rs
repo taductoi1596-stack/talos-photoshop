@@ -4,8 +4,8 @@ use egui::accesskit::Role;
 use egui::{Modifiers, PointerButton, Pos2, Rect, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_doc::LayerId;
 use serde_json::json;
+use talos_photoshop_doc::LayerId;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ViewXform;

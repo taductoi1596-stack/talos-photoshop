@@ -2,8 +2,8 @@
 //! document. `cargo run --release -p talos-photoshop-engine --example bench_marquee [reps]`
 use std::time::{Duration, Instant};
 
-use talos_photoshop_engine::Session;
 use serde_json::{Value, json};
+use talos_photoshop_engine::Session;
 
 fn main() {
     let reps: usize = std::env::args().nth(1).and_then(|v| v.parse().ok()).unwrap_or(5);

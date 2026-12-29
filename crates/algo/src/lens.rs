@@ -22,10 +22,10 @@
 //! (which is proprietary): [`generic_profile`] interpolates typical distortion and vignetting
 //! over the 35 mm-equivalent focal length.
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_color::{ColorMode, PixelFormat};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde::{Deserialize, Serialize};
 
 use crate::photo_util::{catmull_rom, par_map};
 

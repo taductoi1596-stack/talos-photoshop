@@ -6,11 +6,11 @@
 //! `{"layer": id, "removeLayer": true}`, so the whole session is one undo step that leaves no
 //! layer behind. Scripts can skip the layer and pass `type.create`'s keys directly.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::selection::{self as sel, SelectionMode};
 use talos_photoshop_doc::text::AntiAlias;
 use talos_photoshop_doc::{Document, LayerContent, LayerId, TextLayer};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

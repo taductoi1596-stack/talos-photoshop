@@ -6,11 +6,11 @@
 
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::transform::Interp;
 use talos_photoshop_cms::Intent;
 use talos_photoshop_color::BlendMode;
 use talos_photoshop_doc::{Document, Group, Layer, LayerContent, LayerId, Metadata, SmartObject, SmartSource};
-use serde_json::{Value, json};
 
 use super::{authorize_source, authorized_source_bytes, decode_source, detach_psd, other, placement, shift_layer, smart};
 use crate::commands::layer_param;

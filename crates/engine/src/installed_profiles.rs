@@ -8,8 +8,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use talos_photoshop_cms::{ColorSpace, Profile, ProfileClass};
 use serde_json::{Value, json};
+use talos_photoshop_cms::{ColorSpace, Profile, ProfileClass};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

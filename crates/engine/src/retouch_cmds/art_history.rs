@@ -6,12 +6,12 @@
 //! - Tolerance: 0..=100% minimum color difference threshold between the history source and current layer.
 //! - Respects blend mode, opacity, selection mask, and transparency locks.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{BlendMode, PixelFormat};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_paint::retouch::{Region, alpha_index, over_native};
 use talos_photoshop_paint::{Stroke, dab_coverage};
 use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
-use serde_json::{Value, json};
 
 use super::{bad, blend_param, damage_json, history_source, parse_brush};
 use crate::{Result, Session};
@@ -287,33 +287,21 @@ fn paint_art_history(
                 let cos = angle.cos();
                 let sin = angle.sin();
                 for k in [-1.0f64, 0.0, 1.0] {
-                    sub_dabs.push(SubDab {
-                        x: cx + cos * (k * step),
-                        y: cy + sin * (k * step),
-                        radius,
-                    });
+                    sub_dabs.push(SubDab { x: cx + cos * (k * step), y: cy + sin * (k * step), radius });
                 }
             }
             ArtStyle::TightMedium => {
                 let cos = angle.cos();
                 let sin = angle.sin();
                 for k in [-2.0f64, -1.0, 0.0, 1.0, 2.0] {
-                    sub_dabs.push(SubDab {
-                        x: cx + cos * (k * step),
-                        y: cy + sin * (k * step),
-                        radius,
-                    });
+                    sub_dabs.push(SubDab { x: cx + cos * (k * step), y: cy + sin * (k * step), radius });
                 }
             }
             ArtStyle::TightLong => {
                 let cos = angle.cos();
                 let sin = angle.sin();
                 for k in [-3.5f64, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5] {
-                    sub_dabs.push(SubDab {
-                        x: cx + cos * (k * step),
-                        y: cy + sin * (k * step),
-                        radius,
-                    });
+                    sub_dabs.push(SubDab { x: cx + cos * (k * step), y: cy + sin * (k * step), radius });
                 }
             }
             ArtStyle::LooseMedium => {
@@ -323,11 +311,7 @@ fn paint_art_history(
                 let cos = a.cos();
                 let sin = a.sin();
                 for k in [-2.0f64, -1.0, 0.0, 1.0, 2.0] {
-                    sub_dabs.push(SubDab {
-                        x: cx + cos * (k * step),
-                        y: cy + sin * (k * step),
-                        radius,
-                    });
+                    sub_dabs.push(SubDab { x: cx + cos * (k * step), y: cy + sin * (k * step), radius });
                 }
             }
             ArtStyle::LooseLong => {
@@ -337,11 +321,7 @@ fn paint_art_history(
                 let cos = a.cos();
                 let sin = a.sin();
                 for k in [-3.5f64, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5] {
-                    sub_dabs.push(SubDab {
-                        x: cx + cos * (k * step),
-                        y: cy + sin * (k * step),
-                        radius,
-                    });
+                    sub_dabs.push(SubDab { x: cx + cos * (k * step), y: cy + sin * (k * step), radius });
                 }
             }
             ArtStyle::TightCurl => {
@@ -354,11 +334,7 @@ fn paint_art_history(
                     let t = k as f64 / (count - 1) as f64;
                     let arc = angle + sign * t * max_arc;
                     let cr = curl_r * (0.3 + 0.7 * t);
-                    sub_dabs.push(SubDab {
-                        x: cx + arc.cos() * cr,
-                        y: cy + arc.sin() * cr,
-                        radius: radius * (0.7 + 0.3 * t),
-                    });
+                    sub_dabs.push(SubDab { x: cx + arc.cos() * cr, y: cy + arc.sin() * cr, radius: radius * (0.7 + 0.3 * t) });
                 }
             }
             ArtStyle::TightCurlLong => {
@@ -371,11 +347,7 @@ fn paint_art_history(
                     let t = k as f64 / (count - 1) as f64;
                     let arc = angle + sign * t * max_arc;
                     let cr = curl_r * (0.2 + 0.8 * t);
-                    sub_dabs.push(SubDab {
-                        x: cx + arc.cos() * cr,
-                        y: cy + arc.sin() * cr,
-                        radius: radius * (0.6 + 0.4 * t),
-                    });
+                    sub_dabs.push(SubDab { x: cx + arc.cos() * cr, y: cy + arc.sin() * cr, radius: radius * (0.6 + 0.4 * t) });
                 }
             }
             ArtStyle::LooseCurl => {
@@ -388,11 +360,7 @@ fn paint_art_history(
                     let t = k as f64 / (count - 1) as f64;
                     let arc = angle + sign * t * max_arc;
                     let cr = curl_r * (0.3 + 0.7 * t);
-                    sub_dabs.push(SubDab {
-                        x: cx + arc.cos() * cr,
-                        y: cy + arc.sin() * cr,
-                        radius: radius * (0.7 + 0.3 * t),
-                    });
+                    sub_dabs.push(SubDab { x: cx + arc.cos() * cr, y: cy + arc.sin() * cr, radius: radius * (0.7 + 0.3 * t) });
                 }
             }
             ArtStyle::LooseCurlLong => {
@@ -405,11 +373,7 @@ fn paint_art_history(
                     let t = k as f64 / (count - 1) as f64;
                     let arc = angle + sign * t * max_arc;
                     let cr = curl_r * (0.2 + 0.8 * t);
-                    sub_dabs.push(SubDab {
-                        x: cx + arc.cos() * cr,
-                        y: cy + arc.sin() * cr,
-                        radius: radius * (0.6 + 0.4 * t),
-                    });
+                    sub_dabs.push(SubDab { x: cx + arc.cos() * cr, y: cy + arc.sin() * cr, radius: radius * (0.6 + 0.4 * t) });
                 }
             }
         }
@@ -518,14 +482,17 @@ mod tests {
         assert!(s.execute("paint.artHistoryBrush", json!({"points": [[10, 10]], "style": "cubic"})).is_err());
 
         // Valid execution with defaults
-        let res = s.execute("paint.artHistoryBrush", json!({
-            "points": [[10, 10], [15, 12]],
-            "size": 6,
-            "hardness": 80,
-            "style": "tightMedium",
-            "area": 10,
-            "tolerance": 0
-        }));
+        let res = s.execute(
+            "paint.artHistoryBrush",
+            json!({
+                "points": [[10, 10], [15, 12]],
+                "size": 6,
+                "hardness": 80,
+                "style": "tightMedium",
+                "area": 10,
+                "tolerance": 0
+            }),
+        );
         assert!(res.is_ok(), "{res:?}");
     }
 }

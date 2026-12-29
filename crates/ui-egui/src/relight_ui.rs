@@ -7,8 +7,8 @@
 //!   handle to steer Directional / Spot rays in real time.
 
 use egui::{Align2, Color32, Pos2, Stroke, vec2};
-use talos_photoshop_algo::{MAX_RELIGHT_LIGHTS, RelightLight3d, RelightLightKind};
 use serde_json::{Map, Value, json};
+use talos_photoshop_algo::{MAX_RELIGHT_LIGHTS, RelightLight3d, RelightLightKind};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ViewXform;
@@ -32,12 +32,7 @@ pub fn owns(fields: &Map<String, Value>) -> bool {
 fn bounds_from_app(app: &TalosPhotoshopApp) -> Option<[f64; 4]> {
     let d = &app.session.active()?.doc;
     let c = d.bounds();
-    let r = d
-        .selection
-        .as_ref()
-        .map(|s| s.content_bounds().intersect(&c))
-        .filter(|b| !b.is_empty())
-        .unwrap_or(c);
+    let r = d.selection.as_ref().map(|s| s.content_bounds().intersect(&c)).filter(|b| !b.is_empty()).unwrap_or(c);
     (!r.is_empty()).then_some([f64::from(r.x0), f64::from(r.y0), f64::from(r.x1), f64::from(r.y1)])
 }
 
@@ -110,18 +105,11 @@ pub fn lights(fields: &Map<String, Value>) -> Vec<RelightLight3d> {
     let Some(arr) = fields.get("lights").and_then(Value::as_array) else {
         return Vec::new();
     };
-    arr.iter()
-        .take(MAX_RELIGHT_LIGHTS)
-        .filter_map(|v| serde_json::from_value::<RelightLight3d>(v.clone()).ok())
-        .collect()
+    arr.iter().take(MAX_RELIGHT_LIGHTS).filter_map(|v| serde_json::from_value::<RelightLight3d>(v.clone()).ok()).collect()
 }
 
 fn set_lights(fields: &mut Map<String, Value>, list: &[RelightLight3d]) {
-    let capped: Vec<Value> = list
-        .iter()
-        .take(MAX_RELIGHT_LIGHTS)
-        .filter_map(|l| serde_json::to_value(l).ok())
-        .collect();
+    let capped: Vec<Value> = list.iter().take(MAX_RELIGHT_LIGHTS).filter_map(|l| serde_json::to_value(l).ok()).collect();
     fields.insert("lights".into(), Value::Array(capped));
 }
 
@@ -130,12 +118,7 @@ pub fn selected(fields: &Map<String, Value>) -> Option<usize> {
     if n == 0 {
         return None;
     }
-    Some(
-        fields
-            .get("__selected")
-            .and_then(Value::as_u64)
-            .map_or(0, |i| (i as usize).min(n - 1)),
-    )
+    Some(fields.get("__selected").and_then(Value::as_u64).map_or(0, |i| (i as usize).min(n - 1)))
 }
 
 fn bounds(fields: &Map<String, Value>) -> Option<[f64; 4]> {
@@ -166,11 +149,7 @@ fn light_color32(l: &RelightLight3d) -> Color32 {
 }
 
 fn field_f32(fields: &Map<String, Value>, key: &str, def: f32, min: f32, max: f32) -> f32 {
-    fields
-        .get(key)
-        .and_then(Value::as_f64)
-        .map_or(def, |v| v as f32)
-        .clamp(min, max)
+    fields.get(key).and_then(Value::as_f64).map_or(def, |v| v as f32).clamp(min, max)
 }
 
 pub fn body(ui: &mut egui::Ui, f: &mut Map<String, Value>) {
@@ -188,10 +167,7 @@ pub fn body(ui: &mut egui::Ui, f: &mut Map<String, Value>) {
             let active = i == sel;
             let swatch = light_color32(l);
             let txt = format!("Light {}", i + 1);
-            let btn = ui.add(
-                egui::Button::new(egui::RichText::new(txt).strong().color(if active { Color32::WHITE } else { swatch }))
-                    .selected(active),
-            );
+            let btn = ui.add(egui::Button::new(egui::RichText::new(txt).strong().color(if active { Color32::WHITE } else { swatch })).selected(active));
             if btn.clicked() {
                 sel = i;
                 f.insert("__selected".into(), json!(sel));
@@ -219,11 +195,7 @@ pub fn body(ui: &mut egui::Ui, f: &mut Map<String, Value>) {
 
         ui.horizontal(|ui| {
             ui.label(tl!("Type:"));
-            for (kind, lbl) in [
-                (RelightLightKind::Point, "Point"),
-                (RelightLightKind::Directional, "Directional"),
-                (RelightLightKind::Spot, "Spot"),
-            ] {
+            for (kind, lbl) in [(RelightLightKind::Point, "Point"), (RelightLightKind::Directional, "Directional"), (RelightLightKind::Spot, "Spot")] {
                 if ui.selectable_label(cur.kind == kind, lbl).clicked() && cur.kind != kind {
                     cur.kind = kind;
                     changed = true;
@@ -238,13 +210,9 @@ pub fn body(ui: &mut egui::Ui, f: &mut Map<String, Value>) {
                 cur.color = rgb;
                 changed = true;
             }
-            for (label, c) in [
-                ("Sun", [1.0, 0.92, 0.78]),
-                ("White", [1.0, 1.0, 1.0]),
-                ("Cool", [0.40, 0.70, 1.0]),
-                ("Neon", [1.0, 0.38, 0.78]),
-                ("Amber", [1.0, 0.62, 0.28]),
-            ] {
+            for (label, c) in
+                [("Sun", [1.0, 0.92, 0.78]), ("White", [1.0, 1.0, 1.0]), ("Cool", [0.40, 0.70, 1.0]), ("Neon", [1.0, 0.38, 0.78]), ("Amber", [1.0, 0.62, 0.28])]
+            {
                 let sw = Color32::from_rgb((c[0] * 255.0) as u8, (c[1] * 255.0) as u8, (c[2] * 255.0) as u8);
                 let (r, resp) = ui.allocate_exact_size(vec2(16.0, 16.0), egui::Sense::click());
                 ui.painter().rect_filled(r, 3.0, sw);
@@ -486,13 +454,7 @@ pub fn draw(app: &TalosPhotoshopApp, painter: &egui::Painter, xf: &ViewXform) {
         let light_rim = Stroke::new(1.5, if is_sel { Color32::WHITE } else { Color32::from_white_alpha(200) });
         painter.circle_stroke(c, DOT_R + 1.0, dark_halo);
         painter.circle(c, DOT_R, col, light_rim);
-        painter.text(
-            c,
-            Align2::CENTER_CENTER,
-            format!("{}", i + 1),
-            egui::FontId::proportional(9.5),
-            Color32::BLACK,
-        );
+        painter.text(c, Align2::CENTER_CENTER, format!("{}", i + 1), egui::FontId::proportional(9.5), Color32::BLACK);
     }
 }
 
@@ -527,12 +489,7 @@ mod tests {
         });
         harness.run_steps(2);
 
-        let payload = Value::Object(
-            fields
-                .into_iter()
-                .filter(|(k, _)| !k.starts_with("__"))
-                .collect(),
-        );
+        let payload = Value::Object(fields.into_iter().filter(|(k, _)| !k.starts_with("__")).collect());
         app.run(COMMAND, payload).unwrap();
     }
 }

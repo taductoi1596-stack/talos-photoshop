@@ -10,13 +10,13 @@
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use egui::{Color32, RichText, Sense, vec2};
+use serde_json::{Map, Value, json};
 use talos_photoshop_doc::DocId;
 use talos_photoshop_engine::jobs::{JobEvent, JobId, JobOutcome, Started};
 #[cfg(test)]
 use talos_photoshop_engine::prefs::Theme;
 use talos_photoshop_engine::prefs::{self, AppearanceMode, DarkTheme, LightTheme, SECTIONS, Theme as SavedTheme};
 use talos_photoshop_engine::snap::{SnapLine, SnapTargets};
-use serde_json::{Map, Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::state::DialogKind;
@@ -786,6 +786,12 @@ fn autosave(app: &mut TalosPhotoshopApp) {
 /// Force the autosave timer to fire on the next tick (tests, `prefs` changes).
 pub fn autosave_now(app: &mut TalosPhotoshopApp) {
     app.prefs_rt.next_autosave_ms = f64::MIN_POSITIVE;
+}
+
+/// Immediately enqueue recovery autosaves for all dirty documents (e.g. on GPU device fault).
+pub(crate) fn flush_autosave_now(app: &mut TalosPhotoshopApp) {
+    autosave_now(app);
+    autosave(app);
 }
 
 /// History Log preference: append executed commands to a text file.

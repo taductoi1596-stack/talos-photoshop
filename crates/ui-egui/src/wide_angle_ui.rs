@@ -9,13 +9,13 @@
 //! "add":{"a":[x,y],"b":[x,y],"orientation":"…"}, "remove":i, "commit":true | "cancel":true}}}`.
 
 use egui::{Align2, Color32, FontId, Pos2, Rect as ERect, Sense, Stroke, TextureHandle, pos2, vec2};
+use serde_json::{Value, json};
 use talos_photoshop_algo::transform::Interp;
 use talos_photoshop_algo::wideangle::{self, Camera, Constraint, Orientation, WideAngle, WideModel};
 use talos_photoshop_color::PixelFormat;
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::edit_history::{EditHistory, Step};

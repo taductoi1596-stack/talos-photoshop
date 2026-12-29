@@ -6,8 +6,8 @@
 //! rectangles that fill the rest of the canvas, recomputed whenever they are needed, exactly like
 //! Photoshop regenerates them after every slice edit.
 
-use talos_photoshop_geom::Rect;
 use serde::{Deserialize, Serialize};
+use talos_photoshop_geom::Rect;
 
 use crate::{Document, LayerId};
 

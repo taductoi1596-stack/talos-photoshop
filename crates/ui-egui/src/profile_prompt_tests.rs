@@ -2,7 +2,7 @@
 //! stack like this when several files opened at once): each can be answered with a real click,
 //! one after another, even when an older one has been raised above the live one.
 
-use crate::{TalosPhotoshopApp, Services};
+use crate::{Services, TalosPhotoshopApp};
 use egui::{Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::{
     Harness,

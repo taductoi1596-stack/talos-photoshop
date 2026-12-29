@@ -17,11 +17,11 @@
 
 use std::sync::Arc;
 
+use serde_json::{Value as J, json};
 use talos_photoshop_algo::Image;
 use talos_photoshop_doc::SmartFilter;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_psd::descriptor::{Descriptor, Id, Value};
-use serde_json::{Value as J, json};
 
 use super::{blend_options, from_hex, get_desc, int, set, to_hex};
 use crate::blocks::{enum_of, num};

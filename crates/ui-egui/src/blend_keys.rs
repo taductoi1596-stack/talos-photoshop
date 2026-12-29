@@ -5,8 +5,8 @@
 //! from the dropdown.
 
 use egui::{Event, Key};
-use talos_photoshop_color::BlendMode;
 use serde_json::json;
+use talos_photoshop_color::BlendMode;
 
 use crate::TalosPhotoshopApp;
 use crate::state::Tool;

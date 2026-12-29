@@ -1,8 +1,8 @@
 //! High-quality separable resampling of surfaces (Image Size).
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_geom::{Rect, TILE_SIZE};
 use talos_photoshop_raster::Surface;
-use serde::{Deserialize, Serialize};
 
 use crate::image::{premultiply, unpremultiply};
 

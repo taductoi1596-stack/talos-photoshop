@@ -10,10 +10,10 @@
 use std::sync::Arc;
 
 use egui::{Color32, ColorImage};
+use serde_json::{Value, json};
 use talos_photoshop_doc::{Document, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};

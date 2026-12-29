@@ -1,7 +1,7 @@
 //! Save As must store the new filename in the native manifest, not just the in-session tab name.
 
-use talos_photoshop_automation::{Headless, files};
 use serde_json::json;
+use talos_photoshop_automation::{Headless, files};
 
 #[test]
 fn native_save_as_reopens_with_the_written_filename() {

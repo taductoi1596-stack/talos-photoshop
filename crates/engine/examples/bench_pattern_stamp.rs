@@ -9,8 +9,8 @@
 
 use std::time::Instant;
 
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 fn main() {
     let mut s = Session::new();

@@ -6,9 +6,9 @@
 //! undo snapshot, source sampling, solve/fill, composite), on a textured area of the canvas.
 use std::time::Instant;
 
+use serde_json::json;
 use talos_photoshop_engine::Session;
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 fn main() {
     let side: u32 = std::env::args().nth(1).and_then(|v| v.parse().ok()).unwrap_or(6016);

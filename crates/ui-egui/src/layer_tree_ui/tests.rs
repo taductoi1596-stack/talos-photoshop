@@ -3,8 +3,8 @@
 use egui::{Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_doc::{Document, LayerContent, LayerId};
 use serde_json::json;
+use talos_photoshop_doc::{Document, LayerContent, LayerId};
 
 use super::display_rows;
 use crate::TalosPhotoshopApp;

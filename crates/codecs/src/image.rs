@@ -398,11 +398,47 @@ fn byte_len(width: u32, height: u32, layout: ChannelLayout, sample: SampleType) 
     (width as usize).checked_mul(height as usize)?.checked_mul(layout.channels())?.checked_mul(sample.bytes())
 }
 
+fn try_alloc_bytes(len: usize) -> Result<Vec<u8>, CodecError> {
+    let mut out = Vec::new();
+    out.try_reserve_exact(len).map_err(|_| CodecError::InvalidImage(format!("out of memory allocating {len} bytes")))?;
+    Ok(out)
+}
+
+fn try_quantize(values: &[f32], sample: SampleType) -> Result<Vec<u8>, CodecError> {
+    let byte_count = values.len().checked_mul(sample.bytes()).ok_or_else(|| CodecError::InvalidImage("quantized buffer overflows usize".into()))?;
+    let mut out = try_alloc_bytes(byte_count)?;
+    match sample {
+        SampleType::U8 => {
+            for &v in values {
+                out.push((clamp01(v) * 255.0).round() as u8);
+            }
+        }
+        SampleType::U16 => {
+            for &v in values {
+                out.extend_from_slice(&((clamp01(v) * 65535.0).round() as u16).to_ne_bytes());
+            }
+        }
+        SampleType::F16 => {
+            for &v in values {
+                out.extend_from_slice(&f16::from_f32(v).to_bits().to_ne_bytes());
+            }
+        }
+        SampleType::F32 => {
+            for &v in values {
+                out.extend_from_slice(&v.to_ne_bytes());
+            }
+        }
+    }
+    Ok(out)
+}
+
 impl Image {
-    /// A zero-filled image, or an error if the byte size overflows `usize`.
+    /// A zero-filled image, or an error if the byte size overflows `usize` or fails allocation.
     pub fn new(width: u32, height: u32, layout: ChannelLayout, sample: SampleType) -> Result<Self, CodecError> {
         let len = byte_len(width, height, layout, sample).ok_or_else(|| CodecError::InvalidImage("image size overflows usize".into()))?;
-        Ok(Image { width, height, layout, sample, data: vec![0; len], icc: None, meta: Metadata::default(), warnings: Vec::new() })
+        let mut data = try_alloc_bytes(len)?;
+        data.resize(len, 0);
+        Ok(Image { width, height, layout, sample, data, icc: None, meta: Metadata::default(), warnings: Vec::new() })
     }
 
     /// Wrap raw interleaved, native-endian bytes.
@@ -419,24 +455,36 @@ impl Image {
     }
 
     pub fn from_u16(width: u32, height: u32, layout: ChannelLayout, data: &[u16]) -> Result<Self, CodecError> {
-        let bytes = data.iter().flat_map(|v| v.to_ne_bytes()).collect();
+        let byte_count = data.len().checked_mul(2).ok_or_else(|| CodecError::InvalidImage("buffer size overflows usize".into()))?;
+        let mut bytes = try_alloc_bytes(byte_count)?;
+        for v in data {
+            bytes.extend_from_slice(&v.to_ne_bytes());
+        }
         Self::from_raw(width, height, layout, SampleType::U16, bytes)
     }
 
     pub fn from_f16(width: u32, height: u32, layout: ChannelLayout, data: &[f16]) -> Result<Self, CodecError> {
-        let bytes = data.iter().flat_map(|v| v.to_bits().to_ne_bytes()).collect();
+        let byte_count = data.len().checked_mul(2).ok_or_else(|| CodecError::InvalidImage("buffer size overflows usize".into()))?;
+        let mut bytes = try_alloc_bytes(byte_count)?;
+        for v in data {
+            bytes.extend_from_slice(&v.to_bits().to_ne_bytes());
+        }
         Self::from_raw(width, height, layout, SampleType::F16, bytes)
     }
 
     pub fn from_f32(width: u32, height: u32, layout: ChannelLayout, data: &[f32]) -> Result<Self, CodecError> {
-        let bytes = data.iter().flat_map(|v| v.to_ne_bytes()).collect();
+        let byte_count = data.len().checked_mul(4).ok_or_else(|| CodecError::InvalidImage("buffer size overflows usize".into()))?;
+        let mut bytes = try_alloc_bytes(byte_count)?;
+        for v in data {
+            bytes.extend_from_slice(&v.to_ne_bytes());
+        }
         Self::from_raw(width, height, layout, SampleType::F32, bytes)
     }
 
     /// Build an image from normalized f32 samples (`[0,1]` for integer
     /// targets; values are clamped and rounded when quantizing).
     pub fn from_normalized(width: u32, height: u32, layout: ChannelLayout, sample: SampleType, values: &[f32]) -> Result<Self, CodecError> {
-        let data = quantize(values, sample);
+        let data = try_quantize(values, sample)?;
         Self::from_raw(width, height, layout, sample, data)
     }
 
@@ -865,5 +913,11 @@ mod tests {
         let img = Image::from_u8(1, 1, ChannelLayout::Rgb, vec![255, 0, 0]).unwrap();
         let c = img.convert(ChannelLayout::Cmyk, SampleType::U8);
         assert_eq!(c.data(), &[0, 255, 255, 0]);
+    }
+
+    #[test]
+    fn fallible_image_allocation_rejects_absurd_or_overflowing_sizes() {
+        assert!(matches!(Image::new(u32::MAX, u32::MAX, ChannelLayout::Rgba, SampleType::F32), Err(CodecError::InvalidImage(_))));
+        assert!(matches!(Image::new(1 << 20, 1 << 20, ChannelLayout::Rgba, SampleType::F32), Err(CodecError::InvalidImage(_))));
     }
 }

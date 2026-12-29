@@ -7,12 +7,12 @@
 //! (`blobs/<blake3>.zst`), both by the BLAKE3 hash of their uncompressed
 //! bytes (little-endian samples for tiles).
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{
     Adjustment, ClippingPath, Effect, Fill, GlobalLight, Guides, LabelColor, LiveShape, Locks, Path, ShapeStroke, SmartFilter, VectorMask, text,
 };
 use talos_photoshop_geom::{Affine, Size};
-use serde::{Deserialize, Serialize};
 
 /// Current manifest version written by this build.
 pub const FORMAT_VERSION: u32 = 1;

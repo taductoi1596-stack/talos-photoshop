@@ -1,4 +1,5 @@
 //! Deterministic 24 MP blur/resize benchmark. Run with --release; no private photos needed.
+use std::time::Instant;
 use talos_photoshop_algo::{
     FilterParams, apply_in,
     resample::{Resample, resize_surface_in_canvas},
@@ -6,7 +7,6 @@ use talos_photoshop_algo::{
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use std::time::Instant;
 fn main() {
     let bounds = Rect::new(0, 0, 6000, 4000);
     let mut src = Surface::new(PixelFormat::new(ColorMode::Rgb, SampleType::U8, true));

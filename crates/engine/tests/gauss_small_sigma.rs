@@ -1,6 +1,6 @@
 //! Regression tests for issue #706: sigmas in [0.3, ~0.577) must blur, not silently no-op.
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 fn px(s: &mut Session, x: i32, y: i32) -> Vec<f32> {
     serde_json::from_value(s.execute("document.pixel", json!({"x": x, "y": y})).unwrap()).unwrap()

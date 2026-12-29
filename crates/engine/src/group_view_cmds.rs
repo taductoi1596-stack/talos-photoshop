@@ -6,8 +6,8 @@
 
 use std::sync::Arc;
 
-use talos_photoshop_doc::{Layer, LayerContent, LayerId};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Layer, LayerContent, LayerId};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

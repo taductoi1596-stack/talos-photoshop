@@ -1,7 +1,7 @@
 //! Behavioural checks for switching languages in a running shell.
 
 use super::*;
-use crate::{TalosPhotoshopApp, Services};
+use crate::{Services, TalosPhotoshopApp};
 use serde_json::json;
 
 fn lang(code: &str) -> Lang {
@@ -34,7 +34,8 @@ fn ukrainian_native_app_menu_keeps_product_and_language_names() {
     with_language(Lang::EN, || {
         let h = harness();
         let layout = crate::native_menu::talos_photoshop_layout(&crate::menus::menu_items(h.state()), lang("uk"), "uk");
-        for (id, label) in [("help.about", "Про Talos Photoshop"), (crate::native_menu::HIDE, "Приховати Talos Photoshop"), ("file.exit", "Вийти з Talos Photoshop")]
+        for (id, label) in
+            [("help.about", "Про Talos Photoshop"), (crate::native_menu::HIDE, "Приховати Talos Photoshop"), ("file.exit", "Вийти з Talos Photoshop")]
         {
             assert_eq!(layout.bar.find(id).map(|item| item.label.as_str()), Some(label), "{id}");
         }

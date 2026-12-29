@@ -14,8 +14,8 @@
 //! and the order of every preset, built-ins included. A built-in that is renamed or moved to
 //! another group becomes the user's preset (built-ins are regenerated with their own group).
 
-use talos_photoshop_paint::BrushPreset;
 use serde_json::{Value, json};
+use talos_photoshop_paint::BrushPreset;
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

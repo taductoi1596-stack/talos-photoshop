@@ -153,7 +153,10 @@ pub(crate) fn source_size_probe(bytes: &[u8]) -> Option<(f64, f64)> {
         }
         [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, ..] => be32(16).zip(be32(20)).map(|(w, h)| size(w, h)),
         [0xFF, 0xD8, ..] => jpeg_size(bytes),
-        _ => talos_photoshop_codecs::probe_size(bytes).or_else(|_| talos_photoshop_codecs::decode(bytes).map(|img| img.dimensions())).ok().map(|(w, h)| size(w, h)),
+        _ => talos_photoshop_codecs::probe_size(bytes)
+            .or_else(|_| talos_photoshop_codecs::decode(bytes).map(|img| img.dimensions()))
+            .ok()
+            .map(|(w, h)| size(w, h)),
     }
 }
 

@@ -3,11 +3,11 @@
 use std::io::Write;
 
 use base64::Engine as _;
-use talos_photoshop_automation::{AuthorizedWorkspace, TalosPhotoshopMcp};
 use rmcp::model::{CallToolRequestParams, CallToolResult, ClientConfig};
 use rmcp::service::RunningService;
 use rmcp::{ClientHandler, RoleClient, ServiceExt};
 use serde_json::{Value, json};
+use talos_photoshop_automation::{AuthorizedWorkspace, TalosPhotoshopMcp};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 const CONTROL_TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -454,7 +454,10 @@ async fn open_png_and_inspect() {
     let dir = tmp("open");
     let img = talos_photoshop_codecs::Image::from_u8(8, 4, talos_photoshop_codecs::ChannelLayout::Rgb, vec![200; 96]).unwrap();
     let path = dir.join("in.png");
-    std::fs::File::create(&path).unwrap().write_all(&talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap()).unwrap();
+    std::fs::File::create(&path)
+        .unwrap()
+        .write_all(&talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap())
+        .unwrap();
     let client = connect(headless_in(&dir)).await;
     let o = json_of(&call(&client, "doc_open", json!({"path": "in.png"})).await);
     assert_eq!((o["width"].as_u64(), o["height"].as_u64()), (Some(8), Some(4)));
@@ -487,7 +490,8 @@ async fn open_reports_decode_warnings() {
 }
 
 fn write_image(dir: &std::path::Path, name: &str, format: talos_photoshop_codecs::Format) -> Vec<u8> {
-    let img = talos_photoshop_codecs::Image::from_u8(16, 8, talos_photoshop_codecs::ChannelLayout::Rgb, (0..384).map(|i| (i * 7 % 251) as u8).collect()).unwrap();
+    let img =
+        talos_photoshop_codecs::Image::from_u8(16, 8, talos_photoshop_codecs::ChannelLayout::Rgb, (0..384).map(|i| (i * 7 % 251) as u8).collect()).unwrap();
     let bytes = talos_photoshop_codecs::encode(&img, format, &Default::default()).unwrap();
     std::fs::write(dir.join(name), &bytes).unwrap();
     bytes
@@ -877,8 +881,8 @@ async fn bridge_forwards_to_control_protocol() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn bridge_lost_reply_does_not_replay_an_edit_and_next_call_reconnects() {
-    use talos_photoshop_automation::{BridgeClient, Headless};
     use std::time::Duration;
+    use talos_photoshop_automation::{BridgeClient, Headless};
 
     tokio::time::timeout(Duration::from_secs(5), async {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

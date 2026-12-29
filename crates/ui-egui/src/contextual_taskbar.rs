@@ -201,7 +201,7 @@ pub const AI_MODELS: &[AiModelSpec] = &[
         badge: "flux",
         short_label: "FLUX.2 Klein",
         title: "FLUX.2 Klein 9B (ComfyUI)",
-        subtitle: "Next-gen FLUX.2 fast 4-step photoreal & text (FP8 / Q8 GGUF)",
+        subtitle: "FLUX.2 Klein 9B photoreal & text (FP8 / Q8 GGUF, ~2-4m/img)",
         engine: "auto",
     },
     AiModelSpec {
@@ -228,7 +228,7 @@ pub const AI_MODELS: &[AiModelSpec] = &[
         badge: "CF",
         short_label: "Z-Image Turbo",
         title: "Z-Image Turbo (ComfyUI)",
-        subtitle: "Fast 8-step local generation via z_image_turbo in ComfyUI",
+        subtitle: "Fast 8-step local generation via z_image_turbo (~25s/img)",
         engine: "auto",
     },
     AiModelSpec {
@@ -257,11 +257,7 @@ impl ContextualTaskbarState {
             "flux-2" | "flux2" | "flux-2-pro" | "flux-pro" => "flux",
             other => other,
         };
-        AI_MODELS
-            .iter()
-            .find(|m| m.id == normalized)
-            .or_else(|| AI_MODELS.iter().find(|m| m.id == "flux"))
-            .unwrap_or(&AI_MODELS[0])
+        AI_MODELS.iter().find(|m| m.id == normalized).or_else(|| AI_MODELS.iter().find(|m| m.id == "flux")).unwrap_or(&AI_MODELS[0])
     }
 
     pub fn active_model_short_label(&self) -> &'static str {
@@ -322,18 +318,15 @@ impl Default for ContextualTaskbarState {
 #[derive(Clone, Debug, PartialEq)]
 enum TaskbarMode {
     Crop,
-    GenerativeLayer { name: String },
+    GenerativeLayer { name: String, is_group: bool },
+    SmartObject { name: String },
     Selection,
     Default,
 }
 
 /// Render the Contextual Task Bar overlay.
 pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
-    if !app.ui.contextual_taskbar.visible
-        || app.ui.canvas_tool_menu.is_some()
-        || app.ui.layer_menu.is_some()
-        || app.ui.brush_picker.is_some()
-    {
+    if !app.ui.contextual_taskbar.visible || app.ui.canvas_tool_menu.is_some() || app.ui.layer_menu.is_some() || app.ui.brush_picker.is_some() {
         return;
     }
 
@@ -360,21 +353,18 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
     } else if let Some(lid) = active_st.active_layer {
         if let Some(layer) = active_st.doc.layer(lid) {
             if layer.is_generative() {
-                if app.ui.contextual_taskbar.last_generative_layer != Some(lid.0) {
-                    app.ui.contextual_taskbar.last_generative_layer = Some(lid.0);
-                    app.ui.contextual_taskbar.active_variation = layer
-                        .generative
-                        .as_ref()
-                        .map(|g| g.active_variation)
-                        .or_else(|| app.ui.contextual_taskbar.layer_active_variation.get(&lid.0).copied())
-                        .unwrap_or(0);
-                    if let Some(vc) = layer.generative.as_ref().map(|g| g.variations_count).filter(|&c| c > 0) {
-                        app.ui.contextual_taskbar.variations_count = vc;
+                app.ui.contextual_taskbar.last_generative_layer = Some(lid.0);
+                if let Some(meta) = layer.generative.as_ref() {
+                    app.ui.contextual_taskbar.active_variation = meta.active_variation;
+                    if meta.variations_count > 0 {
+                        app.ui.contextual_taskbar.variations_count = meta.variations_count;
                     }
+                } else if let Some(&cached_var) = app.ui.contextual_taskbar.layer_active_variation.get(&lid.0) {
+                    app.ui.contextual_taskbar.active_variation = cached_var;
                 }
-                TaskbarMode::GenerativeLayer {
-                    name: layer.name.clone(),
-                }
+                TaskbarMode::GenerativeLayer { name: layer.name.clone(), is_group: layer.is_group() }
+            } else if matches!(layer.content, talos_photoshop_doc::LayerContent::Smart(_)) {
+                TaskbarMode::SmartObject { name: layer.name.clone() }
             } else {
                 TaskbarMode::Default
             }
@@ -412,182 +402,61 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
     let mut pill_rect = Rect::from_center_size(anchor_pos, vec2(420.0, 64.0));
     let crop_recompose_aspect = crate::crop_ui::active_recompose_aspect(app);
     let active_lid = active_st.active_layer;
-    let active_restyle_meta = active_lid
-        .and_then(|id| active_st.doc.layer(id))
-        .and_then(|l| l.generative.as_ref())
-        .filter(|g| g.kind.as_deref() == Some("restyle"))
-        .cloned();
+    let active_restyle_meta =
+        active_lid.and_then(|id| active_st.doc.layer(id)).and_then(|l| l.generative.as_ref()).filter(|g| g.kind.as_deref() == Some("restyle")).cloned();
     if let Some(ref meta) = active_restyle_meta {
         app.ui.contextual_taskbar.restyle_strength = f32::from(meta.style_strength.unwrap_or(75));
         app.ui.contextual_taskbar.preserve_color = f32::from(meta.preserve_color.unwrap_or(35));
         app.ui.contextual_taskbar.preserve_detail = f32::from(meta.preserve_detail.unwrap_or(50));
     }
 
-    egui::Area::new(area_id)
-        .order(egui::Order::Foreground)
-        .fixed_pos(anchor_pos)
-        .pivot(Align2::CENTER_TOP)
-        .constrain(true)
-        .show(ctx, |ui| {
-            let bar_frame_resp = egui::Frame::new()
-                .fill(pill_bg)
-                .stroke(pill_stroke)
-                .corner_radius(pill_corner_radius)
-                .inner_margin(Margin::symmetric(8, 6))
-                .shadow(egui::Shadow {
-                    offset: [0, 6],
-                    blur: 20,
-                    spread: 0,
-                    color: Color32::from_black_alpha(95),
-                })
-                .show(ui, |ui| {
-                    let is_two_row_prompt = !app.ui.contextual_taskbar.is_generating
-                        && app.ui.contextual_taskbar.prompt_expanded
-                        && matches!(mode, TaskbarMode::Default | TaskbarMode::Selection);
+    egui::Area::new(area_id).order(egui::Order::Foreground).fixed_pos(anchor_pos).pivot(Align2::CENTER_TOP).constrain(true).show(ctx, |ui| {
+        let bar_frame_resp = egui::Frame::new()
+            .fill(pill_bg)
+            .stroke(pill_stroke)
+            .corner_radius(pill_corner_radius)
+            .inner_margin(Margin::symmetric(8, 6))
+            .shadow(egui::Shadow { offset: [0, 6], blur: 20, spread: 0, color: Color32::from_black_alpha(95) })
+            .show(ui, |ui| {
+                let is_two_row_prompt = !app.ui.contextual_taskbar.is_generating
+                    && app.ui.contextual_taskbar.prompt_expanded
+                    && matches!(mode, TaskbarMode::Default | TaskbarMode::Selection);
 
-                    if is_two_row_prompt {
-                        // === EXPANDED 2-ROW PROMPT BAR (Photoshop 2027 Screenshots 6 & 8) ===
-                        ui.vertical(|ui| {
-                            ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
-                            let hint = if app.ui.contextual_taskbar.restyle_open {
-                                "Describe the artistic style or lighting to apply..."
-                            } else if mode == TaskbarMode::Selection {
-                                "What would you like to generate?"
-                            } else {
-                                "Describe the image you want to generate"
-                            };
-                            let prompt_frame = egui::Frame::new()
-                                .fill(Color32::from_rgb(38, 38, 42))
-                                .stroke(Stroke::new(1.0, Color32::from_white_alpha(55)))
-                                .corner_radius(4.0)
-                                .inner_margin(Margin::symmetric(8, 4));
-                            let mut enter_pressed = false;
-                            prompt_frame.show(ui, |ui| {
-                                let te = ui.add(
-                                    egui::TextEdit::singleline(&mut app.ui.contextual_taskbar.prompt)
-                                        .hint_text(hint)
-                                        .desired_width(434.0)
-                                        .frame(egui::Frame::NONE)
-                                        .font(egui::TextStyle::Body),
-                                );
-                                enter_pressed = te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                            });
-
-                            ui.horizontal(|ui| {
-                                ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
-
-                                let (grip_rect, grip_resp) = ui.allocate_exact_size(vec2(12.0, 26.0), Sense::click_and_drag());
-                                let grip_color = if grip_resp.hovered() || grip_resp.dragged() {
-                                    Color32::from_white_alpha(210)
-                                } else {
-                                    Color32::from_white_alpha(120)
-                                };
-                                draw_grip_handle(ui.painter(), grip_rect, grip_color);
-                                if grip_resp.dragged() {
-                                    let delta = grip_resp.drag_delta();
-                                    let current = app.ui.contextual_taskbar.current_pos.unwrap_or([anchor_pos.x, anchor_pos.y]);
-                                    let next = [current[0] + delta.x, current[1] + delta.y];
-                                    app.ui.contextual_taskbar.current_pos = Some(next);
-                                    if app.ui.contextual_taskbar.pinned {
-                                        app.ui.contextual_taskbar.pinned_pos = Some(next);
-                                    }
-                                }
-
-                                // Local Model Selector Dropdown Button ("[FLUX.1 dev ▾]" / "[FLUX.2 Klein ▾]")
-                                draw_model_selector_btn(ui, &mut app.ui.contextual_taskbar, 122.0);
-
-                                draw_reference_controls(
-                                    ui,
-                                    app.ui.contextual_taskbar.reference_image_name.as_deref(),
-                                    &mut pick_ref_action,
-                                    &mut clear_ref_action,
-                                );
-
-                                if taskbar_icon_btn(ui, "grid-2x2", app.ui.contextual_taskbar.preset_menu_open, "Quick AI tools & presets").clicked() {
-                                    app.ui.contextual_taskbar.preset_menu_open = !app.ui.contextual_taskbar.preset_menu_open;
-                                }
-
-                                if taskbar_icon_btn(
-                                    ui,
-                                    "palette",
-                                    app.ui.contextual_taskbar.restyle_open,
-                                    "Toggle Generative Restyle mode (preserves structure while applying style)",
-                                )
-                                .clicked()
-                                {
-                                    app.ui.contextual_taskbar.restyle_open = !app.ui.contextual_taskbar.restyle_open;
-                                }
-
-                                ui.add_space(18.0);
-
-                                if taskbar_icon_btn(ui, "ellipsis", app.ui.contextual_taskbar.menu_open, "More options").clicked() {
-                                    app.ui.contextual_taskbar.menu_open = !app.ui.contextual_taskbar.menu_open;
-                                }
-
-                                let cancel_resp = ui.add(
-                                    egui::Button::new(egui::RichText::new("Cancel").size(11.5).color(Color32::from_white_alpha(225)))
-                                        .fill(Color32::TRANSPARENT),
-                                );
-                                if cancel_resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                                    app.ui.contextual_taskbar.prompt_expanded = false;
-                                    app.ui.contextual_taskbar.model_picker_open = false;
-                                    app.ui.contextual_taskbar.restyle_open = false;
-                                }
-
-                                let gen_clicked = taskbar_action_btn(ui, "sparkles", "Generate", true).clicked() || enter_pressed;
-                                if gen_clicked {
-                                    let prompt_text = app.ui.contextual_taskbar.prompt.trim().to_string();
-                                    let model_id = app.ui.contextual_taskbar.selected_model.clone();
-                                    let engine_str = app.ui.contextual_taskbar.engine_param_for_selected_model().to_string();
-                                    app.ui.chrome.record_generation(
-                                        &prompt_text,
-                                        app.ui.contextual_taskbar.active_model_short_label(),
-                                        if app.ui.contextual_taskbar.restyle_open { "Generative Restyle" } else { "Generative Fill" },
-                                    );
-                                    if app.ui.contextual_taskbar.restyle_open {
-                                        let eff_p = if prompt_text.is_empty() && app.ui.contextual_taskbar.reference_image_uri.is_none() {
-                                            "Impressionist painting".to_string()
-                                        } else {
-                                            prompt_text
-                                        };
-                                        let mut params = build_restyle_params(&app.ui.contextual_taskbar, &eff_p, true);
-                                        if let Some(obj) = params.as_object_mut() {
-                                            obj.insert("model".to_string(), json!(model_id));
-                                        }
-                                        attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
-                                        app.ui.contextual_taskbar.pending_cmd = Some(("edit.generativeRestyle", params));
-                                    } else {
-                                        let mut params = json!({
-                                            "prompt": prompt_text,
-                                            "engine": engine_str,
-                                            "model": model_id,
-                                            "newLayer": true,
-                                        });
-                                        attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
-                                        app.ui.contextual_taskbar.pending_cmd = Some(("edit.generativeFill", params));
-                                    }
-                                    app.ui.contextual_taskbar.is_generating = true;
-                                    app.ui.contextual_taskbar.just_queued = true;
-                                    app.ui.contextual_taskbar.last_error = None;
-                                    app.ui.contextual_taskbar.model_picker_open = false;
-                                    ctx.request_repaint();
-                                }
-                            });
+                if is_two_row_prompt {
+                    // === EXPANDED 2-ROW PROMPT BAR (Photoshop 2027 Screenshots 6 & 8) ===
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                        let hint = if app.ui.contextual_taskbar.restyle_open {
+                            "Describe the artistic style or lighting to apply..."
+                        } else if mode == TaskbarMode::Selection {
+                            "What would you like to generate?"
+                        } else {
+                            "Describe the image you want to generate"
+                        };
+                        let prompt_frame = egui::Frame::new()
+                            .fill(Color32::from_rgb(38, 38, 42))
+                            .stroke(Stroke::new(1.0, Color32::from_white_alpha(55)))
+                            .corner_radius(4.0)
+                            .inner_margin(Margin::symmetric(8, 4));
+                        let mut enter_pressed = false;
+                        prompt_frame.show(ui, |ui| {
+                            let te = ui.add(
+                                egui::TextEdit::singleline(&mut app.ui.contextual_taskbar.prompt)
+                                    .hint_text(hint)
+                                    .desired_width(434.0)
+                                    .frame(egui::Frame::NONE)
+                                    .font(egui::TextStyle::Body),
+                            );
+                            enter_pressed = te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                         });
-                    } else {
-                        // === SINGLE-ROW COMPACT / ACTIVE MODES (Screenshots 5 & 7 + Crop + Variations) ===
+
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
 
-                            // 1. Drag Handle
                             let (grip_rect, grip_resp) = ui.allocate_exact_size(vec2(12.0, 26.0), Sense::click_and_drag());
-                            let grip_color = if grip_resp.hovered() || grip_resp.dragged() {
-                                Color32::from_white_alpha(210)
-                            } else {
-                                Color32::from_white_alpha(115)
-                            };
+                            let grip_color =
+                                if grip_resp.hovered() || grip_resp.dragged() { Color32::from_white_alpha(210) } else { Color32::from_white_alpha(120) };
                             draw_grip_handle(ui.painter(), grip_rect, grip_color);
-
                             if grip_resp.dragged() {
                                 let delta = grip_resp.drag_delta();
                                 let current = app.ui.contextual_taskbar.current_pos.unwrap_or([anchor_pos.x, anchor_pos.y]);
@@ -598,495 +467,605 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
                                 }
                             }
 
-                            let time = ui.input(|i| i.time) as f32;
-                            if app.ui.contextual_taskbar.is_generating {
-                                let running_job = app
-                                    .ui
-                                    .contextual_taskbar
-                                    .active_job_id
-                                    .and_then(|jid| app.session.job(talos_photoshop_engine::jobs::JobId(jid)));
-                                // Safety reset if no pending command and no running job remains.
-                                if !app.ui.contextual_taskbar.just_queued
-                                    && app.ui.contextual_taskbar.pending_cmd.is_none()
-                                    && running_job.is_none()
-                                {
-                                    app.ui.contextual_taskbar.is_generating = false;
-                                    app.ui.contextual_taskbar.active_job_id = None;
-                                    app.ui.contextual_taskbar.active_job_cmd = None;
-                                }
-                                let status_label = running_job
-                                    .as_ref()
-                                    .filter(|j| !j.message.is_empty() && j.message != j.label)
-                                    .map(|j| j.message.as_str())
-                                    .unwrap_or("Generating variations...");
-                                let (ic, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                                crate::icons::paint(ui, ic, "sparkles", 14.0, Color32::from_rgb(190, 155, 255));
-                                ui.label(
-                                    egui::RichText::new(status_label)
-                                        .color(Color32::from_rgb(235, 230, 255))
-                                        .size(12.0)
-                                        .strong(),
-                                );
-                                let (bar_rect, _) = ui.allocate_exact_size(vec2(140.0, 6.0), Sense::hover());
-                                ui.painter().rect_filled(bar_rect, 3.0, Color32::from_white_alpha(28));
-                                if let Some(frac) = running_job.as_ref().map(|j| j.progress).filter(|f| *f > 0.01) {
-                                    let fill_w = (bar_rect.width() * frac.clamp(0.0, 1.0)).max(6.0);
-                                    let fill_rect = Rect::from_min_max(bar_rect.min, Pos2::new((bar_rect.left() + fill_w).min(bar_rect.right()), bar_rect.bottom()));
-                                    ui.painter().rect_filled(fill_rect, 3.0, Color32::from_rgb(98, 150, 255));
-                                }
-                                let beam_w = 52.0;
-                                let cycle = (time * 1.2).fract();
-                                let travel_dist = bar_rect.width() + beam_w;
-                                let beam_x0 = bar_rect.left() - beam_w + cycle * travel_dist;
-                                let clamped_x0 = beam_x0.clamp(bar_rect.left(), bar_rect.right());
-                                let clamped_x1 = (beam_x0 + beam_w).clamp(bar_rect.left(), bar_rect.right());
-                                if clamped_x1 > clamped_x0 {
-                                    ui.painter().rect_filled(
-                                        Rect::from_min_max(Pos2::new(clamped_x0, bar_rect.top()), Pos2::new(clamped_x1, bar_rect.bottom())),
-                                        3.0,
-                                        Color32::from_rgb(150, 185, 255),
-                                    );
-                                }
-                                if ui
-                                    .add(
-                                        egui::Button::new(egui::RichText::new("Cancel").size(11.5).color(Color32::WHITE))
-                                            .fill(Color32::from_white_alpha(28))
-                                            .corner_radius(5.0),
-                                    )
-                                    .clicked()
-                                {
-                                    if let Some(jid) = app.ui.contextual_taskbar.active_job_id {
-                                        let _ = crate::jobs_ui::cancel(app, talos_photoshop_engine::jobs::JobId(jid));
-                                    }
-                                    app.ui.contextual_taskbar.is_generating = false;
-                                    app.ui.contextual_taskbar.pending_cmd = None;
-                                    app.ui.contextual_taskbar.just_queued = false;
-                                    app.ui.contextual_taskbar.active_job_id = None;
-                                    app.ui.contextual_taskbar.active_job_cmd = None;
-                                }
-                                ctx.request_repaint();
-                            } else {
-                                match &mode {
-                                    TaskbarMode::Default => {
-                                        // Screenshot 5: [Generate image] [Add from device] [AI Studio Tools] [...]
-                                        if taskbar_action_btn(ui, "sparkles", "Generate image", false).clicked() {
-                                            app.ui.contextual_taskbar.prompt_expanded = true;
-                                            app.ui.contextual_taskbar.restyle_open = false;
-                                        }
-                                        if taskbar_action_btn(ui, "file-plus", "Add from device", false).clicked() {
-                                            add_from_device_action = true;
-                                        }
-                                        if taskbar_action_btn(ui, "image", "AI Studio Tools", app.ui.contextual_taskbar.preset_menu_open).clicked() {
-                                            app.ui.contextual_taskbar.preset_menu_open = !app.ui.contextual_taskbar.preset_menu_open;
-                                        }
-                                    }
-                                    TaskbarMode::Selection => {
-                                        // Screenshot 7: [Generative fill] [Remove] [Refine] [Invert] [Mask] [Edge] [Adjust] [...] [Deselect]
-                                        if taskbar_action_btn(ui, "sparkles", "Generative fill", false).clicked() {
-                                            app.ui.contextual_taskbar.prompt_expanded = true;
-                                            app.ui.contextual_taskbar.restyle_open = false;
-                                        }
-                                        if taskbar_action_btn(ui, "bandage-sparkle", "Remove", false)
-                                            .on_hover_text("Smart Remove object and cast shadow/reflection inside selection")
-                                            .clicked()
-                                        {
-                                            let engine_str = app.ui.contextual_taskbar.engine_param_for_selected_model().to_string();
-                                            let model_id = app.ui.contextual_taskbar.selected_model.clone();
-                                            app.ui.chrome.record_generation("", app.ui.contextual_taskbar.active_model_short_label(), "Remove");
-                                            app.ui.contextual_taskbar.pending_cmd = Some((
-                                                "edit.generativeFill",
-                                                json!({
-                                                    "prompt": "",
-                                                    "engine": engine_str,
-                                                    "model": model_id,
-                                                    "newLayer": true,
-                                                }),
-                                            ));
-                                            app.ui.contextual_taskbar.is_generating = true;
-                                            app.ui.contextual_taskbar.just_queued = true;
-                                            app.ui.contextual_taskbar.last_error = None;
-                                            ctx.request_repaint();
-                                        }
+                            // Local Model Selector Dropdown Button ("[FLUX.1 dev ▾]" / "[FLUX.2 Klein ▾]")
+                            draw_model_selector_btn(ui, &mut app.ui.contextual_taskbar, 122.0);
 
-                                        if taskbar_icon_btn(ui, "brush", false, "Open Select and Mask workspace…").clicked() {
-                                            open_ui_cmd = Some("select.selectAndMask");
-                                        }
-                                        if taskbar_icon_btn(ui, "squares-subtract", false, "Invert Selection").clicked() {
-                                            execute_cmd = Some(("select.inverse", json!({})));
-                                        }
-                                        if taskbar_icon_btn(ui, "layer-mask", false, "Create Layer Mask from Selection").clicked() {
-                                            execute_cmd = Some(("layer.layerMask.revealSelection", json!({})));
-                                        }
-                                        if taskbar_icon_btn(ui, "paint-bucket", false, "Enhance Edge (Hair & Fur Refinement)").clicked() {
-                                            execute_cmd = Some(("select.enhanceEdge", json!({"strength": 75.0, "hairDetail": true})));
-                                        }
-                                        if taskbar_icon_btn(ui, "adjustment-layer", false, "Create Curves Adjustment Layer").clicked() {
-                                            execute_cmd = Some(("layer.newAdjustmentLayer", json!({"kind": "curves"})));
-                                        }
-                                    }
-                                    TaskbarMode::Crop => {
-                                        draw_reference_controls(
-                                            ui,
-                                            app.ui.contextual_taskbar.reference_image_name.as_deref(),
-                                            &mut pick_ref_action,
-                                            &mut clear_ref_action,
-                                        );
-                                        for ratio in ["16:9", "9:16", "1:1", "4:5"] {
-                                            let active = crop_recompose_aspect == ratio;
-                                            let r_btn = ui.add(
-                                                egui::Button::new(
-                                                    egui::RichText::new(ratio)
-                                                        .size(11.0)
-                                                        .color(if active { Color32::WHITE } else { Color32::from_white_alpha(205) }),
-                                                )
-                                                .fill(if active { t.accent } else { Color32::from_white_alpha(22) })
-                                                .corner_radius(5.0),
-                                            );
-                                            if r_btn.on_hover_text(format!("Frame aspect ratio {ratio} for Recompose")).clicked() {
-                                                recompose_aspect_select = Some(ratio);
-                                            }
-                                        }
-                                        if taskbar_action_btn(ui, "sparkles", "Recompose", false)
-                                            .on_hover_text("Smart Generative Recompose preserving subject proportions")
-                                            .clicked()
-                                        {
-                                            let mut params = build_recompose_params(
-                                                &crop_recompose_aspect,
-                                                &app.ui.contextual_taskbar.prompt,
-                                                app.ui.contextual_taskbar.engine_param_for_selected_model(),
-                                            );
-                                            attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
-                                            app.ui.contextual_taskbar.is_generating = true;
-                                            app.ui.contextual_taskbar.just_queued = true;
-                                            app.ui.contextual_taskbar.last_error = None;
-                                            app.ui.contextual_taskbar.pending_cmd = Some(("image.generativeRecompose", params));
-                                            ctx.request_repaint();
-                                        }
-                                        if taskbar_action_btn(ui, "maximize-2", "Generative Expand", true).clicked() {
-                                            let engine_str = app.ui.contextual_taskbar.engine_param_for_selected_model();
-                                            let mut params = json!({
-                                                "prompt": app.ui.contextual_taskbar.prompt,
-                                                "engine": engine_str,
-                                                "model": app.ui.contextual_taskbar.selected_model,
-                                            });
-                                            attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
-                                            app.ui.contextual_taskbar.is_generating = true;
-                                            app.ui.contextual_taskbar.just_queued = true;
-                                            app.ui.contextual_taskbar.last_error = None;
-                                            app.ui.contextual_taskbar.pending_cmd = Some(("edit.generativeExpand", params));
-                                            ctx.request_repaint();
-                                        }
-                                        ui.separator();
-                                        if taskbar_action_btn(ui, "check", "Apply", false).clicked() {
-                                            commit_crop_action = true;
-                                        }
-                                        if taskbar_action_btn(ui, "x", "Cancel", false).clicked() {
-                                            cancel_crop_action = true;
-                                        }
-                                    }
-                                    TaskbarMode::GenerativeLayer { name } => {
-                                        let short_layer = crate::tab_strip::elided(
-                                            ui,
-                                            name,
-                                            egui::FontId::proportional(11.5),
-                                            Color32::from_white_alpha(210),
-                                            138.0,
-                                        );
-                                        let (lr, _) = ui.allocate_exact_size(vec2(short_layer.size().x + 4.0, 22.0), Sense::hover());
-                                        ui.painter().galley(
-                                            Pos2::new(lr.left() + 2.0, lr.center().y - short_layer.size().y / 2.0),
-                                            short_layer,
-                                            Color32::from_white_alpha(210),
-                                        );
-                                        ui.separator();
+                            draw_reference_controls(ui, app.ui.contextual_taskbar.reference_image_name.as_deref(), &mut pick_ref_action, &mut clear_ref_action);
 
-                                        let cur = app.ui.contextual_taskbar.active_variation;
-                                        let count = app.ui.contextual_taskbar.variations_count.max(1);
-                                        if ui.add_enabled(cur > 0, egui::Button::new("◀").corner_radius(4.0)).clicked() && cur > 0 {
-                                            switch_variation = Some(cur - 1);
-                                        }
-                                        for idx in 0..count {
-                                            let is_active = idx == cur;
-                                            let label_text = format!("{}", idx + 1);
-                                            let btn = if is_active {
-                                                egui::Button::new(egui::RichText::new(&label_text).color(Color32::WHITE).strong())
-                                                    .fill(t.accent)
-                                                    .stroke(Stroke::new(1.0, Color32::WHITE))
-                                                    .corner_radius(4.0)
-                                            } else {
-                                                egui::Button::new(egui::RichText::new(&label_text).color(Color32::from_white_alpha(185)))
-                                                    .fill(Color32::from_white_alpha(28))
-                                                    .corner_radius(4.0)
-                                            };
-                                            if ui.add(btn).clicked() {
-                                                switch_variation = Some(idx);
-                                            }
-                                        }
-                                        if ui.add_enabled(cur + 1 < count, egui::Button::new("▶").corner_radius(4.0)).clicked() && cur + 1 < count {
-                                            switch_variation = Some(cur + 1);
-                                        }
-
-                                        ui.separator();
-
-                                        draw_model_selector_btn(ui, &mut app.ui.contextual_taskbar, 112.0);
-
-                                        let gen_prompt_edit = ui.add(
-                                            egui::TextEdit::singleline(&mut app.ui.contextual_taskbar.prompt)
-                                                .hint_text("Prompt new variation...")
-                                                .desired_width(142.0)
-                                                .font(egui::TextStyle::Body),
-                                        );
-                                        let gen_enter = gen_prompt_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-
-                                        draw_reference_controls(
-                                            ui,
-                                            app.ui.contextual_taskbar.reference_image_name.as_deref(),
-                                            &mut pick_ref_action,
-                                            &mut clear_ref_action,
-                                        );
-
-                                        if taskbar_action_btn(ui, "sparkles", "Generate", true).clicked() || gen_enter {
-                                            let typed = app.ui.contextual_taskbar.prompt.trim().to_string();
-                                            let engine_str = app.ui.contextual_taskbar.engine_param_for_selected_model();
-                                            let model_id = app.ui.contextual_taskbar.selected_model.clone();
-                                            let fallback_prompt = name
-                                                .strip_prefix("Generative - ")
-                                                .unwrap_or("")
-                                                .trim_end_matches(|c: char| c.is_ascii_digit() || c.is_whitespace())
-                                                .trim();
-                                            let (target_prompt, create_new_layer) = if typed.is_empty() {
-                                                let p = if fallback_prompt == "Remove" { String::new() } else { fallback_prompt.to_string() };
-                                                (p, false)
-                                            } else {
-                                                (typed, true)
-                                            };
-                                            app.ui.chrome.record_generation(
-                                                &target_prompt,
-                                                app.ui.contextual_taskbar.active_model_short_label(),
-                                                "Generative Variation",
-                                            );
-                                            let mut params = json!({
-                                                "prompt": target_prompt,
-                                                "engine": engine_str,
-                                                "model": model_id,
-                                                "newLayer": create_new_layer,
-                                            });
-                                            attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
-                                            app.ui.contextual_taskbar.is_generating = true;
-                                            app.ui.contextual_taskbar.just_queued = true;
-                                            app.ui.contextual_taskbar.last_error = None;
-                                            app.ui.contextual_taskbar.pending_cmd = Some(("edit.generativeFill", params));
-                                            ctx.request_repaint();
-                                        }
-
-                                        if taskbar_icon_btn(ui, "scissors", false, "Remove Background (Cutout)").clicked() {
-                                            execute_cmd = Some((
-                                                "layer.removeBackground",
-                                                active_lid.map_or_else(|| json!({}), |l| json!({ "layer": l.0 })),
-                                            ));
-                                        }
-                                        if taskbar_icon_btn(ui, "palette", false, "Generative Restyle").clicked() {
-                                            let typed = app.ui.contextual_taskbar.prompt.trim().to_string();
-                                            let p_str = if typed.is_empty() && app.ui.contextual_taskbar.reference_image_uri.is_none() {
-                                                "Impressionist painting".to_string()
-                                            } else {
-                                                typed
-                                            };
-                                            let mut params = build_restyle_params(&app.ui.contextual_taskbar, &p_str, false);
-                                            attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
-                                            app.ui.contextual_taskbar.is_generating = true;
-                                            app.ui.contextual_taskbar.just_queued = true;
-                                            app.ui.contextual_taskbar.last_error = None;
-                                            app.ui.contextual_taskbar.pending_cmd = Some(("edit.generativeRestyle", params));
-                                            ctx.request_repaint();
-                                        }
-                                        if active_restyle_meta.is_some()
-                                            && taskbar_icon_btn(
-                                                ui,
-                                                "sliders-horizontal",
-                                                app.ui.contextual_taskbar.restyle_sliders_open,
-                                                "Toggle Restyle Strength & Detail Sliders",
-                                            )
-                                            .clicked()
-                                        {
-                                            app.ui.contextual_taskbar.restyle_sliders_open =
-                                                !app.ui.contextual_taskbar.restyle_sliders_open;
-                                        }
-                                        if taskbar_icon_btn(ui, "trash", false, "Delete Generative Layer").clicked() {
-                                            execute_cmd = Some(("layer.delete", json!({})));
-                                        }
-                                    }
-                                }
+                            if taskbar_icon_btn(ui, "grid-2x2", app.ui.contextual_taskbar.preset_menu_open, "Quick AI tools & presets").clicked() {
+                                app.ui.contextual_taskbar.preset_menu_open = !app.ui.contextual_taskbar.preset_menu_open;
                             }
+
+                            if taskbar_icon_btn(
+                                ui,
+                                "palette",
+                                app.ui.contextual_taskbar.restyle_open,
+                                "Toggle Generative Restyle mode (preserves structure while applying style)",
+                            )
+                            .clicked()
+                            {
+                                app.ui.contextual_taskbar.restyle_open = !app.ui.contextual_taskbar.restyle_open;
+                            }
+
+                            ui.add_space(18.0);
 
                             if taskbar_icon_btn(ui, "ellipsis", app.ui.contextual_taskbar.menu_open, "More options").clicked() {
                                 app.ui.contextual_taskbar.menu_open = !app.ui.contextual_taskbar.menu_open;
                             }
-                            if !app.ui.contextual_taskbar.is_generating && mode == TaskbarMode::Selection {
-                                let desel = egui::Button::new(egui::RichText::new("Deselect").size(11.5).color(Color32::WHITE))
-                                    .fill(Color32::from_white_alpha(20))
-                                    .stroke(Stroke::new(1.0, Color32::from_white_alpha(55)))
-                                    .corner_radius(4.0)
-                                    .min_size(vec2(66.0, 26.0));
-                                if ui.add(desel).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                                    execute_cmd = Some(("select.deselect", json!({})));
+
+                            let cancel_resp = ui.add(
+                                egui::Button::new(egui::RichText::new("Cancel").size(11.5).color(Color32::from_white_alpha(225))).fill(Color32::TRANSPARENT),
+                            );
+                            if cancel_resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                                app.ui.contextual_taskbar.prompt_expanded = false;
+                                app.ui.contextual_taskbar.model_picker_open = false;
+                                app.ui.contextual_taskbar.restyle_open = false;
+                            }
+
+                            let gen_clicked = taskbar_action_btn(ui, "sparkles", "Generate", true).clicked() || enter_pressed;
+                            if gen_clicked {
+                                let prompt_text = app.ui.contextual_taskbar.prompt.trim().to_string();
+                                let model_id = app.ui.contextual_taskbar.selected_model.clone();
+                                let engine_str = app.ui.contextual_taskbar.engine_param_for_selected_model().to_string();
+                                app.ui.chrome.record_generation(
+                                    &prompt_text,
+                                    app.ui.contextual_taskbar.active_model_short_label(),
+                                    if app.ui.contextual_taskbar.restyle_open { "Generative Restyle" } else { "Generative Fill" },
+                                );
+                                if app.ui.contextual_taskbar.restyle_open {
+                                    let eff_p = if prompt_text.is_empty() && app.ui.contextual_taskbar.reference_image_uri.is_none() {
+                                        "Impressionist painting".to_string()
+                                    } else {
+                                        prompt_text
+                                    };
+                                    let mut params = build_restyle_params(&app.ui.contextual_taskbar, &eff_p, true);
+                                    if let Some(obj) = params.as_object_mut() {
+                                        obj.insert("model".to_string(), json!(model_id));
+                                    }
+                                    attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
+                                    app.ui.contextual_taskbar.pending_cmd = Some(("edit.generativeRestyle", params));
+                                } else {
+                                    let mut params = json!({
+                                        "prompt": prompt_text,
+                                        "engine": engine_str,
+                                        "model": model_id,
+                                        "newLayer": true,
+                                    });
+                                    attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
+                                    app.ui.contextual_taskbar.pending_cmd = Some(("edit.generativeFill", params));
                                 }
+                                app.ui.contextual_taskbar.is_generating = true;
+                                app.ui.contextual_taskbar.just_queued = true;
+                                app.ui.contextual_taskbar.last_error = None;
+                                app.ui.contextual_taskbar.model_picker_open = false;
+                                ctx.request_repaint_after(std::time::Duration::from_millis(80));
                             }
                         });
-                    }
-                });
-            pill_rect = bar_frame_resp.response.rect;
-
-            // Floating AI Studio Tools / Presets quick menu
-            if app.ui.contextual_taskbar.preset_menu_open {
-                ui.add_space(4.0);
-                egui::Frame::new()
-                    .fill(Color32::from_rgb(50, 50, 54))
-                    .stroke(Stroke::new(1.0, Color32::from_white_alpha(48)))
-                    .corner_radius(6.0)
-                    .inner_margin(Margin::symmetric(10, 8))
-                    .show(ui, |ui| {
-                        ui.set_width(210.0);
-                        if ui.button("Select Subject").clicked() {
-                            execute_cmd = Some(("select.subject", json!({})));
-                            app.ui.contextual_taskbar.preset_menu_open = false;
-                        }
-                        if ui.button("Remove Background").clicked() {
-                            execute_cmd = Some(("layer.removeBackground", json!({})));
-                            app.ui.contextual_taskbar.preset_menu_open = false;
-                        }
-                        ui.separator();
-                        if ui.button("Neural Filters…").clicked() {
-                            open_ui_cmd = Some("filter.neuralFilters");
-                            app.ui.contextual_taskbar.preset_menu_open = false;
-                        }
-                        if ui.button("Sky Replacement…").clicked() {
-                            open_ui_cmd = Some("edit.skyReplacement");
-                            app.ui.contextual_taskbar.preset_menu_open = false;
-                        }
-                        if ui.button("Relight 3D Layer…").clicked() {
-                            open_ui_cmd = Some("filter.relightLayer");
-                            app.ui.contextual_taskbar.preset_menu_open = false;
-                        }
-                        if ui.button("Generative Upscale 2x–4x…").clicked() {
-                            open_ui_cmd = Some("image.generativeUpscale");
-                            app.ui.contextual_taskbar.preset_menu_open = false;
-                        }
                     });
-            }
+                } else {
+                    // === SINGLE-ROW COMPACT / ACTIVE MODES (Screenshots 5 & 7 + Crop + Variations) ===
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
 
-            // "..." Bar Options Menu
-            if app.ui.contextual_taskbar.menu_open {
-                ui.add_space(4.0);
-                egui::Frame::new()
-                    .fill(Color32::from_rgb(50, 50, 54))
-                    .stroke(Stroke::new(1.0, Color32::from_white_alpha(48)))
-                    .corner_radius(6.0)
-                    .inner_margin(Margin::symmetric(10, 8))
-                    .show(ui, |ui| {
-                        ui.set_width(195.0);
-                        let pin_label = if app.ui.contextual_taskbar.pinned {
-                            "Unpin Bar Position"
-                        } else {
-                            "Pin Bar Position"
-                        };
-                        if ui.button(pin_label).clicked() {
-                            toggle_pin = true;
-                            app.ui.contextual_taskbar.menu_open = false;
-                        }
-                        if ui.button("Reset Bar Position").clicked() {
-                            reset_pos = true;
-                            app.ui.contextual_taskbar.menu_open = false;
-                        }
-                        #[cfg(not(target_arch = "wasm32"))]
-                        if ui.button("Local AI Setup…").clicked() {
-                            crate::generative_setup_ui::open();
-                            app.ui.contextual_taskbar.menu_open = false;
-                        }
-                        ui.separator();
-                        if ui.button("Hide Contextual Task Bar").clicked() {
-                            hide_bar = true;
-                            app.ui.contextual_taskbar.menu_open = false;
-                        }
-                    });
-            }
+                        // 1. Drag Handle
+                        let (grip_rect, grip_resp) = ui.allocate_exact_size(vec2(12.0, 26.0), Sense::click_and_drag());
+                        let grip_color =
+                            if grip_resp.hovered() || grip_resp.dragged() { Color32::from_white_alpha(210) } else { Color32::from_white_alpha(115) };
+                        draw_grip_handle(ui.painter(), grip_rect, grip_color);
 
-            // Floating Restyle Sliders card when opened on a Restyle layer
-            if app.ui.contextual_taskbar.restyle_sliders_open
-                && let Some(lid) = active_lid
-                && active_restyle_meta.is_some()
-            {
-                ui.add_space(4.0);
-                egui::Frame::new()
-                    .fill(pill_bg)
-                    .stroke(pill_stroke)
-                    .corner_radius(8.0)
-                    .inner_margin(Margin::symmetric(12, 8))
-                    .show(ui, |ui| {
-                        ui.set_width(290.0);
-                        let mut s_val = app.ui.contextual_taskbar.restyle_strength;
-                        let mut c_val = app.ui.contextual_taskbar.preserve_color;
-                        let mut d_val = app.ui.contextual_taskbar.preserve_detail;
-                        let prev = (s_val.round(), c_val.round(), d_val.round());
-
-                        crate::widgets::slider_row(ui, "Style Strength", &mut s_val, 0.0..=100.0, "%", None);
-                        crate::widgets::slider_row(ui, "Preserve Color", &mut c_val, 0.0..=100.0, "%", None);
-                        crate::widgets::slider_row(ui, "Preserve Fine Detail", &mut d_val, 0.0..=100.0, "%", None);
-
-                        let next = (s_val.round(), c_val.round(), d_val.round());
-                        app.ui.contextual_taskbar.restyle_strength = next.0;
-                        app.ui.contextual_taskbar.preserve_color = next.1;
-                        app.ui.contextual_taskbar.preserve_detail = next.2;
-                        if (next.0 - prev.0).abs() >= 0.5 || (next.1 - prev.1).abs() >= 0.5 || (next.2 - prev.2).abs() >= 0.5 {
-                            execute_cmd = Some((
-                                "edit.generative.restyleAdjust",
-                                json!({
-                                    "layerId": lid.0,
-                                    "styleStrength": next.0,
-                                    "preserveColor": next.1,
-                                    "preserveDetail": next.2,
-                                }),
-                            ));
+                        if grip_resp.dragged() {
+                            let delta = grip_resp.drag_delta();
+                            let current = app.ui.contextual_taskbar.current_pos.unwrap_or([anchor_pos.x, anchor_pos.y]);
+                            let next = [current[0] + delta.x, current[1] + delta.y];
+                            app.ui.contextual_taskbar.current_pos = Some(next);
+                            if app.ui.contextual_taskbar.pinned {
+                                app.ui.contextual_taskbar.pinned_pos = Some(next);
+                            }
                         }
-                    });
-            }
 
-            // Floating error toast banner under the taskbar if an error occurred
-            if let Some(err_msg) = &app.ui.contextual_taskbar.last_error {
-                ui.add_space(4.0);
-                egui::Frame::new()
-                    .fill(Color32::from_rgba_premultiplied(42, 22, 24, 245))
-                    .stroke(Stroke::new(1.0, Color32::from_rgba_premultiplied(240, 90, 90, 180)))
-                    .corner_radius(8.0)
-                    .inner_margin(Margin::symmetric(12, 6))
-                    .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
-                            ui.label(egui::RichText::new("!").color(Color32::from_rgb(255, 120, 120)).size(13.0).strong());
-                            ui.label(
-                                egui::RichText::new(err_msg)
-                                    .color(Color32::from_rgb(245, 230, 230))
-                                    .size(11.5),
-                            );
-                            #[cfg(not(target_arch = "wasm32"))]
+                        let time = ui.input(|i| i.time) as f32;
+                        if app.ui.contextual_taskbar.is_generating {
+                            let running_job = app.ui.contextual_taskbar.active_job_id.and_then(|jid| app.session.job(talos_photoshop_engine::jobs::JobId(jid)));
+                            // Safety reset if no pending command and no running job remains.
+                            if !app.ui.contextual_taskbar.just_queued && app.ui.contextual_taskbar.pending_cmd.is_none() && running_job.is_none() {
+                                app.ui.contextual_taskbar.is_generating = false;
+                                app.ui.contextual_taskbar.active_job_id = None;
+                                app.ui.contextual_taskbar.active_job_cmd = None;
+                            }
+                            let status_label = running_job
+                                .as_ref()
+                                .filter(|j| !j.message.is_empty() && j.message != j.label)
+                                .map(|j| j.message.as_str())
+                                .unwrap_or("Generating variations...");
+                            let (ic, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                            crate::icons::paint(ui, ic, "sparkles", 14.0, Color32::from_rgb(190, 155, 255));
+                            ui.label(egui::RichText::new(status_label).color(Color32::from_rgb(235, 230, 255)).size(12.0).strong());
+                            let (bar_rect, _) = ui.allocate_exact_size(vec2(140.0, 6.0), Sense::hover());
+                            ui.painter().rect_filled(bar_rect, 3.0, Color32::from_white_alpha(28));
+                            if let Some(frac) = running_job.as_ref().map(|j| j.progress).filter(|f| *f > 0.01) {
+                                let fill_w = (bar_rect.width() * frac.clamp(0.0, 1.0)).max(6.0);
+                                let fill_rect =
+                                    Rect::from_min_max(bar_rect.min, Pos2::new((bar_rect.left() + fill_w).min(bar_rect.right()), bar_rect.bottom()));
+                                ui.painter().rect_filled(fill_rect, 3.0, Color32::from_rgb(98, 150, 255));
+                            }
+                            let beam_w = 52.0;
+                            let cycle = (time * 1.2).fract();
+                            let travel_dist = bar_rect.width() + beam_w;
+                            let beam_x0 = bar_rect.left() - beam_w + cycle * travel_dist;
+                            let clamped_x0 = beam_x0.clamp(bar_rect.left(), bar_rect.right());
+                            let clamped_x1 = (beam_x0 + beam_w).clamp(bar_rect.left(), bar_rect.right());
+                            if clamped_x1 > clamped_x0 {
+                                ui.painter().rect_filled(
+                                    Rect::from_min_max(Pos2::new(clamped_x0, bar_rect.top()), Pos2::new(clamped_x1, bar_rect.bottom())),
+                                    3.0,
+                                    Color32::from_rgb(150, 185, 255),
+                                );
+                            }
                             if ui
                                 .add(
-                                    egui::Button::new(egui::RichText::new("Local AI…").size(11.0).color(Color32::WHITE))
+                                    egui::Button::new(egui::RichText::new("Cancel").size(11.5).color(Color32::WHITE))
                                         .fill(Color32::from_white_alpha(28))
-                                        .corner_radius(4.0),
+                                        .corner_radius(5.0),
                                 )
-                                .on_hover_text("Open Local AI Setup (configure SD WebUI / ComfyUI ports or check ONNX models)")
                                 .clicked()
                             {
-                                crate::generative_setup_ui::open();
+                                if let Some(jid) = app.ui.contextual_taskbar.active_job_id {
+                                    let _ = crate::jobs_ui::cancel(app, talos_photoshop_engine::jobs::JobId(jid));
+                                }
+                                app.ui.contextual_taskbar.is_generating = false;
+                                app.ui.contextual_taskbar.pending_cmd = None;
+                                app.ui.contextual_taskbar.just_queued = false;
+                                app.ui.contextual_taskbar.active_job_id = None;
+                                app.ui.contextual_taskbar.active_job_cmd = None;
                             }
-                            if taskbar_icon_btn(ui, "x", false, "Dismiss error").clicked() {
-                                clear_error = true;
+                            ctx.request_repaint_after(std::time::Duration::from_millis(80));
+                        } else {
+                            match &mode {
+                                TaskbarMode::Default => {
+                                    // Screenshot 5: [Generate image] [Add from device] [AI Studio Tools] [...]
+                                    if taskbar_action_btn(ui, "sparkles", "Generate image", false).clicked() {
+                                        app.ui.contextual_taskbar.prompt_expanded = true;
+                                        app.ui.contextual_taskbar.restyle_open = false;
+                                    }
+                                    if taskbar_action_btn(ui, "file-plus", "Add from device", false).clicked() {
+                                        add_from_device_action = true;
+                                    }
+                                    if taskbar_action_btn(ui, "image", "AI Studio Tools", app.ui.contextual_taskbar.preset_menu_open).clicked() {
+                                        app.ui.contextual_taskbar.preset_menu_open = !app.ui.contextual_taskbar.preset_menu_open;
+                                    }
+                                }
+                                TaskbarMode::Selection => {
+                                    // Screenshot 7: [Generative fill] [Remove] [Refine] [Invert] [Mask] [Edge] [Adjust] [...] [Deselect]
+                                    if taskbar_action_btn(ui, "sparkles", "Generative fill", false).clicked() {
+                                        app.ui.contextual_taskbar.prompt_expanded = true;
+                                        app.ui.contextual_taskbar.restyle_open = false;
+                                    }
+                                    if taskbar_action_btn(ui, "bandage-sparkle", "Remove", false)
+                                        .on_hover_text("Smart Remove object and cast shadow/reflection inside selection")
+                                        .clicked()
+                                    {
+                                        let engine_str = app.ui.contextual_taskbar.engine_param_for_selected_model().to_string();
+                                        let model_id = app.ui.contextual_taskbar.selected_model.clone();
+                                        app.ui.chrome.record_generation("", app.ui.contextual_taskbar.active_model_short_label(), "Remove");
+                                        app.ui.contextual_taskbar.pending_cmd = Some((
+                                            "edit.generativeFill",
+                                            json!({
+                                                "prompt": "",
+                                                "engine": engine_str,
+                                                "model": model_id,
+                                                "newLayer": true,
+                                            }),
+                                        ));
+                                        app.ui.contextual_taskbar.is_generating = true;
+                                        app.ui.contextual_taskbar.just_queued = true;
+                                        app.ui.contextual_taskbar.last_error = None;
+                                        ctx.request_repaint_after(std::time::Duration::from_millis(80));
+                                    }
+
+                                    if taskbar_icon_btn(ui, "brush", false, "Open Select and Mask workspace…").clicked() {
+                                        open_ui_cmd = Some("select.selectAndMask");
+                                    }
+                                    if taskbar_icon_btn(ui, "squares-subtract", false, "Invert Selection").clicked() {
+                                        execute_cmd = Some(("select.inverse", json!({})));
+                                    }
+                                    if taskbar_icon_btn(ui, "layer-mask", false, "Create Layer Mask from Selection").clicked() {
+                                        execute_cmd = Some(("layer.layerMask.revealSelection", json!({})));
+                                    }
+                                    if taskbar_icon_btn(ui, "paint-bucket", false, "Enhance Edge (Hair & Fur Refinement)").clicked() {
+                                        execute_cmd = Some(("select.enhanceEdge", json!({"strength": 75.0, "hairDetail": true})));
+                                    }
+                                    if taskbar_icon_btn(ui, "adjustment-layer", false, "Create Curves Adjustment Layer").clicked() {
+                                        execute_cmd = Some(("layer.newAdjustmentLayer", json!({"kind": "curves"})));
+                                    }
+                                }
+                                TaskbarMode::Crop => {
+                                    draw_reference_controls(
+                                        ui,
+                                        app.ui.contextual_taskbar.reference_image_name.as_deref(),
+                                        &mut pick_ref_action,
+                                        &mut clear_ref_action,
+                                    );
+                                    for ratio in ["16:9", "9:16", "1:1", "4:5"] {
+                                        let active = crop_recompose_aspect == ratio;
+                                        let r_btn = ui.add(
+                                            egui::Button::new(egui::RichText::new(ratio).size(11.0).color(if active {
+                                                Color32::WHITE
+                                            } else {
+                                                Color32::from_white_alpha(205)
+                                            }))
+                                            .fill(if active { t.accent } else { Color32::from_white_alpha(22) })
+                                            .corner_radius(5.0),
+                                        );
+                                        if r_btn.on_hover_text(format!("Frame aspect ratio {ratio} for Recompose")).clicked() {
+                                            recompose_aspect_select = Some(ratio);
+                                        }
+                                    }
+                                    if taskbar_action_btn(ui, "sparkles", "Recompose", false)
+                                        .on_hover_text("Smart Generative Recompose preserving subject proportions")
+                                        .clicked()
+                                    {
+                                        let mut params = build_recompose_params(
+                                            &crop_recompose_aspect,
+                                            &app.ui.contextual_taskbar.prompt,
+                                            app.ui.contextual_taskbar.engine_param_for_selected_model(),
+                                        );
+                                        attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
+                                        app.ui.contextual_taskbar.is_generating = true;
+                                        app.ui.contextual_taskbar.just_queued = true;
+                                        app.ui.contextual_taskbar.last_error = None;
+                                        app.ui.contextual_taskbar.pending_cmd = Some(("image.generativeRecompose", params));
+                                        ctx.request_repaint_after(std::time::Duration::from_millis(80));
+                                    }
+                                    if taskbar_action_btn(ui, "maximize-2", "Generative Expand", true).clicked() {
+                                        let engine_str = app.ui.contextual_taskbar.engine_param_for_selected_model();
+                                        let mut params = json!({
+                                            "prompt": app.ui.contextual_taskbar.prompt,
+                                            "engine": engine_str,
+                                            "model": app.ui.contextual_taskbar.selected_model,
+                                        });
+                                        attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
+                                        app.ui.contextual_taskbar.is_generating = true;
+                                        app.ui.contextual_taskbar.just_queued = true;
+                                        app.ui.contextual_taskbar.last_error = None;
+                                        app.ui.contextual_taskbar.pending_cmd = Some(("edit.generativeExpand", params));
+                                        ctx.request_repaint_after(std::time::Duration::from_millis(80));
+                                    }
+                                    ui.separator();
+                                    if taskbar_action_btn(ui, "check", "Apply", false).clicked() {
+                                        commit_crop_action = true;
+                                    }
+                                    if taskbar_action_btn(ui, "x", "Cancel", false).clicked() {
+                                        cancel_crop_action = true;
+                                    }
+                                }
+                                TaskbarMode::GenerativeLayer { name, is_group } => {
+                                    let short_layer =
+                                        crate::tab_strip::elided(ui, name, egui::FontId::proportional(11.5), Color32::from_white_alpha(210), 138.0);
+                                    let (lr, _) = ui.allocate_exact_size(vec2(short_layer.size().x + 4.0, 22.0), Sense::hover());
+                                    ui.painter().galley(
+                                        Pos2::new(lr.left() + 2.0, lr.center().y - short_layer.size().y / 2.0),
+                                        short_layer,
+                                        Color32::from_white_alpha(210),
+                                    );
+                                    ui.separator();
+
+                                    let cur = app.ui.contextual_taskbar.active_variation;
+                                    let count = app.ui.contextual_taskbar.variations_count.max(1);
+                                    if ui.add_enabled(cur > 0, egui::Button::new("◀").corner_radius(4.0)).clicked() && cur > 0 {
+                                        switch_variation = Some(cur - 1);
+                                    }
+                                    for idx in 0..count {
+                                        let is_active = idx == cur;
+                                        let label_text = format!("{}", idx + 1);
+                                        let btn = if is_active {
+                                            egui::Button::new(egui::RichText::new(&label_text).color(Color32::WHITE).strong())
+                                                .fill(t.accent)
+                                                .stroke(Stroke::new(1.0, Color32::WHITE))
+                                                .corner_radius(4.0)
+                                        } else {
+                                            egui::Button::new(egui::RichText::new(&label_text).color(Color32::from_white_alpha(185)))
+                                                .fill(Color32::from_white_alpha(28))
+                                                .corner_radius(4.0)
+                                        };
+                                        if ui.add(btn).clicked() {
+                                            switch_variation = Some(idx);
+                                        }
+                                    }
+                                    if ui.add_enabled(cur + 1 < count, egui::Button::new("▶").corner_radius(4.0)).clicked() && cur + 1 < count {
+                                        switch_variation = Some(cur + 1);
+                                    }
+
+                                    ui.separator();
+
+                                    draw_model_selector_btn(ui, &mut app.ui.contextual_taskbar, 112.0);
+
+                                    let gen_prompt_edit = ui.add(
+                                        egui::TextEdit::singleline(&mut app.ui.contextual_taskbar.prompt)
+                                            .hint_text("Prompt new variation...")
+                                            .desired_width(142.0)
+                                            .font(egui::TextStyle::Body),
+                                    );
+                                    let gen_enter = gen_prompt_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+
+                                    draw_reference_controls(
+                                        ui,
+                                        app.ui.contextual_taskbar.reference_image_name.as_deref(),
+                                        &mut pick_ref_action,
+                                        &mut clear_ref_action,
+                                    );
+
+                                    if taskbar_action_btn(ui, "sparkles", "Generate", true).clicked() || gen_enter {
+                                        let typed = app.ui.contextual_taskbar.prompt.trim().to_string();
+                                        let edit_existing = !typed.is_empty();
+                                        let engine_str = app.ui.contextual_taskbar.engine_param_for_selected_model();
+                                        let model_id = app.ui.contextual_taskbar.selected_model.clone();
+                                        let fallback_prompt = name
+                                            .strip_prefix("Generative - ")
+                                            .unwrap_or("")
+                                            .trim_end_matches(|c: char| c.is_ascii_digit() || c.is_whitespace())
+                                            .trim();
+                                        let (target_prompt, create_new_layer) = if !edit_existing {
+                                            let p = if fallback_prompt == "Remove" { String::new() } else { fallback_prompt.to_string() };
+                                            (p, false)
+                                        } else {
+                                            (typed, true)
+                                        };
+                                        app.ui.chrome.record_generation(
+                                            &target_prompt,
+                                            app.ui.contextual_taskbar.active_model_short_label(),
+                                            "Generative Variation",
+                                        );
+                                        let mut params = json!({
+                                            "prompt": target_prompt,
+                                            "engine": engine_str,
+                                            "model": model_id,
+                                            "newLayer": create_new_layer,
+                                            "editExisting": edit_existing,
+                                        });
+                                        attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
+                                        app.ui.contextual_taskbar.is_generating = true;
+                                        app.ui.contextual_taskbar.just_queued = true;
+                                        app.ui.contextual_taskbar.last_error = None;
+                                        app.ui.contextual_taskbar.pending_cmd = Some(("edit.generativeFill", params));
+                                        ctx.request_repaint_after(std::time::Duration::from_millis(80));
+                                    }
+
+                                    if !*is_group
+                                        && taskbar_action_btn(ui, "layers", "Edit Content", false)
+                                            .on_hover_text("Split generated image into editable Text, Shape, Subject & Background layers")
+                                            .clicked()
+                                    {
+                                        let params = active_lid.map_or_else(|| json!({}), |l| json!({ "layerId": l.0 }));
+                                        app.ui.contextual_taskbar.is_generating = true;
+                                        app.ui.contextual_taskbar.just_queued = true;
+                                        app.ui.contextual_taskbar.last_error = None;
+                                        app.ui.contextual_taskbar.pending_cmd = Some(("edit.generative.decompose", params));
+                                        ctx.request_repaint();
+                                    }
+
+                                    if taskbar_icon_btn(ui, "scissors", false, "Remove Background (Cutout)").clicked() {
+                                        execute_cmd = Some(("layer.removeBackground", active_lid.map_or_else(|| json!({}), |l| json!({ "layer": l.0 }))));
+                                    }
+                                    if taskbar_icon_btn(ui, "palette", false, "Generative Restyle").clicked() {
+                                        let typed = app.ui.contextual_taskbar.prompt.trim().to_string();
+                                        let p_str = if typed.is_empty() && app.ui.contextual_taskbar.reference_image_uri.is_none() {
+                                            "Impressionist painting".to_string()
+                                        } else {
+                                            typed
+                                        };
+                                        let mut params = build_restyle_params(&app.ui.contextual_taskbar, &p_str, false);
+                                        attach_reference_param(&mut params, app.ui.contextual_taskbar.reference_image_uri.as_deref());
+                                        app.ui.contextual_taskbar.is_generating = true;
+                                        app.ui.contextual_taskbar.just_queued = true;
+                                        app.ui.contextual_taskbar.last_error = None;
+                                        app.ui.contextual_taskbar.pending_cmd = Some(("edit.generativeRestyle", params));
+                                        ctx.request_repaint();
+                                    }
+                                    if active_restyle_meta.is_some()
+                                        && taskbar_icon_btn(
+                                            ui,
+                                            "sliders-horizontal",
+                                            app.ui.contextual_taskbar.restyle_sliders_open,
+                                            "Toggle Restyle Strength & Detail Sliders",
+                                        )
+                                        .clicked()
+                                    {
+                                        app.ui.contextual_taskbar.restyle_sliders_open = !app.ui.contextual_taskbar.restyle_sliders_open;
+                                    }
+                                    if taskbar_icon_btn(ui, "trash", false, "Delete Generative Layer").clicked() {
+                                        execute_cmd = Some(("layer.delete", json!({})));
+                                    }
+                                }
+                                TaskbarMode::SmartObject { name } => {
+                                    let short_layer =
+                                        crate::tab_strip::elided(ui, name, egui::FontId::proportional(11.5), Color32::from_white_alpha(210), 150.0);
+                                    let (lr, _) = ui.allocate_exact_size(vec2(short_layer.size().x + 4.0, 22.0), Sense::hover());
+                                    ui.painter().galley(
+                                        Pos2::new(lr.left() + 2.0, lr.center().y - short_layer.size().y / 2.0),
+                                        short_layer,
+                                        Color32::from_white_alpha(210),
+                                    );
+                                    ui.separator();
+                                    if taskbar_action_btn(ui, "image", "Replace Image…", false)
+                                        .on_hover_text("Swap this Smart Object image with another photo or graphic")
+                                        .clicked()
+                                    {
+                                        open_ui_cmd = Some("layer.smartObjects.replaceContents");
+                                    }
+                                    if taskbar_action_btn(ui, "layers", "Edit Contents", false)
+                                        .on_hover_text("Open Smart Object contents in a separate editable tab")
+                                        .clicked()
+                                    {
+                                        execute_cmd = Some(("layer.smartObjects.editContents", json!({})));
+                                    }
+                                    if taskbar_action_btn(ui, "maximize-2", "Transform", false).on_hover_text("Free Transform (Ctrl+T)").clicked() {
+                                        open_ui_cmd = Some("edit.freeTransform");
+                                    }
+                                    if taskbar_action_btn(ui, "sparkles", "Effects (fx)", false)
+                                        .on_hover_text("Open Layer Styles (Drop Shadow, Glow, Stroke, Color Overlay)")
+                                        .clicked()
+                                    {
+                                        open_ui_cmd = Some("layer.layerStyle.blendingOptions");
+                                    }
+                                }
                             }
-                        });
+                        }
+
+                        if taskbar_icon_btn(ui, "ellipsis", app.ui.contextual_taskbar.menu_open, "More options").clicked() {
+                            app.ui.contextual_taskbar.menu_open = !app.ui.contextual_taskbar.menu_open;
+                        }
+                        if !app.ui.contextual_taskbar.is_generating && mode == TaskbarMode::Selection {
+                            let desel = egui::Button::new(egui::RichText::new("Deselect").size(11.5).color(Color32::WHITE))
+                                .fill(Color32::from_white_alpha(20))
+                                .stroke(Stroke::new(1.0, Color32::from_white_alpha(55)))
+                                .corner_radius(4.0)
+                                .min_size(vec2(66.0, 26.0));
+                            if ui.add(desel).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                                execute_cmd = Some(("select.deselect", json!({})));
+                            }
+                        }
                     });
-            }
-        });
+                }
+            });
+        pill_rect = bar_frame_resp.response.rect;
+
+        // Floating AI Studio Tools / Presets quick menu
+        if app.ui.contextual_taskbar.preset_menu_open {
+            ui.add_space(4.0);
+            egui::Frame::new()
+                .fill(Color32::from_rgb(50, 50, 54))
+                .stroke(Stroke::new(1.0, Color32::from_white_alpha(48)))
+                .corner_radius(6.0)
+                .inner_margin(Margin::symmetric(10, 8))
+                .show(ui, |ui| {
+                    ui.set_width(210.0);
+                    if ui.button("Select Subject").clicked() {
+                        execute_cmd = Some(("select.subject", json!({})));
+                        app.ui.contextual_taskbar.preset_menu_open = false;
+                    }
+                    if ui.button("Remove Background").clicked() {
+                        execute_cmd = Some(("layer.removeBackground", json!({})));
+                        app.ui.contextual_taskbar.preset_menu_open = false;
+                    }
+                    ui.separator();
+                    if ui.button("Neural Filters…").clicked() {
+                        open_ui_cmd = Some("filter.neuralFilters");
+                        app.ui.contextual_taskbar.preset_menu_open = false;
+                    }
+                    if ui.button("Sky Replacement…").clicked() {
+                        open_ui_cmd = Some("edit.skyReplacement");
+                        app.ui.contextual_taskbar.preset_menu_open = false;
+                    }
+                    if ui.button("Relight 3D Layer…").clicked() {
+                        open_ui_cmd = Some("filter.relightLayer");
+                        app.ui.contextual_taskbar.preset_menu_open = false;
+                    }
+                    if ui.button("Generative Upscale 2x–4x…").clicked() {
+                        open_ui_cmd = Some("image.generativeUpscale");
+                        app.ui.contextual_taskbar.preset_menu_open = false;
+                    }
+                });
+        }
+
+        // "..." Bar Options Menu
+        if app.ui.contextual_taskbar.menu_open {
+            ui.add_space(4.0);
+            egui::Frame::new()
+                .fill(Color32::from_rgb(50, 50, 54))
+                .stroke(Stroke::new(1.0, Color32::from_white_alpha(48)))
+                .corner_radius(6.0)
+                .inner_margin(Margin::symmetric(10, 8))
+                .show(ui, |ui| {
+                    ui.set_width(195.0);
+                    let pin_label = if app.ui.contextual_taskbar.pinned { "Unpin Bar Position" } else { "Pin Bar Position" };
+                    if ui.button(pin_label).clicked() {
+                        toggle_pin = true;
+                        app.ui.contextual_taskbar.menu_open = false;
+                    }
+                    if ui.button("Reset Bar Position").clicked() {
+                        reset_pos = true;
+                        app.ui.contextual_taskbar.menu_open = false;
+                    }
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if ui.button("Local AI Setup…").clicked() {
+                        crate::generative_setup_ui::open();
+                        app.ui.contextual_taskbar.menu_open = false;
+                    }
+                    ui.separator();
+                    if ui.button("Hide Contextual Task Bar").clicked() {
+                        hide_bar = true;
+                        app.ui.contextual_taskbar.menu_open = false;
+                    }
+                });
+        }
+
+        // Floating Restyle Sliders card when opened on a Restyle layer
+        if app.ui.contextual_taskbar.restyle_sliders_open
+            && let Some(lid) = active_lid
+            && active_restyle_meta.is_some()
+        {
+            ui.add_space(4.0);
+            egui::Frame::new().fill(pill_bg).stroke(pill_stroke).corner_radius(8.0).inner_margin(Margin::symmetric(12, 8)).show(ui, |ui| {
+                ui.set_width(290.0);
+                let mut s_val = app.ui.contextual_taskbar.restyle_strength;
+                let mut c_val = app.ui.contextual_taskbar.preserve_color;
+                let mut d_val = app.ui.contextual_taskbar.preserve_detail;
+                let prev = (s_val.round(), c_val.round(), d_val.round());
+
+                crate::widgets::slider_row(ui, "Style Strength", &mut s_val, 0.0..=100.0, "%", None);
+                crate::widgets::slider_row(ui, "Preserve Color", &mut c_val, 0.0..=100.0, "%", None);
+                crate::widgets::slider_row(ui, "Preserve Fine Detail", &mut d_val, 0.0..=100.0, "%", None);
+
+                let next = (s_val.round(), c_val.round(), d_val.round());
+                app.ui.contextual_taskbar.restyle_strength = next.0;
+                app.ui.contextual_taskbar.preserve_color = next.1;
+                app.ui.contextual_taskbar.preserve_detail = next.2;
+                if (next.0 - prev.0).abs() >= 0.5 || (next.1 - prev.1).abs() >= 0.5 || (next.2 - prev.2).abs() >= 0.5 {
+                    execute_cmd = Some((
+                        "edit.generative.restyleAdjust",
+                        json!({
+                            "layerId": lid.0,
+                            "styleStrength": next.0,
+                            "preserveColor": next.1,
+                            "preserveDetail": next.2,
+                        }),
+                    ));
+                }
+            });
+        }
+
+        // Floating error toast banner under the taskbar if an error occurred
+        if let Some(err_msg) = &app.ui.contextual_taskbar.last_error {
+            ui.add_space(4.0);
+            egui::Frame::new()
+                .fill(Color32::from_rgba_premultiplied(42, 22, 24, 245))
+                .stroke(Stroke::new(1.0, Color32::from_rgba_premultiplied(240, 90, 90, 180)))
+                .corner_radius(8.0)
+                .inner_margin(Margin::symmetric(12, 6))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
+                        ui.label(egui::RichText::new("!").color(Color32::from_rgb(255, 120, 120)).size(13.0).strong());
+                        ui.label(egui::RichText::new(err_msg).color(Color32::from_rgb(245, 230, 230)).size(11.5));
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if ui
+                            .add(
+                                egui::Button::new(egui::RichText::new("Local AI…").size(11.0).color(Color32::WHITE))
+                                    .fill(Color32::from_white_alpha(28))
+                                    .corner_radius(4.0),
+                            )
+                            .on_hover_text("Open Local AI Setup (configure SD WebUI / ComfyUI ports or check ONNX models)")
+                            .clicked()
+                        {
+                            crate::generative_setup_ui::open();
+                        }
+                        if taskbar_icon_btn(ui, "x", false, "Dismiss error").clicked() {
+                            clear_error = true;
+                        }
+                    });
+                });
+        }
+    });
 
     // === FLOATING "Choose a model" POPOVER (auto-flips above taskbar when near bottom) ===
     if app.ui.contextual_taskbar.model_picker_open {
@@ -1094,11 +1073,7 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
         let space_below = (screen.bottom() - pill_rect.bottom() - 18.0).max(0.0);
         let space_above = (pill_rect.top() - screen.top() - 18.0).max(0.0);
         let open_above = space_below < 320.0 && space_above > space_below;
-        let max_scroll_h = if open_above {
-            (space_above - 96.0).clamp(160.0, 340.0)
-        } else {
-            (space_below - 96.0).clamp(160.0, 340.0)
-        };
+        let max_scroll_h = if open_above { (space_above - 96.0).clamp(160.0, 340.0) } else { (space_below - 96.0).clamp(160.0, 340.0) };
         let popover_pos = if open_above {
             Pos2::new(pill_rect.center().x, (pill_rect.top() - 6.0).max(screen.top() + 8.0))
         } else {
@@ -1116,20 +1091,11 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
                     .stroke(Stroke::new(1.0, Color32::from_white_alpha(55)))
                     .corner_radius(6.0)
                     .inner_margin(Margin::symmetric(14, 12))
-                    .shadow(egui::Shadow {
-                        offset: [0, 8],
-                        blur: 24,
-                        spread: 0,
-                        color: Color32::from_black_alpha(120),
-                    })
+                    .shadow(egui::Shadow { offset: [0, 8], blur: 24, spread: 0, color: Color32::from_black_alpha(120) })
                     .show(ui, |ui| {
                         ui.set_width(318.0);
                         ui.horizontal(|ui| {
-                            ui.label(
-                                egui::RichText::new("Choose a model")
-                                    .font(crate::theme::semibold(13.5))
-                                    .color(Color32::WHITE),
-                            );
+                            ui.label(egui::RichText::new("Choose a model").font(crate::theme::semibold(13.5)).color(Color32::WHITE));
                             ui.add_space((ui.available_width() - 22.0).max(0.0));
                             let (xr, xresp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
                             if xresp.hovered() {
@@ -1154,12 +1120,7 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
                                 let (tr, tresp) = ui.allocate_exact_size(vec2(w, 26.0), Sense::click());
                                 ui.painter().rect_filled(tr, 5.0, bg);
                                 if !on {
-                                    ui.painter().rect_stroke(
-                                        tr,
-                                        5.0,
-                                        Stroke::new(1.0, Color32::from_white_alpha(55)),
-                                        egui::StrokeKind::Inside,
-                                    );
+                                    ui.painter().rect_stroke(tr, 5.0, Stroke::new(1.0, Color32::from_white_alpha(55)), egui::StrokeKind::Inside);
                                 }
                                 let mut tx = tr.left() + 10.0;
                                 if is_server {
@@ -1178,76 +1139,58 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
 
                         ui.add_space(10.0);
 
-                        egui::Frame::new()
-                            .fill(Color32::from_rgb(50, 50, 54))
-                            .corner_radius(5.0)
-                            .inner_margin(Margin::symmetric(10, 8))
-                            .show(ui, |ui| {
-                                let want_server = app.ui.contextual_taskbar.model_picker_tab == 1;
-                                let caption = if want_server {
-                                    "Local FLUX, Qwen & Z-Image (via ComfyUI / SD WebUI)"
-                                } else {
-                                    "Talos Photoshop native offline & auto local engines"
-                                };
-                                ui.label(egui::RichText::new(caption).size(11.0).color(Color32::from_rgb(104, 172, 255)).underline());
-                                ui.add_space(6.0);
+                        egui::Frame::new().fill(Color32::from_rgb(50, 50, 54)).corner_radius(5.0).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
+                            let want_server = app.ui.contextual_taskbar.model_picker_tab == 1;
+                            let caption = if want_server {
+                                "Local FLUX, Qwen & Z-Image (via ComfyUI / SD WebUI)"
+                            } else {
+                                "Talos Photoshop native offline & auto local engines"
+                            };
+                            ui.label(egui::RichText::new(caption).size(11.0).color(Color32::from_rgb(104, 172, 255)).underline());
+                            ui.add_space(6.0);
 
-                                egui::ScrollArea::vertical()
-                                    .id_salt("taskbar_model_picker_scroll")
-                                    .max_height(max_scroll_h)
-                                    .auto_shrink([true, true])
-                                    .show(ui, |ui| {
-                                        for spec in AI_MODELS.iter().filter(|m| m.partner == want_server) {
-                                            let selected = app.ui.contextual_taskbar.selected_model == spec.id;
-                                            let (cr, cresp) = ui.allocate_exact_size(vec2(280.0, 44.0), Sense::click());
-                                            let fill = if selected {
-                                                Color32::from_rgba_premultiplied(78, 84, 98, 235)
-                                            } else if cresp.hovered() {
-                                                Color32::from_white_alpha(24)
-                                            } else {
-                                                Color32::from_white_alpha(10)
-                                            };
-                                            ui.painter().rect_filled(cr, 5.0, fill);
-                                            ui.painter().rect_stroke(
-                                                cr,
-                                                5.0,
-                                                Stroke::new(
-                                                    if selected { 1.4 } else { 1.0 },
-                                                    if selected { t.accent } else { Color32::from_white_alpha(48) },
-                                                ),
-                                                egui::StrokeKind::Inside,
-                                            );
-                                            let badge_rect = Rect::from_center_size(Pos2::new(cr.left() + 20.0, cr.center().y), vec2(18.0, 18.0));
-                                            draw_model_badge(ui, badge_rect, spec.badge);
-                                            let t_gal = crate::tab_strip::elided(
-                                                ui,
-                                                spec.title,
-                                                crate::theme::semibold(11.5),
-                                                Color32::WHITE,
-                                                232.0,
-                                            );
-                                            let s_gal = crate::tab_strip::elided(
-                                                ui,
-                                                spec.subtitle,
-                                                egui::FontId::proportional(10.5),
-                                                Color32::from_white_alpha(175),
-                                                232.0,
-                                            );
-                                            ui.painter().galley(Pos2::new(cr.left() + 38.0, cr.top() + 7.0), t_gal, Color32::WHITE);
-                                            ui.painter().galley(
-                                                Pos2::new(cr.left() + 38.0, cr.top() + 24.0),
-                                                s_gal,
-                                                Color32::from_white_alpha(175),
-                                            );
-                                            cresp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, spec.title));
-                                            if cresp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                                                app.ui.contextual_taskbar.select_model(spec.id);
-                                                app.ui.contextual_taskbar.model_picker_open = false;
-                                            }
-                                            ui.add_space(5.0);
+                            egui::ScrollArea::vertical().id_salt("taskbar_model_picker_scroll").max_height(max_scroll_h).auto_shrink([true, true]).show(
+                                ui,
+                                |ui| {
+                                    for spec in AI_MODELS.iter().filter(|m| m.partner == want_server) {
+                                        let selected = app.ui.contextual_taskbar.selected_model == spec.id;
+                                        let (cr, cresp) = ui.allocate_exact_size(vec2(280.0, 44.0), Sense::click());
+                                        let fill = if selected {
+                                            Color32::from_rgba_premultiplied(78, 84, 98, 235)
+                                        } else if cresp.hovered() {
+                                            Color32::from_white_alpha(24)
+                                        } else {
+                                            Color32::from_white_alpha(10)
+                                        };
+                                        ui.painter().rect_filled(cr, 5.0, fill);
+                                        ui.painter().rect_stroke(
+                                            cr,
+                                            5.0,
+                                            Stroke::new(if selected { 1.4 } else { 1.0 }, if selected { t.accent } else { Color32::from_white_alpha(48) }),
+                                            egui::StrokeKind::Inside,
+                                        );
+                                        let badge_rect = Rect::from_center_size(Pos2::new(cr.left() + 20.0, cr.center().y), vec2(18.0, 18.0));
+                                        draw_model_badge(ui, badge_rect, spec.badge);
+                                        let t_gal = crate::tab_strip::elided(ui, spec.title, crate::theme::semibold(11.5), Color32::WHITE, 232.0);
+                                        let s_gal = crate::tab_strip::elided(
+                                            ui,
+                                            spec.subtitle,
+                                            egui::FontId::proportional(10.5),
+                                            Color32::from_white_alpha(175),
+                                            232.0,
+                                        );
+                                        ui.painter().galley(Pos2::new(cr.left() + 38.0, cr.top() + 7.0), t_gal, Color32::WHITE);
+                                        ui.painter().galley(Pos2::new(cr.left() + 38.0, cr.top() + 24.0), s_gal, Color32::from_white_alpha(175));
+                                        cresp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, spec.title));
+                                        if cresp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                                            app.ui.contextual_taskbar.select_model(spec.id);
+                                            app.ui.contextual_taskbar.model_picker_open = false;
                                         }
-                                    });
-                            });
+                                        ui.add_space(5.0);
+                                    }
+                                },
+                            );
+                        });
                     });
             });
     }
@@ -1286,10 +1229,7 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
         app.ui.contextual_taskbar.active_variation = target_var;
         if let Some(lid) = active_lid {
             app.ui.contextual_taskbar.layer_active_variation.insert(lid.0, target_var);
-            let _ = app.run(
-                "edit.generative.selectVariation",
-                json!({ "layerId": lid.0, "variationIndex": target_var }),
-            );
+            let _ = app.run("edit.generative.selectVariation", json!({ "layerId": lid.0, "variationIndex": target_var }));
         }
     }
 
@@ -1318,11 +1258,7 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
             if let Err(e) = talos_photoshop_codecs::decode(&bytes) {
                 return Err(format!("Cannot decode reference image: {e}"));
             }
-            let base = std::path::Path::new(&name)
-                .file_name()
-                .and_then(|s| s.to_str())
-                .unwrap_or(&name)
-                .to_string();
+            let base = std::path::Path::new(&name).file_name().and_then(|s| s.to_str()).unwrap_or(&name).to_string();
             let b64 = talos_photoshop_paint::tile::b64_encode(&bytes);
             app.ui.contextual_taskbar.reference_image_name = Some(base);
             app.ui.contextual_taskbar.reference_image_uri = Some(format!("data:application/octet-stream;base64,{b64}"));
@@ -1385,10 +1321,7 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
 /// Applies completion state for a generative Contextual Task Bar job (both background and inline).
 fn apply_taskbar_result(app: &mut TalosPhotoshopApp, cmd: &str, val: &serde_json::Value) {
     app.ui.contextual_taskbar.last_error = None;
-    if matches!(
-        cmd,
-        "edit.generativeFill" | "edit.generativeRestyle" | "image.generativeRecompose" | "edit.generativeExpand"
-    ) {
+    if matches!(cmd, "edit.generativeFill" | "edit.generativeRestyle" | "image.generativeRecompose" | "edit.generativeExpand") {
         app.ui.contextual_taskbar.prompt.clear();
     }
     if cmd == "image.generativeRecompose" {
@@ -1446,19 +1379,11 @@ fn build_restyle_params(state: &ContextualTaskbarState, prompt: &str, new_layer:
 
 /// Outlined / primary action button with a crisp vector icon (`[icon Label]`) for the Contextual Task Bar.
 fn taskbar_action_btn(ui: &mut egui::Ui, icon_name: &str, label: &str, primary: bool) -> egui::Response {
-    let gal = ui.painter().layout_no_wrap(
-        label.into(),
-        crate::theme::semibold(11.5),
-        Color32::WHITE,
-    );
+    let gal = ui.painter().layout_no_wrap(label.into(), crate::theme::semibold(11.5), Color32::WHITE);
     let w = 26.0 + gal.size().x + 10.0;
     let (r, resp) = ui.allocate_exact_size(vec2(w, 26.0), Sense::click());
     let fill = if primary {
-        if resp.hovered() {
-            Color32::from_rgb(56, 126, 245)
-        } else {
-            Color32::from_rgb(38, 108, 228)
-        }
+        if resp.hovered() { Color32::from_rgb(56, 126, 245) } else { Color32::from_rgb(38, 108, 228) }
     } else if resp.hovered() {
         Color32::from_white_alpha(34)
     } else {
@@ -1473,11 +1398,7 @@ fn taskbar_action_btn(ui: &mut egui::Ui, icon_name: &str, label: &str, primary: 
     );
     let ic_r = Rect::from_center_size(Pos2::new(r.left() + 13.0, r.center().y), vec2(14.0, 14.0));
     crate::icons::paint(ui, ic_r, icon_name, 13.0, Color32::WHITE);
-    ui.painter().galley(
-        Pos2::new(r.left() + 24.0, r.center().y - gal.size().y / 2.0),
-        gal,
-        Color32::WHITE,
-    );
+    ui.painter().galley(Pos2::new(r.left() + 24.0, r.center().y - gal.size().y / 2.0), gal, Color32::WHITE);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -1486,11 +1407,7 @@ fn taskbar_action_btn(ui: &mut egui::Ui, icon_name: &str, label: &str, primary: 
 fn taskbar_icon_btn(ui: &mut egui::Ui, icon_name: &str, active: bool, tooltip: &str) -> egui::Response {
     let (r, resp) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::click());
     if active || resp.hovered() {
-        ui.painter().rect_filled(
-            r,
-            4.0,
-            if active { Color32::from_rgb(56, 118, 232) } else { Color32::from_white_alpha(30) },
-        );
+        ui.painter().rect_filled(r, 4.0, if active { Color32::from_rgb(56, 118, 232) } else { Color32::from_white_alpha(30) });
     }
     crate::icons::paint(ui, r, icon_name, 14.0, Color32::WHITE);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tooltip));
@@ -1503,11 +1420,7 @@ pub fn pick_image_file_for_ai(app: &mut TalosPhotoshopApp) -> Option<String> {
         if bytes.len() > (32 << 20) {
             return Err("Uploaded image exceeds 32 MiB limit".into());
         }
-        let base = std::path::Path::new(&name)
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or(&name)
-            .to_string();
+        let base = std::path::Path::new(&name).file_name().and_then(|s| s.to_str()).unwrap_or(&name).to_string();
         let b64 = talos_photoshop_paint::tile::b64_encode(&bytes);
         app.ui.contextual_taskbar.reference_image_name = Some(base.clone());
         app.ui.contextual_taskbar.reference_image_uri = Some(format!("data:application/octet-stream;base64,{b64}"));
@@ -1543,32 +1456,17 @@ fn attach_reference_param(params: &mut serde_json::Value, ref_uri: Option<&str>)
 }
 
 /// Draw the Reference Image button or attached reference pill chip (vector `"image"` icon + `"x"` clear).
-fn draw_reference_controls(
-    ui: &mut egui::Ui,
-    ref_name: Option<&str>,
-    pick_ref: &mut bool,
-    clear_ref: &mut bool,
-) {
+fn draw_reference_controls(ui: &mut egui::Ui, ref_name: Option<&str>, pick_ref: &mut bool, clear_ref: &mut bool) {
     if let Some(name) = ref_name {
         let short_name: String = name.chars().take(12).collect();
-        let label = if name.chars().count() > 12 {
-            format!("{short_name}…")
-        } else {
-            short_name
-        };
-        if taskbar_action_btn(ui, "image", &label, false)
-            .on_hover_text(format!("Reference Image: {name} (click to replace)"))
-            .clicked()
-        {
+        let label = if name.chars().count() > 12 { format!("{short_name}…") } else { short_name };
+        if taskbar_action_btn(ui, "image", &label, false).on_hover_text(format!("Reference Image: {name} (click to replace)")).clicked() {
             *pick_ref = true;
         }
         if taskbar_icon_btn(ui, "x", false, "Clear Reference Image").clicked() {
             *clear_ref = true;
         }
-    } else if taskbar_action_btn(ui, "image", "Ref", false)
-        .on_hover_text("Attach Reference Image to guide style, lighting & colours")
-        .clicked()
-    {
+    } else if taskbar_action_btn(ui, "image", "Ref", false).on_hover_text("Attach Reference Image to guide style, lighting & colours").clicked() {
         *pick_ref = true;
     }
 }
@@ -1594,16 +1492,8 @@ fn draw_model_badge(ui: &mut egui::Ui, rect: Rect, badge: &str) {
             crate::icons::paint(ui, rect, "sparkles", 13.5, Color32::WHITE);
         }
         other => {
-            let gal = ui.painter().layout_no_wrap(
-                other.into(),
-                crate::theme::semibold(11.5),
-                Color32::WHITE,
-            );
-            ui.painter().galley(
-                Pos2::new(rect.center().x - gal.size().x / 2.0, rect.center().y - gal.size().y / 2.0),
-                gal,
-                Color32::WHITE,
-            );
+            let gal = ui.painter().layout_no_wrap(other.into(), crate::theme::semibold(11.5), Color32::WHITE);
+            ui.painter().galley(Pos2::new(rect.center().x - gal.size().x / 2.0, rect.center().y - gal.size().y / 2.0), gal, Color32::WHITE);
         }
     }
 }
@@ -1612,35 +1502,12 @@ fn draw_model_badge(ui: &mut egui::Ui, rect: Rect, badge: &str) {
 fn draw_model_selector_btn(ui: &mut egui::Ui, state: &mut ContextualTaskbarState, width: f32) {
     let mspec = state.active_model_spec();
     let (mr, mresp) = ui.allocate_exact_size(vec2(width, 26.0), Sense::click());
-    ui.painter().rect_filled(
-        mr,
-        4.0,
-        if state.model_picker_open || mresp.hovered() {
-            Color32::from_white_alpha(42)
-        } else {
-            Color32::from_white_alpha(26)
-        },
-    );
-    ui.painter().rect_stroke(
-        mr,
-        4.0,
-        Stroke::new(1.0, Color32::from_white_alpha(48)),
-        egui::StrokeKind::Inside,
-    );
+    ui.painter().rect_filled(mr, 4.0, if state.model_picker_open || mresp.hovered() { Color32::from_white_alpha(42) } else { Color32::from_white_alpha(26) });
+    ui.painter().rect_stroke(mr, 4.0, Stroke::new(1.0, Color32::from_white_alpha(48)), egui::StrokeKind::Inside);
     let badge_r = Rect::from_center_size(Pos2::new(mr.left() + 13.0, mr.center().y), vec2(15.0, 15.0));
     draw_model_badge(ui, badge_r, mspec.badge);
-    let name_g = crate::tab_strip::elided(
-        ui,
-        mspec.short_label,
-        egui::FontId::proportional(11.5),
-        Color32::from_white_alpha(235),
-        (width - 42.0).max(32.0),
-    );
-    ui.painter().galley(
-        Pos2::new(mr.left() + 25.0, mr.center().y - name_g.size().y / 2.0),
-        name_g,
-        Color32::from_white_alpha(235),
-    );
+    let name_g = crate::tab_strip::elided(ui, mspec.short_label, egui::FontId::proportional(11.5), Color32::from_white_alpha(235), (width - 42.0).max(32.0));
+    ui.painter().galley(Pos2::new(mr.left() + 25.0, mr.center().y - name_g.size().y / 2.0), name_g, Color32::from_white_alpha(235));
     let chev = Rect::from_center_size(Pos2::new(mr.right() - 11.0, mr.center().y), vec2(12.0, 12.0));
     crate::icons::paint(ui, chev, "chevron-down", 11.0, Color32::from_white_alpha(200));
     mresp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Choose a model"));
@@ -1723,7 +1590,7 @@ fn compute_anchor_position(app: &TalosPhotoshopApp, mode: &TaskbarMode, canvas_b
                 default_bottom_pos
             }
         }
-        TaskbarMode::GenerativeLayer { .. } | TaskbarMode::Default => default_bottom_pos,
+        TaskbarMode::GenerativeLayer { .. } | TaskbarMode::SmartObject { .. } | TaskbarMode::Default => default_bottom_pos,
     };
 
     // Keep the taskbar comfortably within the visible canvas frame without panicking on narrow panels.
@@ -1769,10 +1636,7 @@ mod tests {
     fn taskbar_position_clamping_respects_canvas_bounds() {
         let bounds = Rect::from_min_size(Pos2::new(100.0, 50.0), Vec2::new(800.0, 600.0));
         let far_off = Pos2::new(50.0, 10.0);
-        let clamped = Pos2::new(
-            far_off.x.clamp(bounds.left() + 180.0, bounds.right() - 180.0),
-            far_off.y.clamp(bounds.top() + 20.0, bounds.bottom() - 48.0),
-        );
+        let clamped = Pos2::new(far_off.x.clamp(bounds.left() + 180.0, bounds.right() - 180.0), far_off.y.clamp(bounds.top() + 20.0, bounds.bottom() - 48.0));
         assert!(bounds.contains(clamped));
         assert_eq!(clamped.x, 280.0);
         assert_eq!(clamped.y, 70.0);
@@ -1867,12 +1731,7 @@ mod tests {
 
     #[test]
     fn restyle_and_recompose_params_build_cleanly() {
-        let st = ContextualTaskbarState {
-            restyle_strength: 82.0,
-            preserve_color: 40.0,
-            preserve_detail: 65.0,
-            ..Default::default()
-        };
+        let st = ContextualTaskbarState { restyle_strength: 82.0, preserve_color: 40.0, preserve_detail: 65.0, ..Default::default() };
         let rp = build_restyle_params(&st, "Anime Studio", true);
         assert_eq!(rp["prompt"], "Anime Studio");
         assert_eq!(rp["styleStrength"], 82);
@@ -1997,4 +1856,3 @@ mod tests {
         assert_eq!(app.ui.contextual_taskbar.prompt, "keep on cancel", "cancelled generation preserves prompt");
     }
 }
-

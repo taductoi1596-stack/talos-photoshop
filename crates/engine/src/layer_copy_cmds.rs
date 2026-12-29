@@ -10,10 +10,10 @@
 
 use std::collections::{HashMap, HashSet};
 
+use serde_json::{Value, json};
 use talos_photoshop_color::ColorMode;
 use talos_photoshop_doc::{Document, LayerContent, LayerId, SmartContentsId};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

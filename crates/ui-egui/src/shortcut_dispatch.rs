@@ -319,13 +319,13 @@ fn clip_key_command(app: &TalosPhotoshopApp, id: String) -> String {
 
 /// Why `id` can't run now (the engine's reason when it has one).
 pub fn disabled_reason(app: &TalosPhotoshopApp, id: &str) -> String {
-    talos_photoshop_engine::commands::find(id).and_then(|_| app.session.disabled_reason_with(id, &app.with_mask_target(id, serde_json::Value::Null))).unwrap_or_else(
-        || match id {
+    talos_photoshop_engine::commands::find(id)
+        .and_then(|_| app.session.disabled_reason_with(id, &app.with_mask_target(id, serde_json::Value::Null)))
+        .unwrap_or_else(|| match id {
             "tools.decreaseBrushHardness" | "tools.increaseBrushHardness" => "the current tool has no brush tip".into(),
             _ if app.session.active().is_none() => "no document open".into(),
             _ => "not available in the current state".into(),
-        },
-    )
+        })
 }
 
 fn label(id: &str) -> String {

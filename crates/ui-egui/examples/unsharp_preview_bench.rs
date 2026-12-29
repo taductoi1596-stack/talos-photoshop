@@ -1,11 +1,11 @@
 //! Synthetic existing preview workload, including proxy creation, command/history and CPU
 //! flattening. Excludes scheduling, egui frames, display conversion, GPU upload/presentation.
+use serde_json::json;
+use std::time::Instant;
 use talos_photoshop_color::{Color, ColorMode, SampleType};
 use talos_photoshop_doc::{Document, LayerContent};
 use talos_photoshop_geom::{Rect, Size};
 use talos_photoshop_ui_egui::{filter_dialog, proxy};
-use serde_json::json;
-use std::time::Instant;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let n = |key: &str, default| std::env::var(key).ok().and_then(|s| s.parse::<u32>().ok()).unwrap_or(default);

@@ -5,11 +5,11 @@
 mod fixture;
 
 use fixture::{Marker, document};
+use serde_json::json;
 use talos_photoshop_affinity::synth::Method;
 use talos_photoshop_doc::{LayerContent, LayerId};
 use talos_photoshop_engine::{Session, file_cmds::open_bytes_as};
 use talos_photoshop_geom::{Point, Rect};
-use serde_json::json;
 
 fn state(s: &Session, id: LayerId) -> (Rect, Point) {
     let layer = s.active().unwrap().doc.layer(id).unwrap();

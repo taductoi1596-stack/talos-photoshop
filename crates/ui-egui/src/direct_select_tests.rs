@@ -3,9 +3,9 @@
 //! is a tool of its own, in the Pen's flyout.
 
 use egui::Modifiers;
+use serde_json::json;
 use talos_photoshop_doc::vector::Path;
 use talos_photoshop_geom::Point;
-use serde_json::json;
 
 use super::{Drag, PathRef};
 use crate::TalosPhotoshopApp;

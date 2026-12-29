@@ -5,10 +5,10 @@
 //! turns pointer gestures into them.
 
 use egui::{Color32, Rect, Stroke, vec2};
-use talos_photoshop_doc::slices::{self, ResolvedSlice};
-use talos_photoshop_doc::{Document, SliceOrigin};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use talos_photoshop_doc::slices::{self, ResolvedSlice};
+use talos_photoshop_doc::{Document, SliceOrigin};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};

@@ -7,9 +7,9 @@
 //! content bounds (artboards: of the board), so applying a comp moves a layer by the difference
 //! between that and where it is now.
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_color::{BlendMode, Color};
 use talos_photoshop_geom::Rect;
-use serde::{Deserialize, Serialize};
 
 use crate::{Document, Effects, Layer, LayerContent, LayerId};
 

@@ -9,8 +9,8 @@
 //! (`canvas::ensure_filter_preview`), unchanged.
 
 use egui::{Color32, Rect, Sense, Stroke, Vec2, pos2, vec2};
-use talos_photoshop_doc::Document;
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::Document;
 
 use crate::TalosPhotoshopApp;
 use crate::filter_dialog::FilterPreviewKey;

@@ -16,9 +16,9 @@ use std::io::Write as _;
 
 mod windows_marks;
 
+use serde_json::{Value, json};
 use talos_photoshop_color::ColorMode;
 use talos_photoshop_doc::{Document, LayerContent, SmartSource};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::file_cmds::{file_name, join, native_doc, read_file, stem, write_file};
@@ -586,13 +586,7 @@ fn print_separations(doc: &Document, p: &Value, cmd: &str) -> Result<(Vec<PrintP
         plate_names.push(name);
         pages.push(PrintPage {
             paper: (pw, ph),
-            image: PrintImage {
-                width: w_px,
-                height: h_px,
-                channels: 1,
-                data,
-                icc: None,
-            },
+            image: PrintImage { width: w_px, height: h_px, channels: 1, data, icc: None },
             rect: (x, y, w, h),
             marks: marks_sep,
             description: description.clone(),

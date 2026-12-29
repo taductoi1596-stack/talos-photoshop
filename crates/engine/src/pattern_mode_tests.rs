@@ -5,8 +5,8 @@
 //! gradient fills).
 
 use crate::Session;
-use talos_photoshop_doc::ColorMode;
 use serde_json::json;
+use talos_photoshop_doc::ColorMode;
 
 /// Defines a blue-and-yellow RGB pattern from a scratch document and returns its id.
 fn colour_pattern(s: &mut Session) -> String {

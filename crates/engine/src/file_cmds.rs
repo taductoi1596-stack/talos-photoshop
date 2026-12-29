@@ -10,12 +10,12 @@
 
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::resample::{Resample, resize_surface, translate_surface};
 use talos_photoshop_color::{ColorMode, PixelFormat};
 use talos_photoshop_doc::{Affine, Document, Layer, LayerContent, LayerId, SmartObject, SmartSource};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, from_rgba_into};
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, layer_param};
 use crate::{EngineError, Result, Session};
@@ -523,7 +523,8 @@ pub fn place_bytes(s: &mut Session, name: &str, bytes: Vec<u8>, linked: Option<S
     let fmt = d.doc.pixel_format();
     let vector = talos_photoshop_io::svg::is_svg(&bytes);
     let max_svg_group_depth = s.prefs().file_handling.rasterize_svg_groups_deeper_than as usize;
-    let imported = talos_photoshop_io::import_with_svg_group_depth(name, &bytes, max_svg_group_depth).map_err(|e| EngineError::Other(format!("{name}: {e}")))?;
+    let imported =
+        talos_photoshop_io::import_with_svg_group_depth(name, &bytes, max_svg_group_depth).map_err(|e| EngineError::Other(format!("{name}: {e}")))?;
     if imported.preview_only {
         return Err(EngineError::Other(format!(
             "{name}: only this Affinity file's embedded preview could be read; open it with File › Open to see the warning, or export PSD or PNG from Affinity before using it here"
@@ -1175,8 +1176,11 @@ fn batch(s: &mut Session, p: &Value) -> Result<Value> {
         None => inputs
             .iter()
             .map(|BatchInput { path, rel_dir }| {
-                let ext =
-                    if format == "same" { path.rsplit('.').next().unwrap_or("png").to_ascii_lowercase() } else { format.trim_start_matches('.').to_ascii_lowercase() };
+                let ext = if format == "same" {
+                    path.rsplit('.').next().unwrap_or("png").to_ascii_lowercase()
+                } else {
+                    format.trim_start_matches('.').to_ascii_lowercase()
+                };
                 (path.as_str(), join(&join(&output, rel_dir), &format!("{}{}.{ext}", stem(path), "")))
             })
             .collect(),
@@ -1865,5 +1869,21 @@ mod aces_exr_tests {
         open_bytes_as(&mut s, "shot.exr", &bytes, None, None).unwrap();
         let d = &s.active().unwrap().doc;
         assert_eq!(d.icc_profile.as_deref().map(|v| v.as_slice()), Some(aces.as_slice()));
+    }
+
+    #[test]
+    fn allocation_failpoint_leaves_document_unchanged_on_save_and_import() {
+        let mut s = Session::new();
+        s.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
+        let rev_before = s.active().unwrap().revision;
+        crate::allocation::fail_next_for_test();
+        let err = encode(&s.active().unwrap().doc, "out.psd", SaveOpts::default()).unwrap_err();
+        assert!(err.to_string().contains("not enough memory"), "{err}");
+        assert_eq!(s.active().unwrap().revision, rev_before);
+
+        crate::allocation::fail_next_for_test();
+        let err = open_bytes_as(&mut s, "fail.psd", b"8BPS", None, None).unwrap_err();
+        assert!(err.to_string().contains("not enough memory"), "{err}");
+        assert_eq!(s.documents().len(), 1);
     }
 }

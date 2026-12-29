@@ -2,10 +2,10 @@
 //! embedded preview only as a warned fallback that keeps its pixels and alpha; never written back.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use talos_photoshop_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
-use talos_photoshop_io::{ExportOptions, export, import};
 use proptest::prelude::*;
 use std::io::Write as _;
+use talos_photoshop_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
+use talos_photoshop_io::{ExportOptions, export, import};
 
 fn png() -> Vec<u8> {
     let img = Image::from_raw(2, 1, ChannelLayout::Rgba, SampleType::U8, vec![220, 40, 60, 255, 0, 0, 0, 0]).unwrap();

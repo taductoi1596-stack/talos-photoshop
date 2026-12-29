@@ -4,8 +4,8 @@
 //! Groups hold pattern **ids**. Library patterns that are in no group (newly defined or imported)
 //! are shown in a trailing "Patterns" group; ids whose pattern was deleted are dropped.
 
-use talos_photoshop_doc::{Fill, LayerContent};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Fill, LayerContent};
 
 use super::{Group, always, bad, edit_groups, group_index, req_str, str_param};
 use crate::commands::CommandSpec;

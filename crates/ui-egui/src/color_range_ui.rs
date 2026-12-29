@@ -14,8 +14,8 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use egui::{Color32, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
-use talos_photoshop_doc::{DocId, Document};
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::{DocId, Document};
 
 use crate::TalosPhotoshopApp;
 use crate::state::DialogKind;

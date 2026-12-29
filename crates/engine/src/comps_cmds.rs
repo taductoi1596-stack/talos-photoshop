@@ -6,11 +6,11 @@
 //! so every change here is one undoable history step. Commands that act on "the" comp take
 //! `"comp": id | name` and default to the comp applied (or created) last.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::comps::{capture_states, layer_position, next_comp_id};
 use talos_photoshop_doc::{CompLayerState, Document, Layer, LayerComp, LayerContent, LayerId};
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::file_cmds::{SaveOpts, encode, f64_param, join, native_doc, sanitize, save_doc, stem, str_param, write_file};

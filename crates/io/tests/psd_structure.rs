@@ -71,7 +71,8 @@ fn assert_structurally_equal(a: &PsdFile, b: &PsdFile) {
             continue;
         }
         // Pixels: compare every channel over the union of both rects.
-        let u = |r: talos_photoshop_psd::Rect, s: talos_photoshop_psd::Rect| (r.left.min(s.left), r.top.min(s.top), r.right.max(s.right), r.bottom.max(s.bottom));
+        let u =
+            |r: talos_photoshop_psd::Rect, s: talos_photoshop_psd::Rect| (r.left.min(s.left), r.top.min(s.top), r.right.max(s.right), r.bottom.max(s.bottom));
         let mut ids: Vec<i16> = (-1..cc).collect();
         if ra.layer_mask().is_some() && (ra.channel(-2).is_some() || ra.channel(-3).is_some()) {
             ids.push(-2);
@@ -437,7 +438,12 @@ fn text_and_smart_detected() {
 
 #[test]
 fn guides_and_alpha_names_roundtrip() {
-    let mut d = talos_photoshop_doc::Document::new("g", talos_photoshop_geom::Size::new(8, 8), talos_photoshop_color::ColorMode::Rgb, talos_photoshop_color::SampleType::U8);
+    let mut d = talos_photoshop_doc::Document::new(
+        "g",
+        talos_photoshop_geom::Size::new(8, 8),
+        talos_photoshop_color::ColorMode::Rgb,
+        talos_photoshop_color::SampleType::U8,
+    );
     d.guides.horizontal = vec![1.0, 2.5];
     d.guides.vertical = vec![7.03125];
     for name in ["Spot \u{e9}", "Alpha 2"] {

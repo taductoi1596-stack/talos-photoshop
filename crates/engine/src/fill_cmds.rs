@@ -5,10 +5,10 @@
 //! transparency. The selection (or the whole canvas) is filled, as one history step ("Fill").
 //! Every parameter is validated: a bad one is an error, never a panic.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::BlendMode;
 use talos_photoshop_geom::{Rect, TILE_SIZE};
 use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
-use serde_json::{Value, json};
 
 use crate::commands::{blend_from_str, color_param, layer_param};
 use crate::{EngineError, Result, Session};

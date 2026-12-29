@@ -79,7 +79,8 @@ fn platform_writer_receives_resized_image_at_every_depth() {
         assert_eq!(files[0].0, "download.png");
         assert_eq!(r["files"], json!(["download.png"]));
         assert_eq!(r["bytes"].as_u64(), Some(files[0].1.len() as u64));
-        let img = talos_photoshop_codecs::decode(&files[0].1).unwrap().convert(talos_photoshop_codecs::ChannelLayout::Rgba, talos_photoshop_codecs::SampleType::U8);
+        let img =
+            talos_photoshop_codecs::decode(&files[0].1).unwrap().convert(talos_photoshop_codecs::ChannelLayout::Rgba, talos_photoshop_codecs::SampleType::U8);
         assert_eq!(img.dimensions(), (32, 24), "{depth}-bit document");
         let i = (8 * 32 + 8) * 4;
         assert_eq!(&img.data()[i..i + 4], &[255, 0, 0, 255]);

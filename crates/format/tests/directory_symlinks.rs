@@ -34,10 +34,10 @@ fn directory_cleanup_preserves_unrelated_zst_files() {
 #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
 mod permissions {
     use super::*;
-    use talos_photoshop_format::load_path;
-    use talos_photoshop_raster::Rgba8Image;
     use std::os::unix::fs::{PermissionsExt, symlink};
     use std::path::{Path, PathBuf};
+    use talos_photoshop_format::load_path;
+    use talos_photoshop_raster::Rgba8Image;
 
     struct RestoreMode {
         path: PathBuf,

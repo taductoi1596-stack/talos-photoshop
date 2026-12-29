@@ -2,10 +2,10 @@
 //! layer happens to be active (#466 for smart filters, generalised): a script, action or agent can
 //! Replace Contents or Rasterize a smart object while another layer is selected.
 
+use serde_json::json;
 use talos_photoshop_doc::{LayerContent, LayerId};
 use talos_photoshop_engine::{EngineError, Session};
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 /// A smart object (blue) under a plain pixel layer, which is active.
 fn session() -> (Session, u64, u64) {

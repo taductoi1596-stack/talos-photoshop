@@ -30,12 +30,7 @@ pub struct UpscaleParams {
 
 impl Default for UpscaleParams {
     fn default() -> Self {
-        Self {
-            scale: 2.0,
-            denoise_jpeg: 0.35,
-            sharpen: 0.40,
-            preserve_detail: 0.70,
-        }
+        Self { scale: 2.0, denoise_jpeg: 0.35, sharpen: 0.40, preserve_detail: 0.70 }
     }
 }
 
@@ -97,13 +92,7 @@ fn patch_luma(buf: &[f32], w: usize, h: usize, ch: usize, alpha_ch: Option<usize
 }
 
 /// Edge-preserving bilateral + 8x8 DCT grid boundary deblocking over a local input patch.
-fn deblock_patch(
-    src: &[f32],
-    dims: (usize, usize, usize),
-    alpha_ch: Option<usize>,
-    amount: f32,
-    origin: (i32, i32),
-) -> Vec<f32> {
+fn deblock_patch(src: &[f32], dims: (usize, usize, usize), alpha_ch: Option<usize>, amount: f32, origin: (i32, i32)) -> Vec<f32> {
     let (w, h, ch) = dims;
     let (global_x0, global_y0) = origin;
     let mut out = src.to_vec();
@@ -208,10 +197,8 @@ fn render_upscale_tile(
             let fx = lx - ix as f32;
 
             // Local structure orientation around (ix, iy)
-            let gxx = patch_luma(patch, patch_w, patch_h, ch, alpha_ch, ix + 1, iy)
-                - patch_luma(patch, patch_w, patch_h, ch, alpha_ch, ix - 1, iy);
-            let gyy = patch_luma(patch, patch_w, patch_h, ch, alpha_ch, ix, iy + 1)
-                - patch_luma(patch, patch_w, patch_h, ch, alpha_ch, ix, iy - 1);
+            let gxx = patch_luma(patch, patch_w, patch_h, ch, alpha_ch, ix + 1, iy) - patch_luma(patch, patch_w, patch_h, ch, alpha_ch, ix - 1, iy);
+            let gyy = patch_luma(patch, patch_w, patch_h, ch, alpha_ch, ix, iy + 1) - patch_luma(patch, patch_w, patch_h, ch, alpha_ch, ix, iy - 1);
             let grad2 = gxx * gxx + gyy * gyy;
             let edge_strength = (grad2.sqrt() * 3.0).clamp(0.0, 1.0) * preserve;
             let (tx_dir, ty_dir) = if grad2 > 1e-6 {
@@ -232,21 +219,13 @@ fn render_upscale_tile(
                 let rad: isize = if is_alpha { 1 } else { 2 };
                 for ky in -rad..=rad + 1 {
                     let dy = ky as f32 - fy;
-                    let wy_base = if is_alpha {
-                        (1.0 - dy.abs()).max(0.0)
-                    } else {
-                        lanczos3(dy)
-                    };
+                    let wy_base = if is_alpha { (1.0 - dy.abs()).max(0.0) } else { lanczos3(dy) };
                     if wy_base.abs() < 1e-6 {
                         continue;
                     }
                     for kx in -rad..=rad + 1 {
                         let dx = kx as f32 - fx;
-                        let wx_base = if is_alpha {
-                            (1.0 - dx.abs()).max(0.0)
-                        } else {
-                            lanczos3(dx)
-                        };
+                        let wx_base = if is_alpha { (1.0 - dx.abs()).max(0.0) } else { lanczos3(dx) };
                         if wx_base.abs() < 1e-6 {
                             continue;
                         }
@@ -326,28 +305,17 @@ pub fn upscale_tiled(
     if src_w == 0 || src_h == 0 || ch == 0 || dst_w == 0 || dst_h == 0 {
         return Err("upscale dimensions and channel count must be positive".into());
     }
-    let expected_src = src_w
-        .checked_mul(src_h)
-        .and_then(|n| n.checked_mul(ch))
-        .ok_or_else(|| "source upscale buffer dimensions overflow".to_string())?;
+    let expected_src = src_w.checked_mul(src_h).and_then(|n| n.checked_mul(ch)).ok_or_else(|| "source upscale buffer dimensions overflow".to_string())?;
     if src.len() < expected_src {
         return Err(format!("source buffer too short: expected {expected_src}, got {}", src.len()));
     }
-    let dst_px = dst_w
-        .checked_mul(dst_h)
-        .ok_or_else(|| "destination upscale pixel count overflows".to_string())?;
+    let dst_px = dst_w.checked_mul(dst_h).ok_or_else(|| "destination upscale pixel count overflows".to_string())?;
     if dst_px > MAX_UPSCALE_PIXELS {
         return Err(format!("destination upscale exceeds {MAX_UPSCALE_PIXELS} pixels"));
     }
-    let dst_len = dst_px
-        .checked_mul(ch)
-        .ok_or_else(|| "destination upscale buffer length overflows".to_string())?;
+    let dst_len = dst_px.checked_mul(ch).ok_or_else(|| "destination upscale buffer length overflows".to_string())?;
 
-    let deblocked = if params.denoise_jpeg > 0.005 {
-        Some(deblock_patch(src, (src_w, src_h, ch), alpha_ch, params.denoise_jpeg, (0, 0)))
-    } else {
-        None
-    };
+    let deblocked = if params.denoise_jpeg > 0.005 { Some(deblock_patch(src, (src_w, src_h, ch), alpha_ch, params.denoise_jpeg, (0, 0))) } else { None };
     let clean_src = deblocked.as_deref().unwrap_or(src);
 
     let tiles_x = dst_w.div_ceil(OUT_TILE);
@@ -360,24 +328,7 @@ pub fn upscale_tiled(
         let y0 = ty * OUT_TILE;
         let tw = (dst_w - x0).min(OUT_TILE);
         let th = (dst_h - y0).min(OUT_TILE);
-        render_upscale_tile(
-            clean_src,
-            src_w,
-            src_h,
-            0,
-            0,
-            src_w,
-            src_h,
-            ch,
-            alpha_ch,
-            x0,
-            y0,
-            tw,
-            th,
-            dst_w,
-            dst_h,
-            params,
-        )
+        render_upscale_tile(clean_src, src_w, src_h, 0, 0, src_w, src_h, ch, alpha_ch, x0, y0, tw, th, dst_w, dst_h, params)
     });
 
     let mut out = vec![0.0f32; dst_len];
@@ -402,19 +353,11 @@ pub fn upscale_tiled(
 
 /// Upscales a [`Surface`] bounded by `src_bounds` into a fresh `dst_w x dst_h` [`Surface`]
 /// (anchored at `(0, 0)`) tile by tile without allocating a full-image float buffer.
-pub fn upscale_surface(
-    src: &Surface,
-    src_bounds: Rect,
-    dst_w: u32,
-    dst_h: u32,
-    params: &UpscaleParams,
-) -> Result<Surface, String> {
+pub fn upscale_surface(src: &Surface, src_bounds: Rect, dst_w: u32, dst_h: u32, params: &UpscaleParams) -> Result<Surface, String> {
     if src_bounds.is_empty() || dst_w == 0 || dst_h == 0 {
         return Err("upscale surface requires non-empty source and destination bounds".into());
     }
-    let dst_px = (dst_w as usize)
-        .checked_mul(dst_h as usize)
-        .ok_or_else(|| "upscale surface size overflow".to_string())?;
+    let dst_px = (dst_w as usize).checked_mul(dst_h as usize).ok_or_else(|| "upscale surface size overflow".to_string())?;
     if dst_px > MAX_UPSCALE_PIXELS {
         return Err(format!("upscale surface exceeds {MAX_UPSCALE_PIXELS} pixel limit"));
     }
@@ -445,41 +388,17 @@ pub fn upscale_surface(
         let max_sx = ((((x0 + tw - 1) as f32 + 0.5) * sx_scale - 0.5).ceil() as i32 + 1 + TILE_HALO as i32).min(sw as i32);
         let max_sy = ((((y0 + th - 1) as f32 + 0.5) * sy_scale - 0.5).ceil() as i32 + 1 + TILE_HALO as i32).min(sh as i32);
 
-        let patch_rect = Rect::new(
-            src_bounds.x0 + min_sx,
-            src_bounds.y0 + min_sy,
-            src_bounds.x0 + max_sx.max(min_sx + 1),
-            src_bounds.y0 + max_sy.max(min_sy + 1),
-        );
+        let patch_rect =
+            Rect::new(src_bounds.x0 + min_sx, src_bounds.y0 + min_sy, src_bounds.x0 + max_sx.max(min_sx + 1), src_bounds.y0 + max_sy.max(min_sy + 1));
         let pw = patch_rect.width() as usize;
         let ph = patch_rect.height() as usize;
         let mut raw_patch = Vec::new();
         src.read_region_into(patch_rect, &mut raw_patch);
 
-        let clean_patch = if params.denoise_jpeg > 0.005 {
-            deblock_patch(&raw_patch, (pw, ph, ch), alpha_ch, params.denoise_jpeg, (min_sx, min_sy))
-        } else {
-            raw_patch
-        };
+        let clean_patch =
+            if params.denoise_jpeg > 0.005 { deblock_patch(&raw_patch, (pw, ph, ch), alpha_ch, params.denoise_jpeg, (min_sx, min_sy)) } else { raw_patch };
 
-        let tile_out = render_upscale_tile(
-            &clean_patch,
-            pw,
-            ph,
-            min_sx,
-            min_sy,
-            sw,
-            sh,
-            ch,
-            alpha_ch,
-            x0,
-            y0,
-            tw,
-            th,
-            dw,
-            dh,
-            params,
-        );
+        let tile_out = render_upscale_tile(&clean_patch, pw, ph, min_sx, min_sy, sw, sh, ch, alpha_ch, x0, y0, tw, th, dw, dh, params);
         let out_rect = Rect::new(x0 as i32, y0 as i32, (x0 + tw) as i32, (y0 + th) as i32);
         (out_rect, tile_out)
     });

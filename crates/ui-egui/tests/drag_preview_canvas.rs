@@ -13,12 +13,12 @@
 //! while the pointer is held still. Skips when no GPU adapter exists (like `live_stroke_canvas.rs`).
 
 use egui::{Modifiers, PointerButton, Pos2};
-use talos_photoshop_ui_egui::TalosPhotoshopApp;
-use talos_photoshop_ui_egui::canvas::ViewXform;
-use talos_photoshop_ui_egui::control::{ControlRequest, handle};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use talos_photoshop_ui_egui::TalosPhotoshopApp;
+use talos_photoshop_ui_egui::canvas::ViewXform;
+use talos_photoshop_ui_egui::control::{ControlRequest, handle};
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

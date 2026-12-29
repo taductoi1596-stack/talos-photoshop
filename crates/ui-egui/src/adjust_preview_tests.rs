@@ -1,7 +1,7 @@
 use super::*;
+use serde_json::json;
 use talos_photoshop_color::{BlendMode, Color, PixelFormat, SampleType};
 use talos_photoshop_doc::Size;
-use serde_json::json;
 
 const KINDS: [&str; 13] = crate::adjust_editors::KINDS;
 

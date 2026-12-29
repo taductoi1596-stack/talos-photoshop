@@ -1,6 +1,6 @@
 //! Colour strings supplied through the same commands used by CLI/MCP clients.
-use talos_photoshop_engine::{Session, command_specs};
 use serde_json::{Value, json};
+use talos_photoshop_engine::{Session, command_specs};
 
 fn run(id: &str, params: Value) {
     let mut s = Session::new();

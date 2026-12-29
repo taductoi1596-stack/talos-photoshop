@@ -9,6 +9,7 @@
 //! (`poisson`, `inpaint`, `retouch`) and the dab machinery in `talos-photoshop-paint::retouch`; this module
 //! only parses parameters and wires them together.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::inpaint::{self, CompleteParams};
 use talos_photoshop_algo::poisson;
 use talos_photoshop_algo::retouch::{ToneRange, dodge_burn, local_blur, local_sharpen, sponge};
@@ -18,7 +19,6 @@ use talos_photoshop_geom::Rect;
 use talos_photoshop_paint::retouch::{Footprint, Region, Smudge, alpha_index, apply_coverage, apply_dab_stroke, stroke_coverage};
 use talos_photoshop_paint::{BrushSettings, Stroke, StrokePoint};
 use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, blend_from_str};
 use crate::{EngineError, Result, Session};
@@ -1436,7 +1436,9 @@ pub fn specs() -> Vec<CommandSpec> {
             label: "Art History Brush",
             menu: &[],
             shortcut: None,
-            params: brush_params!(r#","state":index (into history.entries; default 0 = oldest held state),"style":"tightShort|tightMedium|tightLong|looseMedium|looseLong|dab|tightCurl|tightCurlLong|looseCurl|looseCurlLong"="tightShort","area":0..500 px=50,"tolerance":0..100%=0"#),
+            params: brush_params!(
+                r#","state":index (into history.entries; default 0 = oldest held state),"style":"tightShort|tightMedium|tightLong|looseMedium|looseLong|dab|tightCurl|tightCurlLong|looseCurl|looseCurlLong"="tightShort","area":0..500 px=50,"tolerance":0..100%=0"#
+            ),
             enabled: has_pixel_layer,
             run: art_history::run,
             journal: true,

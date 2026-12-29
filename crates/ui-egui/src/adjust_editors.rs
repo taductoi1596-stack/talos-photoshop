@@ -11,12 +11,12 @@ use crate::state::CurvesEditorState as CurveUi;
 use std::sync::Arc;
 
 use egui::{Color32, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, pos2, vec2};
+use serde_json::{Value, json};
 use talos_photoshop_doc::adjust::{HueRange, ToneSpace};
 use talos_photoshop_doc::{Adjustment, LayerId};
 use talos_photoshop_engine::adjust_params::{self, HUE_RANGES, PHOTO_FILTERS};
 use talos_photoshop_engine::presets::Group;
 use talos_photoshop_engine::presets::gradients::GradientPreset;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::theme::Tokens;

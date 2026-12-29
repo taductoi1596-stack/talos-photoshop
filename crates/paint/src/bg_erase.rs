@@ -4,9 +4,9 @@
 //! Colours are compared in the surface's own colour channels (RGB, CMYK, Gray, Lab… at any depth),
 //! so nothing is converted through RGB; only alpha changes.
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, from_rgba};
-use serde::{Deserialize, Serialize};
 
 use crate::Stroke;
 use crate::replace::{Limits, Sampling};

@@ -61,7 +61,8 @@ pub(crate) fn display_doc(app: &mut TalosPhotoshopApp, idx: usize) -> Option<(Ar
     {
         let l = doc.layer_mut(layer)?;
         if let LayerContent::Text(t) = &mut l.content {
-            let (start, end) = range.map_or((0, t.text.len()), |[a, b]| (talos_photoshop_text::byte_index(&t.text, a), talos_photoshop_text::byte_index(&t.text, b)));
+            let (start, end) =
+                range.map_or((0, t.text.len()), |[a, b]| (talos_photoshop_text::byte_index(&t.text, a), talos_photoshop_text::byte_index(&t.text, b)));
             talos_photoshop_engine::type_cmds::style_range(t, start, end, &|style| {
                 style.font_family.clone_from(&family);
                 style.postscript_name = None;

@@ -9,11 +9,11 @@
 
 #![allow(dead_code)]
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{BlendMode, Color, ColorMode, SampleType};
 use talos_photoshop_doc::{Document, Effect, FxCommon, FxPaint, Gradient, Layer, LayerContent, LayerId, LayerMask, PixelFormat, StrokeFx, StrokePosition};
 use talos_photoshop_engine::Session;
 use talos_photoshop_geom::{Rect, Size};
-use serde_json::{Value, json};
 
 /// Size and content knobs.
 #[derive(Clone, Copy, Debug)]

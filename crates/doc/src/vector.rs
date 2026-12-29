@@ -15,9 +15,9 @@
 
 use std::sync::Arc;
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_color::Color;
 use talos_photoshop_geom::{Affine, Point};
-use serde::{Deserialize, Serialize};
 
 use crate::{Fill, Surface};
 

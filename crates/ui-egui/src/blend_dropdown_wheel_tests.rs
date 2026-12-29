@@ -5,8 +5,8 @@ use egui::accesskit::Role;
 use egui::{Pos2, Rect, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use talos_photoshop_doc::BlendMode;
 use serde_json::json;
+use talos_photoshop_doc::BlendMode;
 
 use crate::TalosPhotoshopApp;
 

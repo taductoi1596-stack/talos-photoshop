@@ -151,11 +151,13 @@ fn parse(b: &[u8]) -> Result<Header, CodecError> {
     let missing = |what: &str| err(format!("the header ends before {what}"));
     if is_cineon {
         let image_offset = o.u32(b, 4).ok_or_else(|| missing("the image data offset"))?;
-        let width = o.u32(b, 200)
+        let width = o
+            .u32(b, 200)
             .filter(|&v| v > 0 && v <= 65535)
             .or_else(|| o.u32(b, 84).filter(|&v| v > 0 && v <= 65535))
             .ok_or_else(|| missing("the image width"))?;
-        let height = o.u32(b, 204)
+        let height = o
+            .u32(b, 204)
             .filter(|&v| v > 0 && v <= 65535)
             .or_else(|| o.u32(b, 88).filter(|&v| v > 0 && v <= 65535))
             .ok_or_else(|| missing("the image height"))?;

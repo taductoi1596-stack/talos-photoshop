@@ -136,7 +136,12 @@ pub struct PreviewMask {
     pub density: f32,
 }
 
-pub fn read_surface(surf: &talos_photoshop_raster::Surface, mask: Option<&PreviewMask>, b: talos_photoshop_geom::Rect, max_side: usize) -> (ColorImage, [f32; 2]) {
+pub fn read_surface(
+    surf: &talos_photoshop_raster::Surface,
+    mask: Option<&PreviewMask>,
+    b: talos_photoshop_geom::Rect,
+    max_side: usize,
+) -> (ColorImage, [f32; 2]) {
     let (w, h) = (b.width() as usize, b.height() as usize);
     if w == 0 || h == 0 {
         return (ColorImage::new([1, 1], vec![Color32::TRANSPARENT]), [1.0, 1.0]);

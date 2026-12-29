@@ -132,6 +132,7 @@ pub fn quick_actions(content: &LayerContent) -> &'static [(&'static str, &'stati
         ],
         LayerContent::Shape(_) => &[("Rasterize Shape", "layer.rasterize.shape"), ("Convert to Smart Object", "layer.smartObjects.convertToSmartObject")],
         LayerContent::Smart(_) => &[
+            ("Replace Image…", "layer.smartObjects.replaceContents"),
             ("Edit Contents", "layer.smartObjects.editContents"),
             ("Convert to Layers", "layer.smartObjects.convertToLayers"),
             ("Rasterize Smart Object", "layer.rasterize.smartObject"),

@@ -7,11 +7,11 @@
 //! `layer.translate`) moves the board with its contents. The canvas grows to fit every board,
 //! in every direction, like Photoshop's auto-expanding artboard canvas ([`fit_canvas`]).
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{Color, ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Artboard, ArtboardBackground, Document, Layer, LayerContent, LayerId, Size};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, color_param, int, int_i32};
 use crate::file_cmds::{SaveOpts, encode, f64_param, join, native_doc, sanitize, save_doc, stem, str_param, write_file};
@@ -602,8 +602,7 @@ pub fn vector_pdf(pages: &[(u32, u32, f32, Vec<u8>, String)]) -> Vec<u8> {
 /// A minimal PDF with one page per JPEG image: (width px, height px, dpi, JPEG bytes).
 /// Pages are sized so the image prints at its resolution.
 pub fn raster_pdf(pages: &[(u32, u32, f32, Vec<u8>)]) -> Vec<u8> {
-    let pages_with_ops: Vec<(u32, u32, f32, Vec<u8>, String)> =
-        pages.iter().map(|(w, h, dpi, jpeg)| (*w, *h, *dpi, jpeg.clone(), String::new())).collect();
+    let pages_with_ops: Vec<(u32, u32, f32, Vec<u8>, String)> = pages.iter().map(|(w, h, dpi, jpeg)| (*w, *h, *dpi, jpeg.clone(), String::new())).collect();
     vector_pdf(&pages_with_ops)
 }
 

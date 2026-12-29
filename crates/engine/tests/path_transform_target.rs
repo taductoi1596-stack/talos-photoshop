@@ -1,5 +1,5 @@
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 #[test]
 fn numeric_path_transform_pivots_on_explicit_target_not_active_layer() {

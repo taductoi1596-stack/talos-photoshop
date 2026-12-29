@@ -1,10 +1,10 @@
 //! #1691: a camera JPEG with its resolution only in EXIF opens at that resolution, and a JPEG
 //! saved after Image Size (resolution only) carries the new resolution in JFIF and EXIF alike.
 
+use serde_json::json;
 use talos_photoshop_codecs::{ChannelLayout, EncodeOptions, Format, Image, Metadata, SampleType, exif_resolution};
 use talos_photoshop_engine::Session;
 use talos_photoshop_engine::file_cmds::open_bytes_as;
-use serde_json::json;
 
 /// Little-endian EXIF: Make "NIKON", XResolution 300/1, YResolution 300/1, ResolutionUnit 2.
 fn camera_exif() -> Vec<u8> {

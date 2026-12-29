@@ -8,8 +8,8 @@
 //! threshold with the zoom (`8 px / zoom`). Results carry [`SnapLine`]s so the UI can draw what
 //! was snapped to (smart guides are the layer-to-layer subset of these, drawn in magenta).
 
-use talos_photoshop_doc::{Document, LayerContent, LayerId};
 use serde::Serialize;
+use talos_photoshop_doc::{Document, LayerContent, LayerId};
 
 /// What a snap target came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

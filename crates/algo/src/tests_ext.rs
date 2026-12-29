@@ -1,8 +1,8 @@
 //! Tests for the second filter batch (pixelate, stylize, render, blur gallery, video…).
 
 use super::*;
-use talos_photoshop_color::{PixelFormat, SampleType};
 use std::sync::Arc;
+use talos_photoshop_color::{PixelFormat, SampleType};
 
 fn fmt(s: SampleType) -> PixelFormat {
     PixelFormat::new(ColorMode::Rgb, s, true)

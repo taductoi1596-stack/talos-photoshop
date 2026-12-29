@@ -1,8 +1,8 @@
 //! `edit.keyboardShortcuts {"importKys": <xml>}`: agents, the CLI and MCP import a Photoshop
 //! `.kys` set without the app's dialog (#1163).
+use serde_json::json;
 use talos_photoshop_engine::Session;
 use talos_photoshop_engine::prefs::normalize_shortcut;
-use serde_json::json;
 
 const SET: &str = "\u{feff}<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <photoshop-keyboard-shortcuts version=\"4\" filename=\"$$$/FileName/Presets/KeyboardCustomization/texcuts=texcuts\">

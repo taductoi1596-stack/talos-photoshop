@@ -1,8 +1,8 @@
 //! #3820: edit custom paper through the real Print dialog, preview it, and print safely to PDF.
 use egui::{Event, Key, Modifiers, PointerButton, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, file_ui::open_print};
 use serde_json::{Map, Value, json};
+use talos_photoshop_ui_egui::{TalosPhotoshopApp, file_ui::open_print};
 
 fn app() -> (TalosPhotoshopApp, u64) {
     let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), talos_photoshop_ui_egui::Services::default());

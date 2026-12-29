@@ -13,12 +13,12 @@
 //! `--raw` store tips uncompressed (bigger files). Each file stays under the reader's 512 MB decoded cap.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use std::path::PathBuf;
+use std::time::Instant;
 use talos_photoshop_paint::procedural::*;
 use talos_photoshop_paint::tile::GrayTile;
 use talos_photoshop_psd::abr::{AbrSample, MAX_TOTAL_BYTES, write_v6};
 use talos_photoshop_psd::descriptor::{Descriptor, UnicodeString, Value};
-use std::path::PathBuf;
-use std::time::Instant;
 
 const KINDS: [&str; 9] = ["Chalk", "Spatter", "Bristle", "Charcoal", "Leaf", "Grass", "Sponge", "Star", "Rake"];
 

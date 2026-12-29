@@ -4,8 +4,8 @@
 use egui::{Rect, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use talos_photoshop_doc::{Layer, LayerContent};
 use serde_json::json;
+use talos_photoshop_doc::{Layer, LayerContent};
 
 use super::*;
 use crate::TalosPhotoshopApp;

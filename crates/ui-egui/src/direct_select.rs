@@ -22,11 +22,11 @@
 //! being drawn is not in the document yet: its edits apply to it directly, without a command.
 
 use egui::{Color32, Modifiers, Pos2};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use talos_photoshop_doc::vector::Path;
 use talos_photoshop_geom::Point;
 use talos_photoshop_vector::edit::{self, Handle, Hit};
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ToolEvent;

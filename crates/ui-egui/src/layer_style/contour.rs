@@ -8,12 +8,10 @@
 //!   the param Cancel restores.
 
 use egui::{Color32, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, pos2, vec2};
+use serde_json::{Map, Value, json};
 use talos_photoshop_doc::Contour;
 use talos_photoshop_doc::adjust::CurvePoint;
-use talos_photoshop_engine::layer_style::{
-    CONTOURS, contour_from_param, contour_param, contour_to_shc, contours_from_shc, contours_to_shc,
-};
-use serde_json::{Map, Value, json};
+use talos_photoshop_engine::layer_style::{CONTOURS, contour_from_param, contour_param, contour_to_shc, contours_from_shc, contours_to_shc};
 
 use super::{entry, set_param};
 use crate::state::{DialogKind, PointCurveState};
@@ -126,10 +124,7 @@ pub(super) fn row(
         }
         egui::Popup::from_response(&arrow).open_bool(&mut open).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
             ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-            let mut all_presets: Vec<Contour> = CONTOURS
-                .iter()
-                .filter_map(|(name, _)| talos_photoshop_engine::layer_style::builtin_contour(name))
-                .collect();
+            let mut all_presets: Vec<Contour> = CONTOURS.iter().filter_map(|(name, _)| talos_photoshop_engine::layer_style::builtin_contour(name)).collect();
             all_presets.extend(app.session.presets.contours.clone());
             egui::Grid::new(("contour-presets", effect, key)).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
                 for (i, preset) in all_presets.iter().enumerate() {
@@ -548,11 +543,7 @@ mod tests {
         let mut app = TalosPhotoshopApp::new(Session::new(), Default::default());
         let custom = Contour::Custom {
             name: "Test Contour".into(),
-            points: vec![
-                CurvePoint { input: 0.0, output: 0.0 },
-                CurvePoint { input: 0.5, output: 1.0 },
-                CurvePoint { input: 1.0, output: 0.0 },
-            ],
+            points: vec![CurvePoint { input: 0.0, output: 0.0 }, CurvePoint { input: 0.5, output: 1.0 }, CurvePoint { input: 1.0, output: 0.0 }],
             corners: vec![false, true, false],
         };
         app.session.presets.contours.push(custom.clone());

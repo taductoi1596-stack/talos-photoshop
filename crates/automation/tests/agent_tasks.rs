@@ -5,11 +5,11 @@
 
 use std::io::Write;
 
-use talos_photoshop_automation::{AuthorizedWorkspace, TalosPhotoshopMcp};
 use rmcp::model::{CallToolRequestParams, CallToolResult, ClientConfig};
 use rmcp::service::RunningService;
 use rmcp::{ClientHandler, RoleClient, ServiceExt};
 use serde_json::{Value, json};
+use talos_photoshop_automation::{AuthorizedWorkspace, TalosPhotoshopMcp};
 
 #[derive(Clone, Default)]
 struct Client;
@@ -96,7 +96,10 @@ fn gradient_png(dir: &std::path::Path) -> &'static str {
     }
     let img = talos_photoshop_codecs::Image::from_u8(w, h, talos_photoshop_codecs::ChannelLayout::Rgb, px).unwrap();
     let path = dir.join("gradient.png");
-    std::fs::File::create(&path).unwrap().write_all(&talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap()).unwrap();
+    std::fs::File::create(&path)
+        .unwrap()
+        .write_all(&talos_photoshop_codecs::encode(&img, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap())
+        .unwrap();
     "gradient.png"
 }
 

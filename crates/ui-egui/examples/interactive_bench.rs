@@ -17,10 +17,10 @@
 use std::time::Instant;
 
 use eframe::wgpu;
+use serde_json::{Value, json};
 use talos_photoshop_doc::{Document, LayerContent};
 use talos_photoshop_engine::Session;
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
@@ -253,8 +253,9 @@ fn main() {
             let st = s.active().expect("doc");
             let k = talos_photoshop_ui_egui::proxy::factor(&st.doc);
             let t = Instant::now();
-            let p = talos_photoshop_ui_egui::filter_dialog::preview_document(&st.doc, st.active_layer, "filter.blur.gaussianBlur", &json!({"radius": radius}), k)
-                .expect("preview");
+            let p =
+                talos_photoshop_ui_egui::filter_dialog::preview_document(&st.doc, st.active_layer, "filter.blur.gaussianBlur", &json!({"radius": radius}), k)
+                    .expect("preview");
             std::hint::black_box(talos_photoshop_compose::flatten(&p));
             ms(t)
         });
@@ -297,8 +298,8 @@ fn main() {
         b.time(&format!("Curves dialog change, layer preview{sel}"), |b| {
             v = (v + 7) % 120;
             let t = Instant::now();
-            let p =
-                talos_photoshop_ui_egui::adjust_preview::with_settings(&base, "curves", &json!({"points": [[0, 0], [100, 100 + v], [255, 255]]})).expect("preview");
+            let p = talos_photoshop_ui_egui::adjust_preview::with_settings(&base, "curves", &json!({"points": [[0, 0], [100, 100 + v], [255, 255]]}))
+                .expect("preview");
             let build = ms(t);
             let t = Instant::now();
             match &mut b.gpu {
@@ -320,8 +321,8 @@ fn main() {
         b.time(&format!("Curves dialog change, layer preview 100 % view{sel}"), |b| {
             v = (v + 7) % 120;
             let t = Instant::now();
-            let p =
-                talos_photoshop_ui_egui::adjust_preview::with_settings(&base, "curves", &json!({"points": [[0, 0], [100, 100 + v], [255, 255]]})).expect("preview");
+            let p = talos_photoshop_ui_egui::adjust_preview::with_settings(&base, "curves", &json!({"points": [[0, 0], [100, 100 + v], [255, 255]]}))
+                .expect("preview");
             match &mut b.gpu {
                 Some(g) => {
                     if g.comp.render(&g.device, &g.queue, &p, view, |_, _| {}).is_err() {

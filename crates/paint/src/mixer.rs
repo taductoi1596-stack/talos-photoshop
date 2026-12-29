@@ -6,8 +6,8 @@
 //! weight. The reservoir amount drains per dab unless `load` is 100 %, so low Load strokes dry out.
 //! A dry brush (`wet = 0`) paints only reservoir colour; an empty, wet brush smears canvas colour.
 
-use talos_photoshop_raster::{Surface, from_rgba, to_rgba};
 use serde::{Deserialize, Serialize};
+use talos_photoshop_raster::{Surface, from_rgba, to_rgba};
 
 use crate::Stroke;
 use crate::retouch::{alpha_index, apply_dab_stroke, over_native};

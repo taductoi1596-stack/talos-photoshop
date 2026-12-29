@@ -3,15 +3,15 @@
 //! Mismatch prompt at a time, naming its file, before that file opens; OK opens it and asks about
 //! the next; Cancel opens neither it nor the files still to come.
 
-use crate::{TalosPhotoshopApp, Services};
+use crate::{Services, TalosPhotoshopApp};
 use egui::{Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
+use serde_json::Value;
 use talos_photoshop_doc::{Color, ColorMode, Document, SampleType, Size};
 use talos_photoshop_engine::Session;
-use serde_json::Value;
 
 const USE: &str = "Use the embedded profile (Adobe RGB (1998)-compatible (Talos Photoshop))";
 const CONVERT: &str = "Convert to the working space (sRGB IEC61966-2.1)";

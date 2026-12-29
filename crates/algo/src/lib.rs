@@ -96,10 +96,10 @@ pub use relight::{MAX_RELIGHT_LIGHTS, RelightLight3d, RelightLightKind};
 
 mod params_ext;
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_color::ColorMode;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde::{Deserialize, Serialize};
 
 /// How far outside an output tile a filter reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -862,13 +862,7 @@ pub fn kernel(params: &FilterParams, src: &Image, out: Rect, ctx: &Ctx) -> Vec<f
             src,
             out,
             ctx,
-            &relight::Relight3dSpec {
-                lights,
-                ambient: *ambient,
-                depth_strength: *depth_strength,
-                softness: *softness,
-                specular: *specular,
-            },
+            &relight::Relight3dSpec { lights, ambient: *ambient, depth_strength: *depth_strength, softness: *softness, specular: *specular },
         ),
         FilterParams::ReduceNoise { strength, preserve_details, reduce_color_noise, sharpen_details, remove_jpeg_artifact } => denoise::reduce_noise(
             src,
@@ -1235,7 +1229,9 @@ fn apply_box_blur(
         let mut columns: Vec<(Surface, Vec<blur::Strip>)> = Vec::new();
         for (t, data) in strips {
             match columns.last_mut() {
-                Some((_, v)) if v.first().is_some_and(|(r, _)| r.x0.div_euclid(talos_photoshop_geom::TILE_SIZE) == t.x0.div_euclid(talos_photoshop_geom::TILE_SIZE)) => {
+                Some((_, v))
+                    if v.first().is_some_and(|(r, _)| r.x0.div_euclid(talos_photoshop_geom::TILE_SIZE) == t.x0.div_euclid(talos_photoshop_geom::TILE_SIZE)) =>
+                {
                     v.push((t, data))
                 }
                 _ => columns.push((Surface::with_default(fmt, &surface.default_pixel()), vec![(t, data)])),

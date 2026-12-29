@@ -1,9 +1,9 @@
 //! Paint helpers: bucket fill and the gradient tool.
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_color::blend::{self, BlendMode};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, from_rgba_into};
-use serde::{Deserialize, Serialize};
 
 /// Gradient tool shape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]

@@ -1,9 +1,9 @@
 //! #1120: workspace selection/reset must apply useful layouts, including saved layouts.
 
+use serde_json::{Value, json};
 use talos_photoshop_engine::Session;
 use talos_photoshop_ui_egui::dock::{self, Group};
 use talos_photoshop_ui_egui::{TalosPhotoshopApp, menus};
-use serde_json::{Value, json};
 
 const PRESETS: [(&str, &str, &[Group], bool); 6] = [
     ("essentials", "Essentials", &[Group::Color, Group::Properties, Group::Layers], false),

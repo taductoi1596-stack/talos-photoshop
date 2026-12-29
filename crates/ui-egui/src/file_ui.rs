@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use talos_photoshop_engine::web_cmds::{self, Optimized, WebSettings};
 use serde_json::{Map, Value, json};
+use talos_photoshop_engine::web_cmds::{self, Optimized, WebSettings};
 
 use crate::TalosPhotoshopApp;
 use crate::state::DialogKind;

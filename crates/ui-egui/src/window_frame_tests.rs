@@ -9,8 +9,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::TalosPhotoshopApp;
 use crate::Services;
+use crate::TalosPhotoshopApp;
 
 #[test]
 fn the_window_frame_service_runs_every_raw_input_hook() {

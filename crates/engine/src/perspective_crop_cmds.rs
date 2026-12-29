@@ -12,12 +12,12 @@
 //! editable equivalent for them. Vector masks, paths, notes, slices and guides follow the affine
 //! map closest to the homography (exact when the quad is a parallelogram).
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::transform::{Homography, Interp, convex_quad, quad_size, quad_to_rect, warp_surface_clipped};
 use talos_photoshop_color::PixelFormat;
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId, Size};
 use talos_photoshop_geom::{Affine, Rect};
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

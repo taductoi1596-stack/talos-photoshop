@@ -1226,11 +1226,7 @@ fn psd_round_trips_path_text() {
     use talos_photoshop_doc::vector::Subpath;
     let mut t = styled("Hello Path", CharStyle { font_family: "Inter".into(), size_pt: 20.0, ..Default::default() });
     let path = Subpath::polyline(&[(10.0, 20.0), (100.0, 50.0), (200.0, 150.0)]);
-    t.shape = TextShape::Path {
-        path: path.clone(),
-        start: 15.0,
-        flip: true,
-    };
+    t.shape = TextShape::Path { path: path.clone(), start: 15.0, flip: true };
     let bytes = crate::psd::build_tysh(&t, 72.0, None);
     let back = crate::psd::text_layer_from_tysh(&bytes, 72.0).unwrap();
     if let TextShape::Path { path: back_path, start, flip } = back.shape {
@@ -1824,7 +1820,12 @@ fn golden_shaping_rtl_arabic_and_hebrew() {
         // Visual RTL ordering: the logical first cluster (at string start) is positioned to the right of the logical last cluster
         let logical_first = l.clusters.iter().min_by_key(|c| c.range.start).unwrap();
         let logical_last = l.clusters.iter().max_by_key(|c| c.range.start).unwrap();
-        assert!(logical_first.x > logical_last.x, "Arabic text must flow right-to-left: logical_first.x={} > logical_last.x={}", logical_first.x, logical_last.x);
+        assert!(
+            logical_first.x > logical_last.x,
+            "Arabic text must flow right-to-left: logical_first.x={} > logical_last.x={}",
+            logical_first.x,
+            logical_last.x
+        );
     }
 
     let hebrew_text = "שָׁלוֹם עֲלֵיכֶם עִבְרִית";

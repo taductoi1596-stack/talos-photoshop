@@ -16,14 +16,14 @@
 use std::time::Instant;
 
 use egui::{Event, Modifiers, PointerButton, Pos2};
+use rayon::prelude::*;
+use serde_json::json;
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, Layer};
 use talos_photoshop_geom::{Rect, Size};
 use talos_photoshop_ui_egui::canvas::ViewXform;
 use talos_photoshop_ui_egui::state::Tool;
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, Services};
-use rayon::prelude::*;
-use serde_json::json;
+use talos_photoshop_ui_egui::{Services, TalosPhotoshopApp};
 
 type H = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

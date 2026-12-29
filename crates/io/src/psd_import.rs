@@ -43,7 +43,8 @@ pub(crate) const MAPPED_RESOURCES: [u16; 20] = [
 
 /// Blocks regenerated from document fields on export; not kept in
 /// `Layer::psd_blocks`.
-pub(crate) const REGENERATED: [&[u8; 4]; 10] = [b"luni", b"lyid", b"lsct", b"lsdk", b"iOpa", b"lspf", b"lclr", b"lfx2", b"lfxs", &crate::blocks::GENERATIVE_BLOCK_KEY];
+pub(crate) const REGENERATED: [&[u8; 4]; 10] =
+    [b"luni", b"lyid", b"lsct", b"lsdk", b"iOpa", b"lspf", b"lclr", b"lfx2", b"lfxs", &crate::blocks::GENERATIVE_BLOCK_KEY];
 
 pub(crate) struct Ctx<'a> {
     pub file: &'a PsdFile,
@@ -451,8 +452,13 @@ impl Ctx<'_> {
                 let canvas = Rect::new(0, 0, self.file.header.width as i32, self.file.header.height as i32);
                 let surface = talos_photoshop_vector::render_shape(&sh, self.fmt, canvas);
                 sh.cache = Some(
-                    talos_photoshop_compose::masks::feather_surface(&surface, talos_photoshop_compose::shape_bounds(&sh).unwrap_or(Rect::EMPTY), canvas, sh.feather)
-                        .unwrap_or(surface),
+                    talos_photoshop_compose::masks::feather_surface(
+                        &surface,
+                        talos_photoshop_compose::shape_bounds(&sh).unwrap_or(Rect::EMPTY),
+                        canvas,
+                        sh.feather,
+                    )
+                    .unwrap_or(surface),
                 );
             }
             LayerContent::Shape(sh)
@@ -992,8 +998,10 @@ pub fn psd_to_document_with(file: &PsdFile, ctl: &talos_photoshop_raster::Interr
             doc.color_table = Some(talos_photoshop_doc::ColorTable { colors, transparent: None });
         } else if h.color_mode == PsdMode::Duotone && !file.color_mode_data.is_empty() {
             // The duotone ink block is undocumented: keep it raw; the image shows as its gray plate.
-            doc.duotone =
-                Some(talos_photoshop_doc::Duotone { inks: vec![talos_photoshop_doc::DuotoneInk::new("Black", [0.0; 3])], psd_raw: Some(file.color_mode_data.clone()) });
+            doc.duotone = Some(talos_photoshop_doc::Duotone {
+                inks: vec![talos_photoshop_doc::DuotoneInk::new("Black", [0.0; 3])],
+                psd_raw: Some(file.color_mode_data.clone()),
+            });
             cx.warn("duotone inks are not interpreted (shown as grayscale)");
         } else if !file.color_mode_data.is_empty() {
             cx.warn("color mode data is not preserved");

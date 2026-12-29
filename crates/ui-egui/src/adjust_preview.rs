@@ -37,10 +37,10 @@
 
 use std::sync::Arc;
 
+use serde_json::Value;
 use talos_photoshop_color::ColorMode;
 use talos_photoshop_doc::{Adjustment, DocId, Document, Layer, LayerContent, LayerId, LayerMask};
 use talos_photoshop_geom::Rect;
-use serde_json::Value;
 
 use crate::TalosPhotoshopApp;
 

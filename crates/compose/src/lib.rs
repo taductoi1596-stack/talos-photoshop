@@ -31,11 +31,11 @@ pub mod proxy;
 pub mod psblend;
 pub mod shape_split;
 
+use psblend as blend;
 use talos_photoshop_color::blend::BlendMode;
 use talos_photoshop_doc::{Document, Fill, Layer, LayerContent, Pattern};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Rgba8Image, Surface};
-use psblend as blend;
 
 pub use advanced::advanced_active;
 

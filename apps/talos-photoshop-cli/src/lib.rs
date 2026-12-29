@@ -6,10 +6,10 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use serde_json::{Value, json};
 use talos_photoshop_automation::{AuthorizedWorkspace, Headless, TalosPhotoshopMcp, files, security};
 use talos_photoshop_engine::actions_cmds::Action;
 use talos_photoshop_io::ExportOptions;
-use serde_json::{Value, json};
 
 pub const USAGE: &str = "\
 talos-photoshop-cli: headless Talos Photoshop

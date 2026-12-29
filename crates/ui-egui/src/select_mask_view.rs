@@ -14,11 +14,11 @@
 
 use std::sync::Arc;
 
+use serde_json::{Map, Value, json};
 use talos_photoshop_color::{Color, PixelFormat};
 use talos_photoshop_doc::{Document, Fill, Layer, LayerContent, LayerId, LayerMask};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Map, Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::theme::Tokens;
@@ -140,14 +140,8 @@ pub enum WorkspaceTool {
 }
 
 impl WorkspaceTool {
-    pub const ALL: [WorkspaceTool; 6] = [
-        WorkspaceTool::QuickSelection,
-        WorkspaceTool::RefineEdge,
-        WorkspaceTool::Brush,
-        WorkspaceTool::Lasso,
-        WorkspaceTool::Hand,
-        WorkspaceTool::Zoom,
-    ];
+    pub const ALL: [WorkspaceTool; 6] =
+        [WorkspaceTool::QuickSelection, WorkspaceTool::RefineEdge, WorkspaceTool::Brush, WorkspaceTool::Lasso, WorkspaceTool::Hand, WorkspaceTool::Zoom];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -199,11 +193,11 @@ impl WorkspaceTool {
 }
 
 pub fn active_tool(fields: &Map<String, Value>) -> WorkspaceTool {
-    fields
-        .get("__wsTool")
-        .and_then(Value::as_str)
-        .and_then(WorkspaceTool::from_id)
-        .unwrap_or(if brush_on(fields) { WorkspaceTool::RefineEdge } else { WorkspaceTool::QuickSelection })
+    fields.get("__wsTool").and_then(Value::as_str).and_then(WorkspaceTool::from_id).unwrap_or(if brush_on(fields) {
+        WorkspaceTool::RefineEdge
+    } else {
+        WorkspaceTool::QuickSelection
+    })
 }
 
 pub fn set_tool(fields: &mut Map<String, Value>, tool: WorkspaceTool) {
@@ -346,10 +340,7 @@ fn tool_strip(ui: &mut egui::Ui, fields: &mut Map<String, Value>) {
     for tool in WorkspaceTool::ALL {
         let is_active = tool == current;
         let btn_size = egui::vec2(26.0, 26.0);
-        let text = egui::RichText::new(tool.glyph())
-            .size(12.0)
-            .color(if is_active { t.text } else { t.text_dim })
-            .strong();
+        let text = egui::RichText::new(tool.glyph()).size(12.0).color(if is_active { t.text } else { t.text_dim }).strong();
         let mut btn = egui::Button::new(text).min_size(btn_size);
         if is_active {
             btn = btn.fill(t.accent_soft);
@@ -622,7 +613,13 @@ fn length(params: &Value, key: &str, k: u32) -> f64 {
 
 /// The preview of the Select and Mask dialog for `doc`: the proxy reduced by `k`, shown in the
 /// requested view. `None` when the refinement fails or is cancelled.
-pub fn preview_document(doc: &Document, active: Option<LayerId>, params: &Value, k: u32, cancel: Option<&talos_photoshop_engine::jobs::JobCtx>) -> Option<Document> {
+pub fn preview_document(
+    doc: &Document,
+    active: Option<LayerId>,
+    params: &Value,
+    k: u32,
+    cancel: Option<&talos_photoshop_engine::jobs::JobCtx>,
+) -> Option<Document> {
     let view = View::of(params);
     let k = k.max(1);
     let mut proxy = crate::proxy::proxy_document(doc, k);

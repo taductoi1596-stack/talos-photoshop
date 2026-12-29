@@ -1,9 +1,9 @@
 //! Compare plain, single-axis and dual-axis live painting on a 24 MP document.
 //! Run with `cargo run --release -p talos-photoshop-engine --example bench_symmetry`.
-use talos_photoshop_engine::{Session, brush_cmds::LiveStroke};
-use talos_photoshop_paint::StrokePoint;
 use serde_json::json;
 use std::time::Instant;
+use talos_photoshop_engine::{Session, brush_cmds::LiveStroke};
+use talos_photoshop_paint::StrokePoint;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     for mode in ["off", "vertical", "dual"] {

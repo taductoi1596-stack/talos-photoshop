@@ -19,9 +19,9 @@
 //! copied untouched. [`ProxyImage::render`] is the cheap preview path: bilinear field and
 //! bilinear source on a downsampled RGBA copy, re-rendered only where a dab changed things.
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde::{Deserialize, Serialize};
 
 /// The Liquify tools (Photoshop's left tool strip, minus Hand/Zoom/Face).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -922,60 +922,107 @@ impl ProxyImage {
         source_scratch.resize(source_len, [0.0; 4]);
         src.read_rgba_into(src_rect, source_scratch);
         if !src.format().alpha {
-            for pixel in source_scratch.iter_mut() {
-                pixel[3] = 1.0;
+            let set_opaque = |chunk: &mut [[f32; 4]]| {
+                for pixel in chunk {
+                    pixel[3] = 1.0;
+                }
+            };
+            #[cfg(not(target_arch = "wasm32"))]
+            if source_len > 65_536 {
+                use rayon::prelude::*;
+                source_scratch.par_chunks_mut(16_384).for_each(set_opaque);
+            } else {
+                set_opaque(source_scratch);
             }
-        }
-        for pixel in source_scratch.iter_mut() {
-            let alpha = pixel[3];
-            pixel[0] *= alpha;
-            pixel[1] *= alpha;
-            pixel[2] *= alpha;
+            #[cfg(target_arch = "wasm32")]
+            set_opaque(source_scratch);
+        } else {
+            let premul = |chunk: &mut [[f32; 4]]| {
+                for pixel in chunk {
+                    let alpha = pixel[3];
+                    pixel[0] *= alpha;
+                    pixel[1] *= alpha;
+                    pixel[2] *= alpha;
+                }
+            };
+            #[cfg(not(target_arch = "wasm32"))]
+            if source_len > 65_536 {
+                use rayon::prelude::*;
+                source_scratch.par_chunks_mut(16_384).for_each(premul);
+            } else {
+                premul(source_scratch);
+            }
+            #[cfg(target_arch = "wasm32")]
+            premul(source_scratch);
         }
 
         let x0 = (region.x0 - bounds.x0) as usize;
         let x1 = (region.x1 - bounds.x0) as usize;
         let y0 = (region.y0 - bounds.y0) as usize;
         let y1 = (region.y1 - bounds.y0) as usize;
+        let (rx0, ry0, rx1, ry1) = (src_rect.x0, src_rect.y0, src_rect.x1 - 1, src_rect.y1 - 1);
+        let (cx0, cy0, cx1, cy1) = (f64::from(canvas.x0), f64::from(canvas.y0), f64::from(canvas.x1 - 1), f64::from(canvas.y1 - 1));
         let source_at = |x: f64, y: f64| -> [f32; 4] {
-            let fx = (x - 0.5).clamp(f64::from(canvas.x0), f64::from(canvas.x1 - 1));
-            let fy = (y - 0.5).clamp(f64::from(canvas.y0), f64::from(canvas.y1 - 1));
+            let fx = (x - 0.5).clamp(cx0, cx1);
+            let fy = (y - 0.5).clamp(cy0, cy1);
             let ix = fx.floor();
             let iy = fy.floor();
             let (tx, ty) = ((fx - ix) as f32, (fy - iy) as f32);
-            let sx0 = (ix as i32).clamp(src_rect.x0, src_rect.x1 - 1);
-            let sy0 = (iy as i32).clamp(src_rect.y0, src_rect.y1 - 1);
-            let sx1 = (sx0 + 1).min(src_rect.x1 - 1);
-            let sy1 = (sy0 + 1).min(src_rect.y1 - 1);
-            let at = |sx: i32, sy: i32| -> [f32; 4] {
-                let ox = (sx - src_rect.x0) as usize;
-                let oy = (sy - src_rect.y0) as usize;
-                source_scratch.get(oy * sw + ox).copied().unwrap_or([0.0; 4])
-            };
-            let (a, b, c, d) = (at(sx0, sy0), at(sx1, sy0), at(sx0, sy1), at(sx1, sy1));
-            std::array::from_fn(|channel| (a[channel] * (1.0 - tx) + b[channel] * tx) * (1.0 - ty) + (c[channel] * (1.0 - tx) + d[channel] * tx) * ty)
+            let sx0 = (ix as i32).clamp(rx0, rx1);
+            let sy0 = (iy as i32).clamp(ry0, ry1);
+            let sx1 = (sx0 + 1).min(rx1);
+            let sy1 = (sy0 + 1).min(ry1);
+            let ox0 = (sx0 - rx0) as usize;
+            let oy0 = (sy0 - ry0) as usize;
+            let ox1 = (sx1 - rx0) as usize;
+            let oy1 = (sy1 - ry0) as usize;
+            let r0 = oy0 * sw;
+            let r1 = oy1 * sw;
+            let a = source_scratch.get(r0 + ox0).copied().unwrap_or([0.0; 4]);
+            let b = source_scratch.get(r0 + ox1).copied().unwrap_or([0.0; 4]);
+            let c = source_scratch.get(r1 + ox0).copied().unwrap_or([0.0; 4]);
+            let d = source_scratch.get(r1 + ox1).copied().unwrap_or([0.0; 4]);
+            let inv_x = 1.0 - tx;
+            let inv_y = 1.0 - ty;
+            let w00 = inv_x * inv_y;
+            let w10 = tx * inv_y;
+            let w01 = inv_x * ty;
+            let w11 = tx * ty;
+            [
+                a[0] * w00 + b[0] * w10 + c[0] * w01 + d[0] * w11,
+                a[1] * w00 + b[1] * w10 + c[1] * w01 + d[1] * w11,
+                a[2] * w00 + b[2] * w10 + c[2] * w01 + d[2] * w11,
+                a[3] * w00 + b[3] * w10 + c[3] * w01 + d[3] * w11,
+            ]
         };
         let render_rows = |first_y: usize, rows: &mut [[u8; 4]]| {
             for (offset, row) in rows.chunks_mut(width).enumerate() {
                 let y = bounds.y0 + (first_y + offset) as i32;
                 let Some(dest) = row.get_mut(x0..x1) else { continue };
+                let py = f64::from(y) + 0.5;
                 for (offset_x, pixel) in dest.iter_mut().enumerate() {
                     let x = bounds.x0 + (x0 + offset_x) as i32;
-                    let p = [f64::from(x) + 0.5, f64::from(y) + 0.5];
-                    let d = field.sample(p[0], p[1]);
-                    let rgba = source_at(p[0] + d[0], p[1] + d[1]);
-                    *pixel = rgba.map(|v| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                    let px = f64::from(x) + 0.5;
+                    let d = field.sample(px, py);
+                    let rgba = source_at(px + d[0], py + d[1]);
+                    *pixel = [
+                        (rgba[0].clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
+                        (rgba[1].clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
+                        (rgba[2].clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
+                        (rgba[3].clamp(0.0, 1.0) * 255.0 + 0.5) as u8,
+                    ];
                 }
             }
         };
         let Some(rows) = out.get_mut(y0 * width..y1 * width) else { return false };
         #[cfg(not(target_arch = "wasm32"))]
-        if (x1 - x0).saturating_mul(y1 - y0) > 150_000 {
+        if (x1 - x0).saturating_mul(y1 - y0) > 65_536 {
             use rayon::prelude::*;
-            rows.par_chunks_mut(width).enumerate().for_each(|(offset, line)| render_rows(y0 + offset, line));
+            const BAND_ROWS: usize = 16;
+            rows.par_chunks_mut(width * BAND_ROWS).enumerate().for_each(|(band, line)| render_rows(y0 + band * BAND_ROWS, line));
             return true;
         }
-        rows.chunks_mut(width).enumerate().for_each(|(offset, line)| render_rows(y0 + offset, line));
+        render_rows(y0, rows);
         true
     }
 

@@ -5,9 +5,9 @@
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
+use serde_json::{Map, Value, json};
 use talos_photoshop_color::Color;
 use talos_photoshop_doc::{DocId, Document, Fill, LayerContent, LayerId};
-use serde_json::{Map, Value, json};
 
 use crate::{TalosPhotoshopApp, color_picker_ui};
 

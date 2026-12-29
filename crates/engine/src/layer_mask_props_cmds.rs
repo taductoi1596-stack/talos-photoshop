@@ -1,7 +1,7 @@
 //! Non-destructive pixel-mask properties: density and feather leave the mask pixels intact.
 
-use talos_photoshop_doc::LayerId;
 use serde_json::{Value, json};
+use talos_photoshop_doc::LayerId;
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

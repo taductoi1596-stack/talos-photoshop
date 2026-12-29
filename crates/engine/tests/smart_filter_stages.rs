@@ -2,10 +2,10 @@
 //! unit tests, so these tests can tell a cached stage from a re-render.
 use std::sync::Arc;
 
+use serde_json::json;
 use talos_photoshop_doc::LayerContent;
 use talos_photoshop_engine::{Session, smart_cmds};
 use talos_photoshop_raster::Surface;
-use serde_json::json;
 
 fn rendered(s: &Session) -> Surface {
     let d = s.active().unwrap();

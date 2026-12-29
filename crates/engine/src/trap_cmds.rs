@@ -1,9 +1,9 @@
 //! Image › Trap. Trapping is a CMYK prepress step (see `talos_photoshop_algo::trap`). Photoshop requires
 //! a flattened CMYK image; we trap the active pixel layer's inks over the canvas. One history step.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::ColorMode;
 use talos_photoshop_doc::LayerContent;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

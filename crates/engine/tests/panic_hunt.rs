@@ -2,12 +2,12 @@
 //! (Rule 9 in AGENTS.md.) Each command runs on its own thread with a timeout, so one bad command
 //! can't wedge the run — panics are caught and hangs are reported. Opt-in (slow):
 //! `cargo test -p talos-photoshop-engine --test panic_hunt -- --ignored`.
-use talos_photoshop_engine::{Session, command_specs};
 use serde_json::{Value, json};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, Once, PoisonError, mpsc};
 use std::time::Duration;
+use talos_photoshop_engine::{Session, command_specs};
 
 fn fresh() -> Session {
     // Belt and braces with the EXTERNAL skip below: nothing in this process may reach a printer.

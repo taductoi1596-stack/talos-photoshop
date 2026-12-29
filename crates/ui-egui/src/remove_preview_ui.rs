@@ -9,9 +9,9 @@
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{DocId, Document};
 use talos_photoshop_engine::jobs::JobCtx;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::state::Tool;

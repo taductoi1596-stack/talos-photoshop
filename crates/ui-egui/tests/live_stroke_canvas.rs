@@ -8,9 +8,9 @@
 //! at several zooms, with smoothing, pressure, and 8- and 16-bit documents. Skips when no GPU
 //! adapter exists (like `color_managed_canvas.rs`).
 
+use serde_json::{Value, json};
 use talos_photoshop_ui_egui::TalosPhotoshopApp;
 use talos_photoshop_ui_egui::control::{ControlRequest, handle};
-use serde_json::{Value, json};
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 type Pixels = Vec<[u8; 4]>;

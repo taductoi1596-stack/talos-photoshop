@@ -2663,8 +2663,11 @@ mod tests {
             let t = s.tile(TileCoord::new(0, 0)).expect("written").clone();
             let fast = rgb_gray16_to_f16(&fmt, t.bytes()).or_else(|| rgb_gray32_to_f16(&fmt, t.bytes())).expect("fast path");
             let raw = s.read_region(r);
-            let general: Vec<u8> =
-                raw.chunks_exact(fmt.channels()).flat_map(|px| talos_photoshop_raster::to_rgba(&fmt, px).map(|x| f32_to_f16(x).to_le_bytes())).flatten().collect();
+            let general: Vec<u8> = raw
+                .chunks_exact(fmt.channels())
+                .flat_map(|px| talos_photoshop_raster::to_rgba(&fmt, px).map(|x| f32_to_f16(x).to_le_bytes()))
+                .flatten()
+                .collect();
             assert_eq!(fast, general, "{fmt:?}");
             assert_eq!(convert_tile(&s, Some(&t), TexKind::Rgba16F, TileCoord::new(0, 0)), general, "{fmt:?}");
         }

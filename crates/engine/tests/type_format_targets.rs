@@ -1,9 +1,9 @@
 //! Direct formatting applies only the requested properties to every selected Type layer.
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::text::{AntiAlias, Caps, CharStyle, Kerning, Orientation, TextAlign};
 use talos_photoshop_doc::{LayerContent, LayerId, TextLayer};
 use talos_photoshop_engine::Session;
-use serde_json::{Value, json};
 
 fn text(s: &Session, id: LayerId) -> TextLayer {
     let LayerContent::Text(t) = &s.active().unwrap().doc.layer(id).unwrap().content else { panic!("not type") };

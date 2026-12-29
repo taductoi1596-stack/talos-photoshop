@@ -1,17 +1,17 @@
 //! Native platform services: file dialogs (rfd), filesystem, codecs.
 
-use talos_photoshop_codecs::{ChannelLayout, EncodeOptions, Image, SampleType as CS};
-use talos_photoshop_color::{ColorMode, SampleType};
-use talos_photoshop_doc::{Document, Layer, Size};
-use talos_photoshop_format::RecoveryStore;
-use talos_photoshop_geom::Rect;
-use talos_photoshop_ui_egui::{FileDialogAnswer, FileDialogReply, FileDialogRequest, Recoverable, Services};
 use std::cell::RefCell;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::Arc;
+use talos_photoshop_codecs::{ChannelLayout, EncodeOptions, Image, SampleType as CS};
+use talos_photoshop_color::{ColorMode, SampleType};
+use talos_photoshop_doc::{Document, Layer, Size};
+use talos_photoshop_format::RecoveryStore;
+use talos_photoshop_geom::Rect;
+use talos_photoshop_ui_egui::{FileDialogAnswer, FileDialogReply, FileDialogRequest, Recoverable, Services};
 
 #[cfg(test)]
 mod recovery_tests;
@@ -411,9 +411,11 @@ pub fn native(automation: Option<talos_photoshop_automation::AuthorizedWorkspace
         }) as talos_photoshop_ui_egui::AutomationOpenPcraftFn
     });
     let automation_save = automation.clone().map(|workspace| {
-        std::sync::Arc::new(move |doc: &Document, path: &str, settings: &talos_photoshop_ui_egui::ExportSettings, ctl: &talos_photoshop_ui_egui::jobs_ui::SaveCtl| {
-            save_through(doc, path, settings, ctl, |p, b, _| workspace.write(p, b).map_err(|e| e.to_string()))
-        }) as talos_photoshop_ui_egui::SaveFileFn
+        std::sync::Arc::new(
+            move |doc: &Document, path: &str, settings: &talos_photoshop_ui_egui::ExportSettings, ctl: &talos_photoshop_ui_egui::jobs_ui::SaveCtl| {
+                save_through(doc, path, settings, ctl, |p, b, _| workspace.write(p, b).map_err(|e| e.to_string()))
+            },
+        ) as talos_photoshop_ui_egui::SaveFileFn
     });
     let step: fn(&str, &serde_json::Value) -> talos_photoshop_engine::Result<()> = talos_photoshop_automation::workspace::authorize_desktop_engine_step;
     let automation_authorize = automation.is_some().then_some(step);
@@ -579,10 +581,10 @@ pub fn export_flat(doc: &Document, path: &str) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::{Value, json};
     use talos_photoshop_engine::Session;
     use talos_photoshop_format::list_recovery;
     use talos_photoshop_ui_egui::{TalosPhotoshopApp, prefs_ui};
-    use serde_json::{Value, json};
 
     #[cfg(all(unix, not(target_os = "macos")))]
     #[test]

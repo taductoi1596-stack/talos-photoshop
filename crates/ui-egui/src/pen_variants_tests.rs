@@ -2,8 +2,8 @@
 //! the Pen does.
 
 use egui::Modifiers;
-use talos_photoshop_doc::{LayerContent, Path};
 use serde_json::json;
+use talos_photoshop_doc::{LayerContent, Path};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, tool_event};

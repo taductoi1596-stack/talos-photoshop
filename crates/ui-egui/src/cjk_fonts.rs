@@ -25,10 +25,10 @@
 
 use egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
 use egui::{FontData, FontFamily, FontId, Shape};
+use std::path::PathBuf;
 use talos_photoshop_text::cjk::{self, CjkChar, CjkScript, FontFile};
 use talos_photoshop_text::craft_fonts::{self, CraftFont};
 use talos_photoshop_text::scripts::{self, Script};
-use std::path::PathBuf;
 
 /// Skip absurdly large files (a corrupt or non-font path must not eat memory).
 pub const MAX_FONT_BYTES: u64 = 128 << 20;

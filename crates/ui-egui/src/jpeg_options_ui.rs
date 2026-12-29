@@ -225,16 +225,13 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
         ui.horizontal(|ui| {
             ui.label(tl!("Quality:"));
             let current_tier = QualityTier::from_quality(quality);
-            egui::ComboBox::from_id_salt("jpeg_quality_tier")
-                .selected_text(tl!(current_tier.label()))
-                .width(100.0)
-                .show_ui(ui, |ui| {
-                    for tier in QualityTier::ALL {
-                        if ui.selectable_label(current_tier == tier, tl!(tier.label())).clicked() {
-                            quality = tier.default_quality();
-                        }
+            egui::ComboBox::from_id_salt("jpeg_quality_tier").selected_text(tl!(current_tier.label())).width(100.0).show_ui(ui, |ui| {
+                for tier in QualityTier::ALL {
+                    if ui.selectable_label(current_tier == tier, tl!(tier.label())).clicked() {
+                        quality = tier.default_quality();
                     }
-                });
+                }
+            });
 
             let mut q_int = quality as i32;
             if ui.add(egui::DragValue::new(&mut q_int).range(0..=12).speed(0.1)).changed() {
@@ -282,16 +279,13 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
             if let JpegFormatOption::Progressive { scans } = &mut format_option {
                 ui.add_space(8.0);
                 ui.label(tl!("Scans:"));
-                egui::ComboBox::from_id_salt("jpeg_scans")
-                    .selected_text(format!("{scans}"))
-                    .width(50.0)
-                    .show_ui(ui, |ui| {
-                        for s in [3u8, 4, 5] {
-                            if ui.selectable_label(*scans == s, format!("{s}")).clicked() {
-                                *scans = s;
-                            }
+                egui::ComboBox::from_id_salt("jpeg_scans").selected_text(format!("{scans}")).width(50.0).show_ui(ui, |ui| {
+                    for s in [3u8, 4, 5] {
+                        if ui.selectable_label(*scans == s, format!("{s}")).clicked() {
+                            *scans = s;
                         }
-                    });
+                    }
+                });
             }
         });
 
@@ -304,11 +298,7 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
         let time_s = estimate_download_time_s(bytes);
         let size_kb = bytes as f64 / 1024.0;
         let t = crate::theme::Tokens::get(ui.ctx());
-        ui.label(
-            egui::RichText::new(format!("~{size_kb:.1}K / {time_s:.1}s @ 56.6Kbps"))
-                .size(11.5)
-                .color(t.text_dim),
-        );
+        ui.label(egui::RichText::new(format!("~{size_kb:.1}K / {time_s:.1}s @ 56.6Kbps")).size(11.5).color(t.text_dim));
 
         ui.add_space(12.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -338,12 +328,7 @@ pub fn confirm(app: &mut TalosPhotoshopApp, ctx: Option<&egui::Context>) {
     let progressive = matches!(p.format_option, JpegFormatOption::Progressive { .. });
     let optimized = matches!(p.format_option, JpegFormatOption::BaselineOptimized | JpegFormatOption::Progressive { .. });
 
-    let settings = ExportSettings {
-        jpeg_quality: Some(q100),
-        jpeg_progressive: progressive,
-        jpeg_optimized: optimized,
-        ..app.save_settings()
-    };
+    let settings = ExportSettings { jpeg_quality: Some(q100), jpeg_progressive: progressive, jpeg_optimized: optimized, ..app.save_settings() };
     let step = json!({
         "path": p.path,
         "jpegQuality": p.quality,
@@ -431,4 +416,3 @@ mod tests {
         assert_eq!(params_format(&json!({"jpegFormat": "progressive", "jpegScans": 4})), JpegFormatOption::Progressive { scans: 4 });
     }
 }
-

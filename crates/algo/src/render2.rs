@@ -11,9 +11,9 @@
 //! built from observation of what the options do, not from any reference
 //! implementation.
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
-use serde::{Deserialize, Serialize};
 
 // ---------------------------------------------------------------------------
 // Primitives and compositing

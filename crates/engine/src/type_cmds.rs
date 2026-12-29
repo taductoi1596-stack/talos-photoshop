@@ -8,12 +8,12 @@
 
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use talos_photoshop_color::Color;
 use talos_photoshop_doc::text::{
     AntiAlias, Caps, CharStyle, FontFeature, FontVariation, Kerning, Orientation, ParagraphRun, ParagraphStyle, TextAlign, TextDirection, TextRun, TextShape,
 };
 use talos_photoshop_doc::{Affine, Document, Layer, LayerContent, LayerId, TextLayer};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

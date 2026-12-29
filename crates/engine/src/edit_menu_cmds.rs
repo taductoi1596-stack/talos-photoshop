@@ -5,13 +5,13 @@
 //! Check Spelling is not implemented: it needs a word list per language, and no permissively
 //! licensed dictionary small enough to bundle (or a pure-Rust checker with one) was available.
 
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use talos_photoshop_color::{BlendMode, PixelFormat};
 use talos_photoshop_doc::vector::Path;
 use talos_photoshop_doc::{DocId, Document, Layer, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, from_rgba_into, to_rgba};
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, blend_from_str, int, layer_param};
 use crate::{EngineError, Result, Session};
@@ -297,7 +297,8 @@ fn can_purge_histories(s: &Session) -> std::result::Result<(), String> {
 }
 fn can_purge_all(s: &Session) -> std::result::Result<(), String> {
     can_purge_histories(s).or_else(|_| can_purge_clipboard(s)).or_else(|_| {
-        if talos_photoshop_compose::effect_cache_bytes() > 0 || talos_photoshop_compose::masks::cache_bytes() > 0 || crate::smart_cmds::stack_cache_bytes() > 0 {
+        if talos_photoshop_compose::effect_cache_bytes() > 0 || talos_photoshop_compose::masks::cache_bytes() > 0 || crate::smart_cmds::stack_cache_bytes() > 0
+        {
             Ok(())
         } else {
             Err("nothing to purge".into())
@@ -552,7 +553,8 @@ fn content_aware_fill_as(s: &mut Session, p: &Value, cmd: &'static str, label: &
             ctx.check()?;
             // Auto: only what looks like the selection's surroundings.
             if sampling == "auto" || sampling == "painted" {
-                source = auto_sampling_with(w, h, n, &img, &hole, &talos_photoshop_raster::Interrupt::cancel_only(&cancel)).map_err(|_| EngineError::Cancelled)?;
+                source =
+                    auto_sampling_with(w, h, n, &img, &hole, &talos_photoshop_raster::Interrupt::cancel_only(&cancel)).map_err(|_| EngineError::Cancelled)?;
             }
             if let Some(strokes) = painted_sampling.as_ref() {
                 sampling_strokes(&mut source, w, h, window, doc.bounds(), strokes, cmd)?;
@@ -1105,8 +1107,18 @@ fn preset_names(s: &Session, kind: &str) -> Option<Vec<String>> {
         "patterns" => s.patterns.items.iter().map(|p| p.name.clone()).collect(),
         "contours" => {
             let mut list: Vec<String> = vec![
-                "Linear", "Cone", "Cone - Inverted", "Cove - Deep", "Cove - Shallow", "Gaussian", "Half Round", "Ring", "Ring - Double",
-                "Rolling Slope - Descending", "Rounded Steps", "Sawtooth 1",
+                "Linear",
+                "Cone",
+                "Cone - Inverted",
+                "Cove - Deep",
+                "Cove - Shallow",
+                "Gaussian",
+                "Half Round",
+                "Ring",
+                "Ring - Double",
+                "Rolling Slope - Descending",
+                "Rounded Steps",
+                "Sawtooth 1",
             ]
             .into_iter()
             .map(String::from)
@@ -1303,13 +1315,27 @@ fn preset_manager(s: &mut Session, p: &Value) -> Result<Value> {
         "move" => {
             let to = p.get("to").and_then(Value::as_u64).ok_or_else(|| bad(cmd, "missing `to`"))? as usize;
             match kind.as_str() {
-                "brushes" => { crate::move_item(&mut s.tools.presets, i, to); }
-                "patterns" => { crate::move_item(&mut s.patterns.items, i, to); }
-                "customShapes" => { crate::move_item(&mut s.edit_state.custom_shapes, i, to); }
-                "toolPresets" => { crate::move_item(&mut s.presets.tool_presets, i, to); }
-                "swatches" => { move_item_in_groups(&mut s.presets.swatches, i, to); }
-                "gradients" => { move_item_in_groups(&mut s.presets.gradients, i, to); }
-                "styles" => { move_item_in_groups(&mut s.presets.styles, i, to); }
+                "brushes" => {
+                    crate::move_item(&mut s.tools.presets, i, to);
+                }
+                "patterns" => {
+                    crate::move_item(&mut s.patterns.items, i, to);
+                }
+                "customShapes" => {
+                    crate::move_item(&mut s.edit_state.custom_shapes, i, to);
+                }
+                "toolPresets" => {
+                    crate::move_item(&mut s.presets.tool_presets, i, to);
+                }
+                "swatches" => {
+                    move_item_in_groups(&mut s.presets.swatches, i, to);
+                }
+                "gradients" => {
+                    move_item_in_groups(&mut s.presets.gradients, i, to);
+                }
+                "styles" => {
+                    move_item_in_groups(&mut s.presets.styles, i, to);
+                }
                 "contours" => {
                     if i < 12 || to < 12 {
                         return Err(bad(cmd, "built-in contours cannot be moved"));
@@ -1422,7 +1448,8 @@ fn export_import(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             }
             if want("swatches")
-                && let Some(first) = s.presets.swatches.first_mut() {
+                && let Some(first) = s.presets.swatches.first_mut()
+            {
                 for sw in file.swatches {
                     if !first.items.iter().any(|x| x.name == sw.name) {
                         first.items.push(sw);
@@ -1430,7 +1457,8 @@ fn export_import(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             }
             if want("gradients")
-                && let Some(first) = s.presets.gradients.first_mut() {
+                && let Some(first) = s.presets.gradients.first_mut()
+            {
                 for gr in file.gradients {
                     if !first.items.iter().any(|x| x.name == gr.name) {
                         first.items.push(gr);
@@ -1438,7 +1466,8 @@ fn export_import(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             }
             if want("styles")
-                && let Some(first) = s.presets.styles.first_mut() {
+                && let Some(first) = s.presets.styles.first_mut()
+            {
                 for st in file.styles {
                     if !first.items.iter().any(|x| x.name == st.name) {
                         first.items.push(st);

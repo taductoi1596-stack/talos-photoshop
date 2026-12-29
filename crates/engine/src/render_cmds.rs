@@ -5,11 +5,11 @@
 //! Results report what was drawn (`layer`, `bounds`, `primitives`) so agents
 //! can verify them without screenshots.
 
+use serde_json::{Map, Value, json};
 use talos_photoshop_algo::render2::{self, FlameSpec, FrameSpec, Prim, TreeSpec};
 use talos_photoshop_doc::{Layer, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Map, Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

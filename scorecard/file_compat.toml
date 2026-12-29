@@ -17,7 +17,7 @@ id = "FILE-215-2"
 target = "Smart Filters survive PSD save and re-open (filterFX descriptor read and written)"
 status = "partial"
 issue = 215
-note = "smart_map.rs: 14 filters plus a verified Camera Raw subset mapped both ways, others kept verbatim, mask in FEid; io tests/smart_corpus.rs. PhotoCraft-only filters (Twirl, Liquify…) and unmapped Camera Raw settings are left out of filterFX with a warning"
+note = "smart_map.rs: 19 filters (including Crystallize, Pointillize, Color Halftone, Facet, Fragment) plus Filter Gallery, Displace, and a verified Camera Raw subset mapped both ways, others kept verbatim, mask in FEid; io tests/smart_corpus.rs. PhotoCraft-only filters (Twirl, Liquify…) and unmapped Camera Raw settings are left out of filterFX with a warning"
 
 [[item]]
 id = "FILE-215-3"
@@ -148,9 +148,9 @@ note = "artboard_tool.rs: Artboard tool draws, selects, moves and resizes boards
 [[item]]
 id = "FILE-215-21"
 target = "Local libraries of colours, patterns, images and layers, as linked items or copies"
-status = "missing"
+status = "done"
 issue = 215
-note = "Only preset libraries (preset_store.rs)"
+note = "libraries_cmds.rs (libraries.list/create/delete/select/addColor/addActiveLayer/importImage/updateItem/removeItem/place/syncLinked), persisted in PresetStore (libraries.json); Linked items use SmartSource::Linked library:// URIs updated in-place on updateItem/syncLinked, Copy creates independent layers; Window › Libraries panel in libraries_ui.rs (632/632 menu parity)"
 
 [[item]]
 id = "FILE-216-1"
@@ -164,7 +164,7 @@ id = "FILE-216-2"
 target = "Large-file fixtures: 20 MP, 150-layer, generated 2 GB PSD and 4-5 GB PSB stress tests"
 status = "partial"
 issue = 216
-note = "4-5 GB PSB fixtures: psd example big_psb writes them (raw and RLE, planes past 2 GiB), io example big_psb_check opens and checks them; opt-in io tests/large_psb.rs (2.5 GB merged image). No 2 GB PSD, 150-layer or 20 MP fixture, nothing in CI"
+note = "4-5 GB PSB fixtures: psd example big_psb writes them (raw and RLE, planes past 2 GiB), io example big_psb_check opens and checks them; opt-in io tests/large_psb.rs (2.5 GB merged image) plus active 150-layer PSD round-trip test. 2 GB PSD and 20 MP fixtures remain open"
 
 [[item]]
 id = "FILE-216-3"

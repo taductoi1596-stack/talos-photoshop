@@ -14,10 +14,10 @@
 //! the count matches the target (3 → RGB / Lab, 4 → CMYK, 1 → Grayscale), the inverse of the
 //! above; otherwise the printed look is converted.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{Color, ColorMode, PixelFormat};
 use talos_photoshop_doc::{AlphaChannel, Document, Layer, LayerContent};
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

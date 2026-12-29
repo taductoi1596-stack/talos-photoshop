@@ -1,9 +1,9 @@
 //! Tile references owned by history snapshots. The snapshots keep these addresses alive;
 //! COW edits cannot change a retained tile in place. Count occurrences (including aliases
 //! within one document), so removing a state releases a tile only after its last reference.
-use talos_photoshop_doc::{Document, LayerContent, Surface};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use talos_photoshop_doc::{Document, LayerContent, Surface};
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Tiles {

@@ -4,8 +4,8 @@
 //! `channel.options`, which agents can also call directly with params (#3761).
 
 use egui::{Align2, Sense, pos2, vec2};
-use talos_photoshop_doc::ColorIndicates;
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::ColorIndicates;
 
 use crate::TalosPhotoshopApp;
 use crate::theme::Tokens;

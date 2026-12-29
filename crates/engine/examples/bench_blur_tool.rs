@@ -2,9 +2,9 @@
 //! Setup, Undo and the output fingerprint are excluded from the timing.
 use std::time::Instant;
 
+use serde_json::json;
 use talos_photoshop_engine::{EngineError, Session};
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     for depth in [8, 16, 32] {

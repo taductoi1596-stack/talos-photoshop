@@ -14,8 +14,8 @@
 //! both show, pick and organise presets the same way; each keeps its own view state.
 
 use egui::{Color32, RichText, Sense, Stroke, pos2, vec2};
-use talos_photoshop_engine::paint::{BrushPreset, MAX_BRUSH_SIZE};
 use serde_json::json;
+use talos_photoshop_engine::paint::{BrushPreset, MAX_BRUSH_SIZE};
 
 use crate::brush_panel::{BrushesPanelState, BrushesView, Renaming, UNGROUPED, commit_gesture, full_uv, grouped_presets, run_or_status};
 use crate::brush_preview;

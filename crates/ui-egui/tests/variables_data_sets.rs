@@ -1,8 +1,8 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use serde_json::{Map, json};
 use talos_photoshop_ui_egui::TalosPhotoshopApp;
 use talos_photoshop_ui_egui::state::DialogKind;
-use serde_json::{Map, json};
 
 fn app_with_variables_dialog(cur: u64) -> TalosPhotoshopApp {
     let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), talos_photoshop_ui_egui::Services::default());

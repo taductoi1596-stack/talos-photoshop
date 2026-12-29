@@ -16,8 +16,8 @@
 //! - the release cursor is the clip cursor struck through.
 
 use egui::{Pos2, Rangef, Rect, Sense, vec2};
-use talos_photoshop_doc::{Document, LayerContent, LayerId};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Document, LayerContent, LayerId};
 
 use crate::layer_row_ui::{RIGHT_PAD, RowRects};
 

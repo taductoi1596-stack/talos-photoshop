@@ -16,12 +16,12 @@
 
 use std::sync::Arc;
 
-use talos_photoshop_color::{Color, SampleType};
-use talos_photoshop_doc::{CountGroup, Document, Layer, MeasurementScale, Ruler};
-use talos_photoshop_geom::Rect;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use talos_photoshop_color::{Color, SampleType};
+use talos_photoshop_doc::{CountGroup, Document, Layer, MeasurementScale, Ruler};
+use talos_photoshop_geom::Rect;
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

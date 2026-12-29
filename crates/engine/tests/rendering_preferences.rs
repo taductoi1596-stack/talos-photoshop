@@ -1,6 +1,6 @@
 //! Rendering policy migration and command validation, without a graphics device.
-use talos_photoshop_engine::prefs::{GpuBackend, Preferences, RenderingMode};
 use serde_json::json;
+use talos_photoshop_engine::prefs::{GpuBackend, Preferences, RenderingMode};
 
 #[test]
 fn old_preferences_preserve_cpu_choices() {

@@ -1,6 +1,6 @@
 use super::*;
-use talos_photoshop_doc::LayerId;
 use serde_json::json;
+use talos_photoshop_doc::LayerId;
 
 fn session() -> Session {
     let mut s = Session::new();
@@ -258,8 +258,9 @@ fn tga_sequence_frames_keep_their_transparency() {
     let dir = tmpdir("tga");
     write_tga(&format!("{dir}/f01.tga"));
     write_tga(&format!("{dir}/f02.tga"));
-    let frames =
-        load_frames(&dir, talos_photoshop_color::PixelFormat::new(talos_photoshop_color::ColorMode::Rgb, talos_photoshop_color::SampleType::U8, true)).unwrap().frames;
+    let frames = load_frames(&dir, talos_photoshop_color::PixelFormat::new(talos_photoshop_color::ColorMode::Rgb, talos_photoshop_color::SampleType::U8, true))
+        .unwrap()
+        .frames;
     assert_eq!(frames.len(), 2);
     for f in &frames {
         assert_eq!(f.pixel(2, 6), vec![1.0, 0.0, 0.0, 1.0]);

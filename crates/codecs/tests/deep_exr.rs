@@ -4,10 +4,10 @@
 //! panic. With the `corpus` feature, the OpenEXR project's deep test images (`corpus/exr/`,
 //! pinned) are checked against the ID manifests their sidecars list.
 
+use std::io::Write as _;
 use talos_photoshop_codecs::CodecError;
 use talos_photoshop_codecs::f16;
 use talos_photoshop_codecs::{Limits, decode, decode_deep_exr};
-use std::io::Write as _;
 
 // ---------------------------------------------------------------------------------------------
 // A minimal deep-EXR writer, mirroring what the reference files show on disk:

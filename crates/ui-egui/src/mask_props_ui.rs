@@ -1,7 +1,7 @@
 //! Non-destructive layer-mask controls (pixel and vector), shared by docked and floating Properties.
 
-use talos_photoshop_doc::Layer;
 use serde_json::json;
+use talos_photoshop_doc::Layer;
 
 use crate::props_layout::COL_GAP;
 use crate::theme::{self, Tokens};

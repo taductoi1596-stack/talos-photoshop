@@ -4,10 +4,10 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use serde_json::{Value, json};
 use talos_photoshop_engine::{Session, command_specs, file_cmds};
 use talos_photoshop_format::PcraftWriter;
 use talos_photoshop_io::ExportOptions;
-use serde_json::{Value, json};
 
 use crate::workspace::{ExportSequence, authorize_engine_command, authorize_engine_step};
 use crate::{AuthorizedWorkspace, AutomationError, files};
@@ -323,7 +323,9 @@ impl Headless {
     }
 
     pub fn command_list(&self) -> Value {
-        Value::Array(command_specs().iter().map(|c| talos_photoshop_engine::commands::list_entry(&self.session, c, self.session.disabled_reason(c.id))).collect())
+        Value::Array(
+            command_specs().iter().map(|c| talos_photoshop_engine::commands::list_entry(&self.session, c, self.session.disabled_reason(c.id))).collect(),
+        )
     }
 
     pub fn command_run(&mut self, id: &str, params: Value) -> Result<Value, AutomationError> {

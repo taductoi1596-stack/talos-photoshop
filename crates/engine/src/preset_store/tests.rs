@@ -1,7 +1,7 @@
 use super::*;
-use talos_photoshop_psd::abr::{AbrSample, LegacyBrush, LegacyTip, write_v12};
 use serde_json::json;
 use std::path::PathBuf;
+use talos_photoshop_psd::abr::{AbrSample, LegacyBrush, LegacyTip, write_v12};
 
 /// A fresh, empty directory under the system temp dir (tests never write anywhere else).
 struct TempDir(PathBuf);

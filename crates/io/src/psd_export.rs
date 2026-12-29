@@ -355,8 +355,9 @@ impl Ex {
         // in row bands on all cores and the band results concatenate in order.
         let row_len = r.width() as usize;
         let bands = crate::pixels::bands(h_of(r));
-        let parts =
-            crate::pixels::par_map(bands, |rows| s.to_interleaved(talos_photoshop_geom::Rect::new(r.x0, r.y0 + rows.start as i32, r.x1, r.y0 + rows.end as i32)));
+        let parts = crate::pixels::par_map(bands, |rows| {
+            s.to_interleaved(talos_photoshop_geom::Rect::new(r.x0, r.y0 + rows.start as i32, r.x1, r.y0 + rows.end as i32))
+        });
         let mut bytes = Vec::with_capacity(row_len * h_of(r) * s.format().bytes_per_pixel());
         for part in parts {
             bytes.extend_from_slice(&part);
@@ -632,7 +633,8 @@ impl Ex {
                 // however, even when no style sheet needed rebuilding: otherwise two
                 // layers may read the same Txt2 object and acquire the wrong kerning.
                 let idx = self.text_index.get(&l.id).copied().unwrap_or(0);
-                let rewrite = styled.as_ref().or(generated.as_ref()).or_else(|| src.filter(|d| talos_photoshop_text::psd::text_index(d.as_slice()) != Some(idx)));
+                let rewrite =
+                    styled.as_ref().or(generated.as_ref()).or_else(|| src.filter(|d| talos_photoshop_text::psd::text_index(d.as_slice()) != Some(idx)));
                 let fresh = rewrite.and_then(|d| talos_photoshop_text::psd::set_text_index(d.as_slice(), idx)).map(std::sync::Arc::new);
                 set_principal(&mut raw, &[b"TySh"], fresh.as_ref().or(styled.as_ref().or(src)));
                 if !raw.iter().any(|(k, _)| k == b"TySh") {
@@ -729,7 +731,13 @@ impl Ex {
     /// filter cache (`FEid`). An imported placed layer that nothing changed is written verbatim;
     /// otherwise the blocks are regenerated (from the imported descriptor where the source is
     /// the same). Without a source that can be embedded the layer is written as pixels.
-    fn smart_blocks(&mut self, l: &Layer, sm: &talos_photoshop_doc::SmartObject, template: Option<crate::smart_map::Placed>, raw: &mut Vec<([u8; 4], Vec<u8>)>) {
+    fn smart_blocks(
+        &mut self,
+        l: &Layer,
+        sm: &talos_photoshop_doc::SmartObject,
+        template: Option<crate::smart_map::Placed>,
+        raw: &mut Vec<([u8; 4], Vec<u8>)>,
+    ) {
         use crate::smart_map::{FilterStack, PlacedSpec, filter_fx, plld_bytes, sold_bytes, uuid_from};
         let src = match self.smart_source(sm, template.as_ref()) {
             Ok(s) => s,
@@ -803,9 +811,12 @@ impl Ex {
             let item = match (sm.stack_mode, self.source_composite(&src.uuid)) {
                 (None, Some((img, img_bounds))) => {
                     let unfiltered = match &sm.perspective {
-                        Some(p) => {
-                            talos_photoshop_algo::warp::place_source_projective(&img, img_bounds, &talos_photoshop_algo::transform::Homography(*p), sm.warp.as_ref())
-                        }
+                        Some(p) => talos_photoshop_algo::warp::place_source_projective(
+                            &img,
+                            img_bounds,
+                            &talos_photoshop_algo::transform::Homography(*p),
+                            sm.warp.as_ref(),
+                        ),
                         None => talos_photoshop_algo::warp::place_source(&img, img_bounds, &sm.transform, sm.warp.as_ref()),
                     };
                     match unfiltered {
@@ -855,13 +866,20 @@ impl Ex {
         }
         // Placed as the importer places it (the same source size, from the same file, and the
         // same frame: a custom warp's control-point box, #3677).
-        let size = crate::linked::source_size_in_blocks(self.smart.globals.iter().map(|(_, k, d)| (k, d.as_slice())), &id, &talos_photoshop_raster::Interrupt::NONE);
+        let size =
+            crate::linked::source_size_in_blocks(self.smart.globals.iter().map(|(_, k, d)| (k, d.as_slice())), &id, &talos_photoshop_raster::Interrupt::NONE);
         blocks::plld_transform(&corners, size, warp.as_ref()) != (sm.transform, sm.perspective)
     }
 
     /// Whether an imported placed layer still says what the smart object is: transform, warp,
     /// filter stack and filter mask as stored.
-    fn placed_unchanged(&self, t: &crate::smart_map::Placed, data: &[u8], sm: &talos_photoshop_doc::SmartObject, stack: &crate::smart_map::FilterStack) -> bool {
+    fn placed_unchanged(
+        &self,
+        t: &crate::smart_map::Placed,
+        data: &[u8],
+        sm: &talos_photoshop_doc::SmartObject,
+        stack: &crate::smart_map::FilterStack,
+    ) -> bool {
         if t.transform != sm.transform || blocks::parse_placed_warp(b"SoLd", data) != sm.warp || t.stack.clone().unwrap_or_default() != *stack {
             return false;
         }
@@ -922,7 +940,8 @@ impl Ex {
             SmartSource::Linked { path } => {
                 #[cfg(not(target_arch = "wasm32"))]
                 {
-                    let bytes = talos_photoshop_format::read_file(std::path::Path::new(path)).map_err(|e| format!("the linked file {path} can't be read: {e}"))?;
+                    let bytes =
+                        talos_photoshop_format::read_file(std::path::Path::new(path)).map_err(|e| format!("the linked file {path} can't be read: {e}"))?;
                     let name = path.rsplit(['/', '\\']).next().unwrap_or(path).to_string();
                     self.warnings.push(format!("the linked smart object {name} was embedded (PSD export keeps no external links)"));
                     self.embed(sm.contents_id, &name, &bytes)
@@ -1710,8 +1729,8 @@ fn document_to_psd_nested(doc: &Document, opts: &PsdExportOptions, depth: u32, c
     // writes its empty `<< /0 << >> >>` stub — readers such as Photopea reject it (#3514). Keep the
     // block when the file had one (round-trip its pen positions/extras) or a layer is Optical (the
     // one mode EngineData can't carry; #1348).
-    let txt2 =
-        (previous.is_some() || talos_photoshop_text::psd::needs_txt2(&text_layers)).then(|| talos_photoshop_text::psd::build_txt2(&text_layers, previous.as_deref()));
+    let txt2 = (previous.is_some() || talos_photoshop_text::psd::needs_txt2(&text_layers))
+        .then(|| talos_photoshop_text::psd::build_txt2(&text_layers, previous.as_deref()));
     let timeline_block = doc.timeline.as_ref().map(crate::video_map::export_timeline);
     for (sig, key, data) in preserved {
         if txt2.is_some() && key == *b"Txt2" {
@@ -1938,8 +1957,13 @@ mod tests {
     fn photo_filter_psd_is_four_byte_aligned_and_round_trips() {
         let color = [60000u16, 30000, 0].map(|x| x as f32 / 65535.0);
         let adjustment = talos_photoshop_doc::Adjustment::PhotoFilter { color, density: 0.14, preserve_luminosity: true };
-        let mut doc =
-            Document::with_background("Photo Filter PSD", talos_photoshop_geom::Size::new(32, 24), ColorMode::Rgb, SampleType::U8, talos_photoshop_doc::Color::WHITE);
+        let mut doc = Document::with_background(
+            "Photo Filter PSD",
+            talos_photoshop_geom::Size::new(32, 24),
+            ColorMode::Rgb,
+            SampleType::U8,
+            talos_photoshop_doc::Color::WHITE,
+        );
         let mut layer = Layer::new("Warming Filter", LayerContent::Adjustment(adjustment.clone()));
         doc.layers.push(layer.clone());
 
@@ -1979,8 +2003,13 @@ mod tests {
         let v3 = vec![0, 3, 0, 0, 0x5e, 0x7f, 0, 0, 0x61, 0xaa, 0, 0, 0x0e, 0xf3, 0, 0, 0, 0x3f, 1, 0];
         let adjustment = crate::adjust_map::parse(b"phfl", &v3, None, crate::adjust_map::Channels::Rgb);
         let talos_photoshop_doc::Adjustment::PhotoFilter { color, .. } = adjustment else { panic!("{adjustment:?}") };
-        let mut doc =
-            Document::with_background("Photo Filter v3", talos_photoshop_geom::Size::new(8, 8), ColorMode::Rgb, SampleType::U8, talos_photoshop_doc::Color::WHITE);
+        let mut doc = Document::with_background(
+            "Photo Filter v3",
+            talos_photoshop_geom::Size::new(8, 8),
+            ColorMode::Rgb,
+            SampleType::U8,
+            talos_photoshop_doc::Color::WHITE,
+        );
         let mut layer = Layer::new("Photo Filter 1", LayerContent::Adjustment(adjustment.clone()));
         layer.psd_blocks = vec![(*b"phfl", std::sync::Arc::new(v3.clone()))];
         doc.layers.push(layer);

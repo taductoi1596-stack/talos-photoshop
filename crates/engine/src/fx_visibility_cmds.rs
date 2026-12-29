@@ -2,8 +2,8 @@
 //! hides every effect of that layer; the eye on one effect's row shows or hides that effect. The
 //! effects keep their settings either way, and each toggle is one history step.
 
-use talos_photoshop_doc::LayerId;
 use serde_json::{Value, json};
+use talos_photoshop_doc::LayerId;
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

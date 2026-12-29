@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
+use serde_json::json;
 use talos_photoshop_color::{BlendMode, Color, ColorMode, SampleType};
 use talos_photoshop_doc::text::{CharStyle, ParagraphRun, ParagraphStyle, TextRun, TextShape, TextWarp};
 use talos_photoshop_doc::*;
-use serde_json::json;
 
 pub struct Rng(u64);
 impl Rng {
@@ -187,7 +187,10 @@ pub fn rich_doc(mode: ColorMode, depth: SampleType) -> Document {
                 density: 0.75,
                 feather: 0.0,
             }),
-            warp: Some(talos_photoshop_geom::warp::Warp::custom(talos_photoshop_geom::warp::BezierMesh::identity([0.0, 0.0, 48.0, 24.0], 2, 1), [0.0, 0.0, 48.0, 24.0])),
+            warp: Some(talos_photoshop_geom::warp::Warp::custom(
+                talos_photoshop_geom::warp::BezierMesh::identity([0.0, 0.0, 48.0, 24.0], 2, 1),
+                [0.0, 0.0, 48.0, 24.0],
+            )),
             stack_mode: Some(talos_photoshop_doc::StackMode::Median),
             // Distort / Perspective placement, so the round trip covers it.
             perspective: Some([1.0, 0.1, 2.0, 0.05, 1.0, 3.0, 0.001, 0.0005, 1.0]),
@@ -258,7 +261,11 @@ pub fn vector_path() -> Path {
             op: PathOp::Combine,
             knots: vec![
                 Knot::corner(1.5, 2.25),
-                Knot::smooth(talos_photoshop_geom::Point::new(40.0, 5.0), talos_photoshop_geom::Point::new(30.0, 0.0), talos_photoshop_geom::Point::new(50.0, 10.0)),
+                Knot::smooth(
+                    talos_photoshop_geom::Point::new(40.0, 5.0),
+                    talos_photoshop_geom::Point::new(30.0, 0.0),
+                    talos_photoshop_geom::Point::new(50.0, 10.0),
+                ),
                 Knot::corner(10.0, 60.0),
             ],
         },

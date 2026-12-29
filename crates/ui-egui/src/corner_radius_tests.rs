@@ -1,9 +1,9 @@
 //! TOOL-214-12: a live rectangle's corner radius widgets, as in Photoshop.
 
 use egui::Modifiers;
+use serde_json::json;
 use talos_photoshop_doc::LayerContent;
 use talos_photoshop_doc::vector::LiveShape;
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, tool_event};

@@ -1,9 +1,9 @@
 //! Chrome around the canvas: title bar, options bar, toolbar, status bar, dock cards, Properties.
 
 use egui::{Align2, Color32, CornerRadius, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, pos2, vec2};
+use serde_json::{Value, json};
 use talos_photoshop_color::BlendMode;
 use talos_photoshop_doc::{Layer, LayerContent, LayerId};
-use serde_json::{Value, json};
 
 use crate::mask_thumbs_ui::MaskKind;
 use crate::state::Tool;
@@ -122,14 +122,7 @@ pub fn ai_assisted_toolbar(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
             ui.painter().line_segment([sep.left_center(), sep.right_center()], Stroke::new(1.0, t.separator));
             ui.add_space(4.0);
 
-            for item in [
-                Tool::ObjectSelection,
-                Tool::Lasso,
-                Tool::RectMarquee,
-                Tool::Crop,
-                Tool::Hand,
-                Tool::Zoom,
-            ] {
+            for item in [Tool::ObjectSelection, Tool::Lasso, Tool::RectMarquee, Tool::Crop, Tool::Hand, Tool::Zoom] {
                 let active = app.ui.tool == item;
                 if icons::button(ui, icons::tool_icon(item), 30.0, active, tl!(item.label())).clicked() {
                     crate::tool_memory::select(app, item);
@@ -662,7 +655,8 @@ pub fn title_bar(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                 let max = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
             }
-            let title = app.session.active().map(|d| format!("{}{}", d.doc.name, if d.is_dirty() { "  •" } else { "" })).unwrap_or_else(|| "Talos Photoshop".into());
+            let title =
+                app.session.active().map(|d| format!("{}{}", d.doc.name, if d.is_dirty() { "  •" } else { "" })).unwrap_or_else(|| "Talos Photoshop".into());
             // The menus and the far-end controls are laid out first; the title is centred in
             // whatever room is left between them (`free`, left to right: menus then controls, or
             // controls then menus in a right-to-left UI), shortened or dropped rather than drawn
@@ -721,15 +715,10 @@ pub fn title_bar(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                         let share_btn = ui
                             .add_enabled(
                                 has_doc,
-                                egui::Button::new(
-                                    egui::RichText::new("Share")
-                                        .size(11.5)
-                                        .strong()
-                                        .color(egui::Color32::WHITE),
-                                )
-                                .fill(t.accent)
-                                .corner_radius(10.0)
-                                .min_size(vec2(58.0, 22.0)),
+                                egui::Button::new(egui::RichText::new("Share").size(11.5).strong().color(egui::Color32::WHITE))
+                                    .fill(t.accent)
+                                    .corner_radius(10.0)
+                                    .min_size(vec2(58.0, 22.0)),
                             )
                             .on_hover_text("Export / Quick Share (File › Export › Export As…)");
                         if share_btn.clicked() {
@@ -823,13 +812,10 @@ pub fn title_bar(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                     }
                     if show_ps2027_bar && has_doc && ui.available_width() >= 110.0 {
                         let qc = app.ui.view.quick_compare;
-                        let qc_btn = egui::Button::new(
-                            egui::RichText::new("Before | After")
-                                .size(11.0)
-                                .color(if qc { egui::Color32::WHITE } else { t.text_dim }),
-                        )
-                        .fill(if qc { t.accent } else { t.field })
-                        .corner_radius(8.0);
+                        let qc_btn =
+                            egui::Button::new(egui::RichText::new("Before | After").size(11.0).color(if qc { egui::Color32::WHITE } else { t.text_dim }))
+                                .fill(if qc { t.accent } else { t.field })
+                                .corner_radius(8.0);
                         if ui.add(qc_btn).on_hover_text("Quick Compare split-screen Before | After").clicked() {
                             app.ui.view.quick_compare = !qc;
                         }
@@ -901,7 +887,10 @@ pub fn system_title_bar(app: &TalosPhotoshopApp) -> bool {
 /// marks unsaved changes, like the `•` in the app-drawn title), or just the app name with no
 /// document open.
 pub fn window_title(app: &TalosPhotoshopApp) -> String {
-    app.session.active().map(|d| format!("{}{} \u{2014} Talos Photoshop", if d.is_dirty() { "*" } else { "" }, d.doc.name)).unwrap_or_else(|| "Talos Photoshop".into())
+    app.session
+        .active()
+        .map(|d| format!("{}{} \u{2014} Talos Photoshop", if d.is_dirty() { "*" } else { "" }, d.doc.name))
+        .unwrap_or_else(|| "Talos Photoshop".into())
 }
 
 /// Keep the OS window title (and the taskbar / Alt-Tab entry) on the active file. Sends
@@ -969,7 +958,12 @@ mod title_tests {
 
     fn open_named(app: &mut crate::TalosPhotoshopApp, name: &str) {
         app.session.add_document(
-            talos_photoshop_doc::Document::new(name, talos_photoshop_doc::Size::new(4, 4), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::U8),
+            talos_photoshop_doc::Document::new(
+                name,
+                talos_photoshop_doc::Size::new(4, 4),
+                talos_photoshop_doc::ColorMode::Rgb,
+                talos_photoshop_doc::SampleType::U8,
+            ),
             None,
         );
     }
@@ -1936,13 +1930,9 @@ pub fn status_bar(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                         }
                         ui.add_space(4.0);
                         let qc = app.ui.view.quick_compare;
-                        let qc_btn = egui::Button::new(
-                            RichText::new("Before | After")
-                                .size(11.0)
-                                .color(if qc { egui::Color32::WHITE } else { t.text }),
-                        )
-                        .fill(if qc { t.accent } else { t.field })
-                        .corner_radius(6.0);
+                        let qc_btn = egui::Button::new(RichText::new("Before | After").size(11.0).color(if qc { egui::Color32::WHITE } else { t.text }))
+                            .fill(if qc { t.accent } else { t.field })
+                            .corner_radius(6.0);
                         if ui.add_sized(vec2(88.0, control_h), qc_btn).clicked() {
                             app.ui.view.quick_compare = !qc;
                         }
@@ -3321,7 +3311,15 @@ fn layer_thumb_fit(cell: Rect, w: u32, h: u32) -> (Rect, Rect) {
     crate::channels_panel::fit_thumb(cell, w, h)
 }
 
-fn draw_layer_thumb(app: &mut TalosPhotoshopApp, ctx: &egui::Context, ui: &egui::Ui, doc: &talos_photoshop_doc::Document, l: &Layer, rect: Rect, selected: bool) {
+fn draw_layer_thumb(
+    app: &mut TalosPhotoshopApp,
+    ctx: &egui::Context,
+    ui: &egui::Ui,
+    doc: &talos_photoshop_doc::Document,
+    l: &Layer,
+    rect: Rect,
+    selected: bool,
+) {
     let t = Tokens::get(ctx);
     let p = ui.painter();
     match &l.content {
@@ -4661,8 +4659,9 @@ mod color_tests {
                 resize: None,
                 preedit: None,
             });
-            let mut h =
-                egui_kittest::Harness::builder().with_size(vec2(80.0, 120.0)).build_ui_state(|ui, app: &mut TalosPhotoshopApp| color_chips(app, ui, false), app);
+            let mut h = egui_kittest::Harness::builder()
+                .with_size(vec2(80.0, 120.0))
+                .build_ui_state(|ui, app: &mut TalosPhotoshopApp| color_chips(app, ui, false), app);
             TalosPhotoshopApp::setup_context(&h.ctx, crate::theme::ThemeKind::Studio);
             h.run_steps(2);
             h.get_by_label("Swap colours (X)").click();

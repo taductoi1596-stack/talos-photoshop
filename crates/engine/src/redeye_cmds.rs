@@ -3,11 +3,11 @@
 //! Toolbar-only (`paint.redEye`, empty menu path). The kernel in `talos-photoshop-algo::redeye`
 //! runs on a window around each click plus the mask-filter halo.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::redeye::{self, MAX_POINTS, MAX_WINDOW};
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, from_rgba_into};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -266,8 +266,8 @@ pub fn specs() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use talos_photoshop_color::ColorMode;
     use serde_json::json;
+    use talos_photoshop_color::ColorMode;
 
     const DEPTHS: [u64; 3] = [8, 16, 32];
 

@@ -14,9 +14,9 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+use serde::{Deserialize, Serialize};
 use talos_photoshop_geom::{Point, Rect};
 use talos_photoshop_raster::Surface;
-use serde::{Deserialize, Serialize};
 
 pub mod bg_erase;
 pub mod brush;

@@ -1,9 +1,9 @@
 //! Variable definitions must continue targeting their layers after a copied document gets
 //! fresh ids (#4969), and a merged-only copy must not keep bindings to discarded layers.
 
+use serde_json::json;
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId, Size, TextLayer};
 use talos_photoshop_engine::Session;
-use serde_json::json;
 
 fn scene() -> (Session, LayerId, LayerId, LayerId) {
     let mut s = Session::new();
@@ -12,7 +12,10 @@ fn scene() -> (Session, LayerId, LayerId, LayerId) {
         .edit("setup", |doc, _| {
             let fmt = doc.pixel_format();
             let mut photo = Layer::raster("photo", fmt);
-            photo.surface_mut().unwrap().fill_rect(talos_photoshop_geom::Rect::new(0, 0, 64, 48), &talos_photoshop_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]));
+            photo
+                .surface_mut()
+                .unwrap()
+                .fill_rect(talos_photoshop_geom::Rect::new(0, 0, 64, 48), &talos_photoshop_raster::from_rgba(&fmt, [0.5, 0.5, 0.5, 1.0]));
             let badge = Layer::raster("badge", fmt);
             let title = Layer::new("title", LayerContent::Text(TextLayer { text: "Old".into(), ..Default::default() }));
             let (p, b, t) = (photo.id, badge.id, title.id);

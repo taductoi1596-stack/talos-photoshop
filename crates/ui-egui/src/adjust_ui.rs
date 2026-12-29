@@ -4,9 +4,9 @@
 //! values). Selective Color previews live while a slider drags, via `app.live_adjust` carrying
 //! the full parameter set; Color Lookup commits on every change (its table isn't in the params).
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{Adjustment, LayerId};
 use talos_photoshop_engine::adjust_cmds::RANGES;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::theme::Tokens;

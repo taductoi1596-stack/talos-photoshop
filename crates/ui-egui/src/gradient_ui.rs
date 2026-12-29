@@ -15,11 +15,11 @@ use std::sync::Arc;
 
 use egui::emath::GuiRounding;
 use egui::{Color32, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
+use serde_json::{Value, json};
 use talos_photoshop_compose::gradient_fill as gf;
 use talos_photoshop_doc::{Document, Fill, GradientStyle, Layer, LayerContent, LayerId};
 use talos_photoshop_engine::gradient_fill_cmds as cmds;
 use talos_photoshop_engine::presets::gradients as gradient_presets;
-use serde_json::{Value, json};
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};

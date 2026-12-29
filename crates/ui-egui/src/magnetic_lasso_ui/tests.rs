@@ -3,8 +3,8 @@
 
 use egui::{Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
-use talos_photoshop_geom::Rect;
 use serde_json::json;
+use talos_photoshop_geom::Rect;
 
 use super::*;
 use crate::canvas::{ToolEvent, ViewXform, tool_event};

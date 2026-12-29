@@ -1,7 +1,7 @@
 //! #3391: `doc.save`, `doc.open`, and type commands emit warnings when text uses a missing font.
 
-use talos_photoshop_automation::Headless;
 use serde_json::json;
+use talos_photoshop_automation::Headless;
 
 fn tmp_dir() -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!(

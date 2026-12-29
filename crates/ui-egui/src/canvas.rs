@@ -5,9 +5,9 @@
 //! with direct GPU rendering behind the same `CanvasCache` interface.
 
 use egui::{Color32, Mesh, PointerButton, Pos2, Rect, Sense, Stroke, TextureOptions, Vec2, pos2, vec2};
+use serde_json::json;
 use talos_photoshop_doc::{Document, LayerContent};
 use talos_photoshop_geom::Rect as DRect;
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::state::{Tool, View};
@@ -54,9 +54,13 @@ fn draw_clone_preview(app: &mut TalosPhotoshopApp, painter: &egui::Painter, xf: 
         st.doc.id, st.revision, st.active_layer, app.ui.tool_options.clone_sample, display_key, overlay.invert, overlay.blend, app.ui.view.pattern_preview
     );
     if app.clone_preview.as_ref().is_none_or(|c| c.key != key) {
-        let Ok(mut buf) =
-            talos_photoshop_engine::retouch_cmds::clone_preview_periodic(&app.session, rect, &map, &app.ui.tool_options.clone_sample, app.ui.view.pattern_preview)
-        else {
+        let Ok(mut buf) = talos_photoshop_engine::retouch_cmds::clone_preview_periodic(
+            &app.session,
+            rect,
+            &map,
+            &app.ui.tool_options.clone_sample,
+            app.ui.view.pattern_preview,
+        ) else {
             return;
         };
         if overlay.invert {
@@ -833,7 +837,8 @@ fn offer_live_retouch(app: &mut TalosPhotoshopApp, d: &Drag) {
         return;
     }
     let Some(LiveStroke { stroke: EngineStroke::Retouch(mut live), fed, .. }) = app.live_stroke.take() else { return };
-    let rest: Vec<_> = d.points.get(fed..).unwrap_or_default().iter().map(|q| talos_photoshop_engine::paint::StrokePoint::new(q[0], q[1], q[2] as f32)).collect();
+    let rest: Vec<_> =
+        d.points.get(fed..).unwrap_or_default().iter().map(|q| talos_photoshop_engine::paint::StrokePoint::new(q[0], q[1], q[2] as f32)).collect();
     if rest.is_empty() || live.push(&rest).is_ok() {
         let _ = app.session.offer_live_retouch(live);
     }
@@ -1543,7 +1548,14 @@ pub fn ensure_texture(app: &mut TalosPhotoshopApp, ctx: &egui::Context, idx: usi
 /// What changed since a canvas cache showed (`revision`, `preview key`) `seen`, when only a
 /// rectangle did: the last edit's damage, or the live stroke's dabs since then. Cached keys have
 /// the colour display's key folded in (`^ display_key`); `now`'s is still raw.
-pub(crate) fn damage_since(app: &TalosPhotoshopApp, idx: usize, seen: (u64, u64), now: (u64, u64), display_key: u64, last_damage: Option<DRect>) -> Option<DRect> {
+pub(crate) fn damage_since(
+    app: &TalosPhotoshopApp,
+    idx: usize,
+    seen: (u64, u64),
+    now: (u64, u64),
+    display_key: u64,
+    last_damage: Option<DRect>,
+) -> Option<DRect> {
     // A brush stroke committed with the pixels its live preview already showed: only the steps
     // this cache hadn't shown yet (usually nothing), not the stroke's whole bounding box.
     if seen.0 + 1 == now.0
@@ -2849,9 +2861,7 @@ fn home_palette(t: &crate::theme::Tokens) -> HomePalette {
 
 fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
     let k = t.clamp(0.0, 1.0);
-    let mix = |u: u8, v: u8| -> u8 {
-        (u as f32 + (v as f32 - u as f32) * k).round().clamp(0.0, 255.0) as u8
-    };
+    let mix = |u: u8, v: u8| -> u8 { (u as f32 + (v as f32 - u as f32) * k).round().clamp(0.0, 255.0) as u8 };
     Color32::from_rgba_unmultiplied(mix(a.r(), b.r()), mix(a.g(), b.g()), mix(a.b(), b.b()), mix(a.a(), b.a()))
 }
 
@@ -2881,11 +2891,7 @@ fn paint_prompt_glow_border(painter: &egui::Painter, rect: Rect, is_dark: bool) 
     let c_right = if is_dark { Color32::from_rgb(68, 114, 232) } else { Color32::from_rgb(82, 128, 236) };
     let color_at = |p: egui::Pos2| -> Color32 {
         let u = ((p.x - rect.left()) / rect.width().max(1.0)).clamp(0.0, 1.0);
-        if u < 0.5 {
-            lerp_color(c_left, c_mid, u * 2.0)
-        } else {
-            lerp_color(c_mid, c_right, (u - 0.5) * 2.0)
-        }
+        if u < 0.5 { lerp_color(c_left, c_mid, u * 2.0) } else { lerp_color(c_mid, c_right, (u - 0.5) * 2.0) }
     };
     let r = 8.0_f32.min(rect.width() * 0.5).min(rect.height() * 0.5);
     let mut ring = Vec::with_capacity(32);
@@ -2953,11 +2959,7 @@ fn paint_sample_thumb(painter: &egui::Painter, rect: Rect, kind: usize) {
         }
         1 => {
             p.rect_filled(rect, 4.0, Color32::from_rgb(42, 48, 62));
-            p.rect_filled(
-                Rect::from_min_max(rect.min, egui::pos2(rect.right(), rect.center().y + 3.0)),
-                0.0,
-                Color32::from_rgb(86, 102, 128),
-            );
+            p.rect_filled(Rect::from_min_max(rect.min, egui::pos2(rect.right(), rect.center().y + 3.0)), 0.0, Color32::from_rgb(86, 102, 128));
             p.circle_filled(egui::pos2(rect.right() - 8.0, rect.top() + 8.0), 5.0, Color32::from_rgb(236, 168, 118));
             p.circle_filled(egui::pos2(rect.left() + 10.0, rect.center().y + 3.0), 6.0, Color32::from_rgb(214, 118, 86));
             p.circle_filled(egui::pos2(rect.left() + 18.0, rect.bottom() - 6.0), 4.5, Color32::from_rgb(88, 136, 94));
@@ -2972,10 +2974,7 @@ fn paint_sample_thumb(painter: &egui::Painter, rect: Rect, kind: usize) {
             );
             p.circle_filled(egui::pos2(rect.center().x + 2.0, rect.top() + 7.5), 3.8, Color32::from_rgb(36, 46, 68));
             p.rect_filled(
-                Rect::from_min_max(
-                    egui::pos2(rect.center().x - 6.0, rect.top() + 12.0),
-                    egui::pos2(rect.center().x + 10.0, rect.bottom()),
-                ),
+                Rect::from_min_max(egui::pos2(rect.center().x - 6.0, rect.top() + 12.0), egui::pos2(rect.center().x + 10.0, rect.bottom())),
                 3.0,
                 Color32::from_rgb(34, 62, 114),
             );
@@ -3034,10 +3033,7 @@ fn paint_featured_thumb(ui: &egui::Ui, thumb: Rect, kind: usize) {
             p.circle_filled(egui::pos2(thumb.right() - 16.0, thumb.bottom() - 18.0), 8.0, Color32::from_rgb(248, 192, 54));
             p.circle_filled(egui::pos2(thumb.left() + 15.0, thumb.top() + 16.0), 4.0, Color32::from_rgb(214, 244, 255));
             // Mini prompt bar overlay matching the visual composition cleanly
-            let pill = Rect::from_min_max(
-                egui::pos2(thumb.left() + 8.0, thumb.bottom() - 16.0),
-                egui::pos2(thumb.right() - 8.0, thumb.bottom() - 6.0),
-            );
+            let pill = Rect::from_min_max(egui::pos2(thumb.left() + 8.0, thumb.bottom() - 16.0), egui::pos2(thumb.right() - 8.0, thumb.bottom() - 6.0));
             p.rect_filled(pill, 4.0, Color32::from_rgba_premultiplied(18, 24, 34, 215));
         }
     }
@@ -3078,16 +3074,10 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
         ui.painter().rect_filled(
             sb_bg,
             0.0,
-            if show_dots {
-                Color32::from_rgba_premultiplied(hp.sidebar_bg.r(), hp.sidebar_bg.g(), hp.sidebar_bg.b(), 238)
-            } else {
-                hp.sidebar_bg
-            },
+            if show_dots { Color32::from_rgba_premultiplied(hp.sidebar_bg.r(), hp.sidebar_bg.g(), hp.sidebar_bg.b(), 238) } else { hp.sidebar_bg },
         );
-        ui.painter().line_segment(
-            [egui::pos2(sb_bg.right(), sb_bg.top()), egui::pos2(sb_bg.right(), sb_bg.bottom())],
-            egui::Stroke::new(1.0, hp.sidebar_border),
-        );
+        ui.painter()
+            .line_segment([egui::pos2(sb_bg.right(), sb_bg.top()), egui::pos2(sb_bg.right(), sb_bg.bottom())], egui::Stroke::new(1.0, hp.sidebar_border));
 
         let sb_inner = Rect::from_min_max(
             egui::pos2(area.left() + 14.0, area.top() + 18.0),
@@ -3096,27 +3086,11 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
         ui.scope_builder(egui::UiBuilder::new().max_rect(sb_inner), |ui| {
             ui.vertical(|ui| {
                 let (new_r, new_resp) = ui.allocate_exact_size(egui::vec2(146.0, 32.0), Sense::click());
-                ui.painter().rect_filled(
-                    new_r,
-                    16.0,
-                    if new_resp.hovered() { hp.primary_blue_hover } else { hp.primary_blue },
-                );
-                let new_g = ui.painter().layout_no_wrap(
-                    "New document".into(),
-                    crate::theme::semibold(12.5),
-                    Color32::WHITE,
-                );
-                ui.painter().galley(
-                    egui::pos2(new_r.center().x - new_g.size().x * 0.5, new_r.center().y - new_g.size().y * 0.5),
-                    new_g,
-                    Color32::WHITE,
-                );
+                ui.painter().rect_filled(new_r, 16.0, if new_resp.hovered() { hp.primary_blue_hover } else { hp.primary_blue });
+                let new_g = ui.painter().layout_no_wrap("New document".into(), crate::theme::semibold(12.5), Color32::WHITE);
+                ui.painter().galley(egui::pos2(new_r.center().x - new_g.size().x * 0.5, new_r.center().y - new_g.size().y * 0.5), new_g, Color32::WHITE);
                 new_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "New document"));
-                if new_resp
-                    .on_hover_text(&new_label)
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .clicked()
-                {
+                if new_resp.on_hover_text(&new_label).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     trigger_new_dialog = true;
                 }
 
@@ -3125,22 +3099,10 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                 if open_resp.hovered() {
                     ui.painter().rect_filled(open_r, 14.0, t.hover);
                 }
-                let open_g = ui.painter().layout_no_wrap(
-                    "Open".into(),
-                    crate::theme::semibold(12.5),
-                    hp.text_primary,
-                );
-                ui.painter().galley(
-                    egui::pos2(open_r.center().x - open_g.size().x * 0.5, open_r.center().y - open_g.size().y * 0.5),
-                    open_g,
-                    hp.text_primary,
-                );
+                let open_g = ui.painter().layout_no_wrap("Open".into(), crate::theme::semibold(12.5), hp.text_primary);
+                ui.painter().galley(egui::pos2(open_r.center().x - open_g.size().x * 0.5, open_r.center().y - open_g.size().y * 0.5), open_g, hp.text_primary);
                 open_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Open"));
-                if open_resp
-                    .on_hover_text(&open_label)
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .clicked()
-                {
+                if open_resp.on_hover_text(&open_label).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     trigger_open_dialog = true;
                 }
 
@@ -3170,32 +3132,18 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                     let active = app.ui.chrome.home_nav == key;
                     let (row_r, resp) = ui.allocate_exact_size(egui::vec2(158.0, 26.0), Sense::click());
                     if active || resp.hovered() {
-                        ui.painter().rect_filled(
-                            row_r,
-                            6.0,
-                            if active { hp.sidebar_active } else { t.hover },
-                        );
+                        ui.painter().rect_filled(row_r, 6.0, if active { hp.sidebar_active } else { t.hover });
                     }
                     if active {
-                        let bar = Rect::from_min_max(
-                            egui::pos2(row_r.left(), row_r.top() + 5.0),
-                            egui::pos2(row_r.left() + 3.0, row_r.bottom() - 5.0),
-                        );
+                        let bar = Rect::from_min_max(egui::pos2(row_r.left(), row_r.top() + 5.0), egui::pos2(row_r.left() + 3.0, row_r.bottom() - 5.0));
                         ui.painter().rect_filled(bar, 1.5, hp.primary_blue);
                     }
                     let ic_col = if active { hp.text_primary } else { hp.text_secondary };
                     let ic_r = Rect::from_center_size(egui::pos2(row_r.left() + 15.0, row_r.center().y), egui::vec2(14.0, 14.0));
                     crate::icons::paint(ui, ic_r, icon_name, 13.0, ic_col);
-                    let txt_gal = ui.painter().layout_no_wrap(
-                        label.into(),
-                        if active { crate::theme::semibold(12.0) } else { egui::FontId::proportional(12.0) },
-                        ic_col,
-                    );
-                    ui.painter().galley(
-                        egui::pos2(row_r.left() + 29.0, row_r.center().y - txt_gal.size().y * 0.5),
-                        txt_gal,
-                        ic_col,
-                    );
+                    let txt_gal =
+                        ui.painter().layout_no_wrap(label.into(), if active { crate::theme::semibold(12.0) } else { egui::FontId::proportional(12.0) }, ic_col);
+                    ui.painter().galley(egui::pos2(row_r.left() + 29.0, row_r.center().y - txt_gal.size().y * 0.5), txt_gal, ic_col);
                     resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
                     if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                         match key {
@@ -3233,10 +3181,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
     );
     let content_w = main_avail.width().clamp(320.0, 860.0);
     let col_left = main_avail.center().x - content_w / 2.0;
-    let col_rect = Rect::from_min_max(
-        egui::pos2(col_left, main_avail.top()),
-        egui::pos2(col_left + content_w, main_avail.bottom()),
-    );
+    let col_rect = Rect::from_min_max(egui::pos2(col_left, main_avail.top()), egui::pos2(col_left + content_w, main_avail.bottom()));
 
     ui.scope_builder(egui::UiBuilder::new().max_rect(col_rect), |ui| {
         ui.vertical(|ui| {
@@ -7117,9 +7062,15 @@ mod tests {
             })
             .collect();
         let buf = talos_photoshop_compose::Buffer { rect: talos_photoshop_geom::Rect::new(0, 0, n as i32, 1), px };
-        let reference = |img: talos_photoshop_raster::Rgba8Image| egui::ColorImage::from_rgba_unmultiplied([img.width as usize, img.height as usize], &img.pixels);
+        let reference =
+            |img: talos_photoshop_raster::Rgba8Image| egui::ColorImage::from_rgba_unmultiplied([img.width as usize, img.height as usize], &img.pixels);
         assert_eq!(super::display_image(None, &buf).pixels, reference(buf.to_rgba8()).pixels);
-        let mut doc = talos_photoshop_doc::Document::new("t", talos_photoshop_geom::Size::new(1, 1), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::U8);
+        let mut doc = talos_photoshop_doc::Document::new(
+            "t",
+            talos_photoshop_geom::Size::new(1, 1),
+            talos_photoshop_doc::ColorMode::Rgb,
+            talos_photoshop_doc::SampleType::U8,
+        );
         doc.icc_profile = Some(talos_photoshop_cms::Builtin::AdobeRgbCompat.profile().to_bytes());
         let mut color = talos_photoshop_engine::color_cmds::ColorState::default();
         color.settings.monitor_profile = "srgb".into();
@@ -8927,7 +8878,8 @@ mod tests {
         let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 120, "height": 60})).unwrap();
         app.ui.tool = Tool::Brush;
-        let lines = |app: &mut TalosPhotoshopApp| drag_preview_shapes(app, &ctx, 4.0).iter().filter(|s| matches!(s.shape, egui::Shape::LineSegment { .. })).count();
+        let lines =
+            |app: &mut TalosPhotoshopApp| drag_preview_shapes(app, &ctx, 4.0).iter().filter(|s| matches!(s.shape, egui::Shape::LineSegment { .. })).count();
         for (amount, string) in [(0.0, false), (0.8, true)] {
             app.run("tools.setBrush", json!({"brush": {"size": 10, "smoothing": {"amount": amount}}})).unwrap();
             tool_event(&mut app, ToolEvent::Down { x: 10.0, y: 30.0, pressure: 1.0 }, egui::Modifiers::NONE);
@@ -9562,8 +9514,10 @@ mod rotation_preview_isolation_tests {
             app.session
                 .edit("Fixture", |doc, active| {
                     if quick_mask {
-                        doc.quick_mask =
-                            Some(talos_photoshop_doc::AlphaChannel::new("Quick Mask", talos_photoshop_raster::Surface::new(talos_photoshop_color::PixelFormat::GRAY8)));
+                        doc.quick_mask = Some(talos_photoshop_doc::AlphaChannel::new(
+                            "Quick Mask",
+                            talos_photoshop_raster::Surface::new(talos_photoshop_color::PixelFormat::GRAY8),
+                        ));
                     }
                     for y in 0..16 {
                         for x in 0..8 {

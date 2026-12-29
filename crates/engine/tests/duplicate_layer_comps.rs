@@ -1,9 +1,9 @@
 //! Layer comps must continue targeting their layers after a copied document gets fresh ids.
 //! Cover current/old history states, nested layers, Last Document State and merged-only copies.
 
+use serde_json::json;
 use talos_photoshop_doc::{CompLayerState, Layer, LayerId};
 use talos_photoshop_engine::Session;
-use serde_json::json;
 
 fn scene() -> (Session, LayerId) {
     let mut s = Session::new();

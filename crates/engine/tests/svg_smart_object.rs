@@ -2,10 +2,10 @@
 //! scale (sharp at 10×, where a 20×10 px raster would blur), re-rendered when the placement
 //! changes, and its contents open as shape layers.
 
+use serde_json::json;
 use talos_photoshop_doc::LayerContent;
 use talos_photoshop_engine::Session;
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 const SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\">\
   <rect width=\"20\" height=\"10\" fill=\"#ff0000\"/>\

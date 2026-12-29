@@ -46,16 +46,10 @@ pub fn run(root: &Path) -> Result<(), String> {
     }
 
     if !errors.is_empty() {
-        return Err(format!(
-            "panel button command check failed with {} error(s):\n{}",
-            errors.len(),
-            errors.join("\n")
-        ));
+        return Err(format!("panel button command check failed with {} error(s):\n{}", errors.len(), errors.join("\n")));
     }
 
-    println!(
-        "OK: verified {total_routes} panel button command routes across {checked_files} panel files (100% route through registered command IDs)."
-    );
+    println!("OK: verified {total_routes} panel button command routes across {checked_files} panel files (100% route through registered command IDs).");
     Ok(())
 }
 

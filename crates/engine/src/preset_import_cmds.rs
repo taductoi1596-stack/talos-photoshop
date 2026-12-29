@@ -510,7 +510,8 @@ mod tests {
     fn image_brush_import_fails_cleanly() {
         let mut s = Session::new();
         let white = talos_photoshop_codecs::Image::from_u8(4, 4, talos_photoshop_codecs::ChannelLayout::Gray, vec![255; 16]).unwrap();
-        let white = talos_photoshop_paint::tile::b64_encode(&talos_photoshop_codecs::encode(&white, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap());
+        let white =
+            talos_photoshop_paint::tile::b64_encode(&talos_photoshop_codecs::encode(&white, talos_photoshop_codecs::Format::Png, &Default::default()).unwrap());
         let n = s.tools.presets.len();
         for p in [
             json!({}),

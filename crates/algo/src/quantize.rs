@@ -5,8 +5,8 @@
 //! Buffers are straight RGBA in 0..=1, row-major. Median cut follows Heckbert (1982); k-means
 //! refinement is Lloyd's algorithm; error diffusion is Floyd & Steinberg (1976).
 
-use talos_photoshop_color::convert::srgb_to_lab;
 use serde::{Deserialize, Serialize};
+use talos_photoshop_color::convert::srgb_to_lab;
 
 mod nearest;
 use nearest::Nearest;

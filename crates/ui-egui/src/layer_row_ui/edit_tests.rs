@@ -2,8 +2,8 @@
 
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2, vec2};
 use egui_kittest::Harness;
-use talos_photoshop_doc::{LayerContent, LayerId};
 use serde_json::json;
+use talos_photoshop_doc::{LayerContent, LayerId};
 
 use crate::TalosPhotoshopApp;
 

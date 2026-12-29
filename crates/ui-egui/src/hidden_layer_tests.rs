@@ -2,9 +2,9 @@
 //! and painting on or moving a hidden target layer is refused at the press with Photoshop's
 //! "the target layer is hidden" instead of changing pixels nobody can see.
 
+use serde_json::json;
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, tool_event};

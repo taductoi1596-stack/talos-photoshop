@@ -5,12 +5,12 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use rayon::prelude::*;
+    use std::time::Instant;
     use talos_photoshop_algo::{Ctx, FilterParams, Image, RadialMethod, RadialQuality, TILE, apply_in, kernel};
     use talos_photoshop_color::PixelFormat;
     use talos_photoshop_geom::Rect;
     use talos_photoshop_raster::Surface;
-    use rayon::prelude::*;
-    use std::time::Instant;
 
     // Match apply_tiled_with's current upstream pipeline for this benchmark's
     // full-canvas, unselected global filter. kernel retains the upstream sampler.

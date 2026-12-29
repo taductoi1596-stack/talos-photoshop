@@ -1,11 +1,11 @@
 //! Render synthetic color-picker evidence without capturing the user's desktop.
 //! cargo run -p talos-photoshop-ui-egui --example color_picker_demo -- /tmp/color-picker
 use egui_kittest::{Harness, kittest::Queryable};
+use serde_json::json;
 use talos_photoshop_ui_egui::{
-    TalosPhotoshopApp, Services,
+    Services, TalosPhotoshopApp,
     screen_picker::{self, Capture, Pending, ScreenImage},
 };
-use serde_json::json;
 
 fn main() {
     let output = std::env::args().nth(1).unwrap_or_else(|| "/tmp/talos-photoshop-color-picker".into());

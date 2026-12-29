@@ -1,12 +1,12 @@
 //! Rasterizes a [`TextLayout`] into a document-space [`Surface`] of any pixel format.
 
+use skrifa::instance::{LocationRef, NormalizedCoord, Size};
+use skrifa::outline::DrawSettings;
+use skrifa::{GlyphId, MetadataProvider};
 use talos_photoshop_color::{Color, PixelFormat, SampleType};
 use talos_photoshop_doc::text::AntiAlias;
 use talos_photoshop_geom::{Affine, Rect};
 use talos_photoshop_raster::Surface;
-use skrifa::instance::{LocationRef, NormalizedCoord, Size};
-use skrifa::outline::DrawSettings;
-use skrifa::{GlyphId, MetadataProvider};
 
 use crate::layout::{GlyphOrient, PlacedGlyph, TextLayout};
 use crate::raster::{Bounds, Coverage, LineSink, Pen, Xform, rect_to};

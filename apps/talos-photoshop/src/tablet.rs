@@ -142,11 +142,11 @@ impl DisplayKind {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::{Value, json};
     use talos_photoshop_tablet::{Update, appkit, xi};
     use talos_photoshop_ui_egui::TalosPhotoshopApp;
     use talos_photoshop_ui_egui::canvas::{ToolEvent, tool_event};
     use talos_photoshop_ui_egui::state::Tool;
-    use serde_json::{Value, json};
 
     #[test]
     fn samples_map_and_sanitize() {
@@ -372,7 +372,7 @@ mod tests {
 
     #[test]
     fn windows_eraser_end_switches_to_the_eraser_and_back() {
-        use talos_photoshop_tablet::windows::{pen_flags, RawPenInfo};
+        use talos_photoshop_tablet::windows::{RawPenInfo, pen_flags};
         let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), Default::default());
         let mut sink = windows_sink(app.stylus.feed.clone());
         app.ui.tool = Tool::Brush;

@@ -9,13 +9,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use eframe::egui_wgpu::RenderState;
 use eframe::wgpu::TextureFormat;
+use serde_json::json;
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, Layer, LayerContent, Size};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
 use talos_photoshop_ui_egui::TalosPhotoshopApp;
 use talos_photoshop_ui_egui::gpu_canvas::{self, GpuCanvas};
-use serde_json::json;
 
 use talos_photoshop_testkit::gpu_lock;
 
@@ -237,7 +237,8 @@ fn thirty_two_bit_preview_exposes_values_above_one() {
     // A dark 32-bit ramp brightened +4 stops by View › 32-bit Preview Options: with an 8-bit
     // canvas texture its 0..1/16 range has 16 codes (banding); the float texture keeps it smooth.
     let doc = gradient(SampleType::F32, 2048, 1024, 0.0, 1.0 / 16.0);
-    let Some(img) = screen(doc, &[("view.thirtyTwoBitPreviewOptions", json!({"exposure": 4.0, "gamma": 1.0}))], "talos-photoshop-canvas-16f-hdr-ramp.png") else {
+    let Some(img) = screen(doc, &[("view.thirtyTwoBitPreviewOptions", json!({"exposure": 4.0, "gamma": 1.0}))], "talos-photoshop-canvas-16f-hdr-ramp.png")
+    else {
         return;
     };
     let (n, _) = screen_levels(&img, img.h / 2, 150, 600);
@@ -248,7 +249,8 @@ fn thirty_two_bit_preview_exposes_values_above_one() {
     let mut s = Surface::new(PixelFormat::new(ColorMode::Rgb, SampleType::F32, true));
     s.fill_rect(Rect::new(0, 0, 512, 512), &[2.0, 2.0, 2.0, 1.0]);
     flat.layers.push(Layer::new("bright", LayerContent::Raster(s)));
-    let Some(img) = screen(flat, &[("view.thirtyTwoBitPreviewOptions", json!({"exposure": -3.0, "gamma": 1.0}))], "talos-photoshop-canvas-16f-hdr-flat.png") else {
+    let Some(img) = screen(flat, &[("view.thirtyTwoBitPreviewOptions", json!({"exposure": -3.0, "gamma": 1.0}))], "talos-photoshop-canvas-16f-hdr-flat.png")
+    else {
         return;
     };
     let got = img.green(img.w * 2 / 5, img.h / 2) as f32;

@@ -28,7 +28,6 @@ pub(crate) mod background_redraw;
 mod blend_keys;
 pub(crate) mod blend_preview;
 pub mod blur_pins;
-pub mod relight_ui;
 mod brand;
 pub(crate) mod brush_cursor;
 pub mod brush_panel;
@@ -60,8 +59,8 @@ pub mod color_panel_ui;
 pub mod color_picker_ui;
 pub mod color_range_ui;
 pub mod comps_ui;
-pub mod control;
 pub mod contextual_taskbar;
+pub mod control;
 pub mod corner_radius;
 pub mod credits;
 pub mod crop_mode;
@@ -113,6 +112,7 @@ pub mod i18n;
 mod icon_data;
 pub mod icons;
 pub mod jobs_ui;
+pub mod jpeg_options_ui;
 pub mod kys_import;
 pub mod lasso_ui;
 pub(crate) mod last_brush;
@@ -127,6 +127,7 @@ pub mod layer_style;
 mod layer_transfer;
 pub mod layer_tree_ui;
 mod layout_keys;
+pub mod libraries_ui;
 pub mod links;
 pub mod liquify_ui;
 pub mod magnetic_lasso_ui;
@@ -179,6 +180,7 @@ pub mod puppet_ui;
 pub mod quick_compare_ui;
 pub mod quick_pick;
 pub mod rasterize_prompt;
+pub mod relight_ui;
 pub(crate) mod remove_preview_ui;
 pub mod retouch_ui;
 mod rgb_histogram;
@@ -192,12 +194,11 @@ pub mod served_fonts;
 pub mod shape_dialog;
 pub(crate) mod shape_fill_ui;
 pub mod shape_stroke_ui;
-pub mod sky_ui;
-pub mod upscale_ui;
 pub mod shortcut_dispatch;
 pub mod shortcuts;
 mod single_line_drag;
 mod sizing;
+pub mod sky_ui;
 pub mod slice_ui;
 pub mod smart_ui;
 pub mod snap_ui;
@@ -214,7 +215,6 @@ pub mod swap_arrow;
 pub mod swatches_ui;
 pub mod symmetry_ui;
 mod tab_strip;
-pub mod jpeg_options_ui;
 pub mod targa_options_ui;
 pub mod text_field_menu;
 pub mod theme;
@@ -222,6 +222,7 @@ pub mod tiff_options_ui;
 mod tile_overlay;
 mod timeline_ui;
 mod titlebar;
+pub mod upscale_ui;
 pub use titlebar::{Caption, CaptionFamily, CaptionIcon, CaptionIcons, CaptionStyle, RenderIconFn};
 pub mod tone;
 mod tool_cursor;
@@ -253,9 +254,9 @@ pub mod zoom_tool;
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, Sender};
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{DocId, Document};
 use talos_photoshop_engine::Session;
-use serde_json::{Value, json};
 
 pub use control::{ControlRequest, ControlResponse};
 pub use file_dialog::{FileDialogAnswer, FileDialogFn, FileDialogReply, FileDialogRequest};
@@ -1542,11 +1543,7 @@ impl TalosPhotoshopApp {
         if matches!(jpeg_format, Some(jpeg_options_ui::JpegFormatOption::BaselineOptimized | jpeg_options_ui::JpegFormatOption::Progressive { .. })) {
             settings.jpeg_optimized = true;
         }
-        let settings = ExportSettings {
-            tiff_layers: tiff_layers.unwrap_or(ExportSettings::default().tiff_layers),
-            tga_bits,
-            ..settings
-        };
+        let settings = ExportSettings { tiff_layers: tiff_layers.unwrap_or(ExportSettings::default().tiff_layers), tga_bits, ..settings };
         let r = match self.write_document(path.clone(), &settings, copy)? {
             Some((path, warnings)) => Ok(serde_json::json!({"path": path, "warnings": warnings})),
             None => Ok(serde_json::json!({"path": path, "warnings": [], "pending": true, "job": self.jobs.last_started.map(|j| j.0)})),
@@ -1593,7 +1590,8 @@ impl TalosPhotoshopApp {
             let flat_own = |p: &str| {
                 !talos_photoshop_engine::file_cmds::saves_in_place(p)
                     && plain_raster(&st.doc).is_some()
-                    && talos_photoshop_engine::file_cmds::extension(p).is_some_and(|e| talos_photoshop_codecs::from_extension(&e).is_some_and(|f| f.caps().write))
+                    && talos_photoshop_engine::file_cmds::extension(p)
+                        .is_some_and(|e| talos_photoshop_codecs::from_extension(&e).is_some_and(|f| f.caps().write))
             };
             let path = st.path.clone().filter(|p| talos_photoshop_engine::file_cmds::holds_at(&st.doc, p) || flat_own(p)).ok_or(
                 "Save writes back only to the document's own PSD, PSB, .pcraft or OpenRaster file (OpenRaster only when it holds everything), or to its own flat file while the document is a single plain layer",
@@ -1697,7 +1695,8 @@ impl TalosPhotoshopApp {
         let (hooks, arm) = match kind {
             SaveKind::User => (true, true),
             SaveKind::Automation => {
-                let holds = self.session.documents().iter().find(|st| st.doc.id == doc).is_some_and(|st| talos_photoshop_engine::file_cmds::holds_at(&st.doc, path));
+                let holds =
+                    self.session.documents().iter().find(|st| st.doc.id == doc).is_some_and(|st| talos_photoshop_engine::file_cmds::holds_at(&st.doc, path));
                 (false, holds)
             }
         };
@@ -2037,10 +2036,7 @@ impl eframe::App for TalosPhotoshopApp {
         let chrome = !self.ui.view.hides_chrome();
         let on_full_home = self.full_window_home
             && self.jobs.opens.is_empty()
-            && self.ui.chrome.shows_home(
-                self.session.documents().len(),
-                self.session.prefs().general.auto_show_home_screen,
-            );
+            && self.ui.chrome.shows_home(self.session.documents().len(), self.session.prefs().general.auto_show_home_screen);
         let ai_minimal = !on_full_home && self.ui.chrome.ai_assisted_mode && !self.session.documents().is_empty();
         if chrome && self.ui.panels.menu_bar {
             panels::title_bar(self, ui);
@@ -2073,6 +2069,7 @@ impl eframe::App for TalosPhotoshopApp {
         type_panels_ui::windows(self, &ctx);
         analysis_ui::windows(self, &ctx);
         timeline_ui::windows(self, &ctx);
+        libraries_ui::window(self, &ctx);
         workspace_ui::windows(self, &ctx);
         palette::show(self, &ctx);
         dialogs::show(self, &ctx);
@@ -2212,7 +2209,9 @@ impl TalosPhotoshopApp {
     /// pixels brings back that target's foreground/background pair, as in Photoshop (#2166).
     pub(crate) fn sync_mask_targets(&mut self) {
         if let Some(st) = self.session.active_mut() {
-            if talos_photoshop_engine::mask_view_cmds::current(st).is_some() || st.channel_view.target == talos_photoshop_engine::channel_cmds::ChannelTarget::LayerMask {
+            if talos_photoshop_engine::mask_view_cmds::current(st).is_some()
+                || st.channel_view.target == talos_photoshop_engine::channel_cmds::ChannelTarget::LayerMask
+            {
                 self.ui.mask_target = true;
                 self.ui.vector_mask_target = false;
                 self.ui.filter_mask_target = false;
@@ -2356,7 +2355,13 @@ impl TalosPhotoshopApp {
         id
     }
 
-    pub fn mask_thumb(&mut self, ctx: &egui::Context, doc: &Document, id: talos_photoshop_doc::LayerId, mask: &talos_photoshop_doc::LayerMask) -> egui::TextureId {
+    pub fn mask_thumb(
+        &mut self,
+        ctx: &egui::Context,
+        doc: &Document,
+        id: talos_photoshop_doc::LayerId,
+        mask: &talos_photoshop_doc::LayerMask,
+    ) -> egui::TextureId {
         let rev = surface_fingerprint(&mask.surface) ^ (doc.size.width as u64) << 40;
         let key = (id, mask_thumbs_ui::THUMB_MASK);
         if let Some((r, tex)) = self.thumbs.get(&key)

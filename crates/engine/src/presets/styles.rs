@@ -5,11 +5,11 @@
 //! The built-in groups are our own designs, built from the same effect params as
 //! `layer.layerStyle.*`.
 
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use talos_photoshop_color::{BlendMode, ColorMode, SampleType};
 use talos_photoshop_doc::{Document, Effect, Layer, Size};
 use talos_photoshop_geom::Rect;
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 use super::{Group, Named, always, bad, edit_groups, find, group_index, has_layer, req_str, str_param, unique_name};
 use crate::commands::CommandSpec;

@@ -1280,13 +1280,8 @@ pub fn parse_generative_block(data: &[u8]) -> Result<talos_photoshop_doc::Genera
     if data.len() > MAX_GENERATIVE_BLOCK_BYTES {
         return Err("generative metadata block exceeds size limit".to_string());
     }
-    let body = data
-        .strip_prefix(GENERATIVE_BLOCK_MAGIC)
-        .ok_or_else(|| "unsupported generative metadata version".to_string())?;
-    let trimmed_len = body
-        .iter()
-        .rposition(|b| !matches!(b, 0 | b' ' | b'\n' | b'\r' | b'\t'))
-        .map_or(0, |i| i + 1);
+    let body = data.strip_prefix(GENERATIVE_BLOCK_MAGIC).ok_or_else(|| "unsupported generative metadata version".to_string())?;
+    let trimmed_len = body.iter().rposition(|b| !matches!(b, 0 | b' ' | b'\n' | b'\r' | b'\t')).map_or(0, |i| i + 1);
     let json_slice = body.get(..trimmed_len).unwrap_or(&[]);
     serde_json::from_slice::<talos_photoshop_doc::GenerativeData>(json_slice).map_err(|e| format!("invalid generative metadata: {e}"))
 }

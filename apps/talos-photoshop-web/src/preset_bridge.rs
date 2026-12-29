@@ -180,8 +180,8 @@ impl PresetBackend for Bridge {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use talos_photoshop_psd::abr::{AbrSample, LegacyBrush, LegacyTip, write_v12};
     use serde_json::json;
+    use talos_photoshop_psd::abr::{AbrSample, LegacyBrush, LegacyTip, write_v12};
 
     fn import(s: &mut Session) {
         let abr = write_v12(

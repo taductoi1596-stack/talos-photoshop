@@ -2,9 +2,9 @@
 //! visible layer with pixels under the pointer (or its outermost group in Group mode) and the drag
 //! then moves it; ⌘/Ctrl held at the press inverts the option for that click.
 
+use serde_json::json;
 use talos_photoshop_doc::LayerId;
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::ToolEvent;

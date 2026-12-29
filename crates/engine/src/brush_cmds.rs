@@ -6,6 +6,7 @@
 //! (`{"scattering": {"enabled": true}}`). Strokes are deterministic: the jitter seed is the `seed`
 //! param or a hash of the points, so a journaled command replays to identical pixels.
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::LayerContent;
 use talos_photoshop_geom::Rect;
 use talos_photoshop_paint::mixer::{MixerSettings, apply_mixer_stroke};
@@ -15,7 +16,6 @@ use talos_photoshop_paint::{
     BrushPreset, BrushSettings, GrayTile, Pattern, PresetCaptures, StoredTile, Stroke, StrokePoint, StrokeRenderer, TipShape, render_stroke,
 };
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, has_paintable, is_filter_mask_target, is_mask_target, paint_surface};
 use crate::{EngineError, Result, Session};

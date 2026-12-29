@@ -14,8 +14,8 @@
 //! - or `self.<snake_key>` in an inherent `impl` of the section's struct in `prefs.rs` (helpers
 //!   such as `TransparencyAndGamut::colors`).
 
-use talos_photoshop_engine::prefs::{HIDDEN_UNTIL_IMPLEMENTED, Preferences};
 use std::path::{Path, PathBuf};
+use talos_photoshop_engine::prefs::{HIDDEN_UNTIL_IMPLEMENTED, Preferences};
 
 fn snake(camel: &str) -> String {
     let mut out = String::new();

@@ -4,10 +4,10 @@
 //! touches text space; offsets are character indices, the same unit as `type.edit` and
 //! `type.setStyle`. The Type tool calls the same word, line and hit-test helpers.
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{Affine, Document, LayerContent, LayerId};
 use talos_photoshop_geom::{Point, Rect};
 use talos_photoshop_text::TextLayout;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

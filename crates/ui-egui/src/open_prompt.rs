@@ -6,8 +6,8 @@
 
 use std::sync::Arc;
 
-use talos_photoshop_doc::{ColorMode, Document};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{ColorMode, Document};
 
 use crate::TalosPhotoshopApp;
 

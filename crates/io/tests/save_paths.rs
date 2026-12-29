@@ -13,6 +13,7 @@
 
 use std::sync::Arc;
 
+use serde_json::json;
 use talos_photoshop_color::{BlendMode, Color, ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::vector::{Path, ShapeLayer, ShapeStroke, Subpath};
 use talos_photoshop_doc::{Document, Fill, Layer, LayerContent, SmartFilter, SmartObject, SmartSource, Surface, TextLayer};
@@ -21,15 +22,12 @@ use talos_photoshop_io::{ExportOptions, export, import, is_pdf};
 use talos_photoshop_psd::aco::{self, AcoColor, AcoSwatch};
 use talos_photoshop_psd::ase::{self, AseColor, AseEntry, AseFile, AseKind, AseSwatch};
 use talos_photoshop_psd::shc::{self, ShcContour, ShcPoint};
-use serde_json::json;
 
 #[test]
 fn save_path_layered_tiff_preserves_layers() {
     let mut doc = Document::new("layered_test", Size::new(64, 64), ColorMode::Rgb, SampleType::U8);
-    let mut l1 = Layer::new(
-        "Background",
-        LayerContent::Raster(Surface::with_default(PixelFormat::new(ColorMode::Rgb, SampleType::U8, false), &[0.2, 0.4, 0.6])),
-    );
+    let mut l1 =
+        Layer::new("Background", LayerContent::Raster(Surface::with_default(PixelFormat::new(ColorMode::Rgb, SampleType::U8, false), &[0.2, 0.4, 0.6])));
     l1.locks.transparency = true;
 
     let mut l2 = Layer::new("Overlay Layer", LayerContent::Raster(Surface::with_default(PixelFormat::RGBA8, &[0.8, 0.1, 0.3, 0.75])));
@@ -67,13 +65,8 @@ fn save_path_photoshop_pdf_preserves_layers() {
     };
     let l1 = Layer::new("Vector Box", LayerContent::Shape(shape));
 
-    let text = TextLayer {
-        text: "PhotoCraft PDF".into(),
-        font_family: "Helvetica".into(),
-        size_pt: 16.0,
-        color: Color::rgb(0.0, 0.2, 0.8),
-        ..Default::default()
-    };
+    let text =
+        TextLayer { text: "PhotoCraft PDF".into(), font_family: "Helvetica".into(), size_pt: 16.0, color: Color::rgb(0.0, 0.2, 0.8), ..Default::default() };
     let l2 = Layer::new("Title Text", LayerContent::Text(text));
 
     doc.layers = vec![l1, l2];
@@ -104,13 +97,7 @@ fn save_path_svg_preserves_vector_shapes_and_text() {
     };
     let l1 = Layer::new("Green Box", LayerContent::Shape(shape));
 
-    let text = TextLayer {
-        text: "Hello Vector".into(),
-        font_family: "Arial".into(),
-        size_pt: 14.0,
-        color: Color::rgb(0.0, 0.0, 0.0),
-        ..Default::default()
-    };
+    let text = TextLayer { text: "Hello Vector".into(), font_family: "Arial".into(), size_pt: 14.0, color: Color::rgb(0.0, 0.0, 0.0), ..Default::default() };
     let l2 = Layer::new("Greeting", LayerContent::Text(text));
 
     doc.layers = vec![l1, l2];
@@ -212,13 +199,7 @@ fn save_path_smart_filters_via_psd_descriptor() {
 
     let mut sm = SmartObject::new(SmartSource::Embedded { file_name: "inner.pcraft".into(), bytes: Arc::new(inner_bytes) }, Default::default(), None);
     sm.smart_filters = vec![
-        SmartFilter {
-            command: "filter.blur.gaussianBlur".into(),
-            params: json!({"radius": 3.5}),
-            blend: BlendMode::Normal,
-            opacity: 1.0,
-            visible: true,
-        },
+        SmartFilter { command: "filter.blur.gaussianBlur".into(), params: json!({"radius": 3.5}), blend: BlendMode::Normal, opacity: 1.0, visible: true },
         SmartFilter {
             command: "filter.stylize.emboss".into(),
             params: json!({"angle": 135, "height": 3, "amount": 100}),

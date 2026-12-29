@@ -126,4 +126,3 @@ fn save_a_copy_to_jpeg_opens_prompt_and_keeps_document_identity() {
     // Document keeps original untitled name, not copy.jpg.
     assert_ne!(h.state().session.active().unwrap().path.as_deref(), Some("copy.jpg"));
 }
-

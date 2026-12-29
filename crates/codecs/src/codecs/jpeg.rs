@@ -325,11 +325,7 @@ pub(crate) fn xmp_segment(xmp: &str, dpi: Option<(f32, f32)>) -> Option<Vec<u8>>
 
 /// The C2PA / JUMBF APP11 segment.
 pub(crate) fn c2pa_segment(c2pa: &[u8]) -> Option<Vec<u8>> {
-    let seg = if c2pa.starts_with(C2PA_JUMBF_HEADER) || c2pa.starts_with(C2PA_URI_HEADER) {
-        c2pa.to_vec()
-    } else {
-        [C2PA_JUMBF_HEADER, c2pa].concat()
-    };
+    let seg = if c2pa.starts_with(C2PA_JUMBF_HEADER) || c2pa.starts_with(C2PA_URI_HEADER) { c2pa.to_vec() } else { [C2PA_JUMBF_HEADER, c2pa].concat() };
     (seg.len() <= MAX_SEGMENT).then_some(seg)
 }
 

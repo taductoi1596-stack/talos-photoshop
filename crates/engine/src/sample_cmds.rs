@@ -9,10 +9,10 @@
 //! rounded to the document's depth (8 and 16 bit; 32 bit keeps the float), then returned as the
 //! straight-alpha RGBA the compositor and the tool colours use.
 
+use serde_json::{Value, json};
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, LayerContent, LayerId};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

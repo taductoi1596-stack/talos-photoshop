@@ -2150,7 +2150,8 @@ fn exposure_scales_32_bit_samples_as_stored() {
 
 #[test]
 fn float_adjustments_preserve_hdr_range() {
-    let identity = vec![talos_photoshop_doc::adjust::CurvePoint { input: 0.0, output: 0.0 }, talos_photoshop_doc::adjust::CurvePoint { input: 1.0, output: 1.0 }];
+    let identity =
+        vec![talos_photoshop_doc::adjust::CurvePoint { input: 0.0, output: 0.0 }, talos_photoshop_doc::adjust::CurvePoint { input: 1.0, output: 1.0 }];
     let levels = LevelsChannel { in_black: 0.25, in_white: 0.75, gamma: 2.0, out_black: -0.1, out_white: 1.5 };
     let adjustments = [
         (Adjustment::Exposure { exposure: 0.0, offset: 0.0, gamma: 1.0 }, [4.0, 2.0, 0.5]),
@@ -2193,7 +2194,8 @@ fn float_adjustments_preserve_hdr_range() {
 
 #[test]
 fn float_tone_adjustments_preserve_negative_and_untouched_channels() {
-    let identity = vec![talos_photoshop_doc::adjust::CurvePoint { input: 0.0, output: 0.0 }, talos_photoshop_doc::adjust::CurvePoint { input: 1.0, output: 1.0 }];
+    let identity =
+        vec![talos_photoshop_doc::adjust::CurvePoint { input: 0.0, output: 0.0 }, talos_photoshop_doc::adjust::CurvePoint { input: 1.0, output: 1.0 }];
     let edited = vec![talos_photoshop_doc::adjust::CurvePoint { input: 0.0, output: 0.0 }, talos_photoshop_doc::adjust::CurvePoint { input: 1.0, output: 0.5 }];
     for (adj, want) in [
         (
@@ -2505,7 +2507,9 @@ fn large_documents_thumbnail_from_a_proxy() {
 /// parallel), each carrying a different effect.
 #[cfg(not(target_arch = "wasm32"))]
 fn nested_parallel_fx_doc() -> Document {
-    use talos_photoshop_doc::{Bevel, BevelStyle, BevelTechnique, Contour, Effect, FxCommon, FxPaint, Glow, GlowSource, GlowTechnique, StrokeFx, StrokePosition};
+    use talos_photoshop_doc::{
+        Bevel, BevelStyle, BevelTechnique, Contour, Effect, FxCommon, FxPaint, Glow, GlowSource, GlowTechnique, StrokeFx, StrokePosition,
+    };
     let mut d = doc_white(512, 512);
     let g = |a: f32| Fill::gradient(vec![(0.0, Color::BLACK), (1.0, Color::rgb(0.2, 0.5, 0.9))], a, 1.0, talos_photoshop_doc::GradientStyle::Linear, false);
     let mut shadow = Layer::new("shadow", LayerContent::Fill(g(0.0)));
@@ -2902,7 +2906,8 @@ fn lab_flatten_keeps_the_stored_values() {
 fn lab_stacks_with_other_layers_keep_the_rgb_compositor() {
     let lab = [0.6, 0.5, 0.5];
     assert!(native_lab::LabStack::new(&lab_stack(lab, SampleType::U8, vec![Adjustment::Invert])).is_some_and(|s| s.adjusts()));
-    let hue = Adjustment::HueSaturation { hue: 30.0, saturation: 0.0, lightness: 0.0, colorize: false, ranges: talos_photoshop_doc::adjust::HueRange::defaults() };
+    let hue =
+        Adjustment::HueSaturation { hue: 30.0, saturation: 0.0, lightness: 0.0, colorize: false, ranges: talos_photoshop_doc::adjust::HueRange::defaults() };
     assert!(native_lab::LabStack::new(&lab_stack(lab, SampleType::U8, vec![hue])).is_none());
     let mut multiply = lab_stack(lab, SampleType::U8, vec![Adjustment::Invert]);
     if let Some(l) = multiply.layers.last_mut() {

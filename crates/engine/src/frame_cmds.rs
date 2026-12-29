@@ -6,9 +6,9 @@
 //! the canvas, empty or holding the layer it was drawn over. Headless and scriptable like
 //! every other command.
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{Layer, LayerContent, LayerId, LayerMask, PixelFormat};
 use talos_photoshop_geom::Rect;
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

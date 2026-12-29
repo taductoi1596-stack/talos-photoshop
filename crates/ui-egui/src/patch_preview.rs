@@ -6,9 +6,9 @@
 
 use std::sync::Arc;
 
+use serde_json::json;
 use talos_photoshop_doc::{DocId, Document};
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::state::Tool;

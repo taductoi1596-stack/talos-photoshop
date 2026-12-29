@@ -6,11 +6,11 @@
 
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::resample::{Resample, resize_surface, translate_surface};
 use talos_photoshop_doc::text::{ParagraphRun, TextRun};
 use talos_photoshop_doc::variables::Value as VarValue;
 use talos_photoshop_doc::{DataSet, DataValue, Document, LayerContent, LayerId, PixelAlign, PixelMethod, VarKind, VariableDef, Variables};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

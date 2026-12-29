@@ -2,11 +2,11 @@
 #![cfg(not(target_arch = "wasm32"))]
 
 use super::*;
-use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
-use talos_photoshop_raster::Surface;
 use rayon::prelude::*;
 use serde_json::json;
 use std::time::Instant;
+use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
+use talos_photoshop_raster::Surface;
 
 /// Copy of upstream's tiled apply_in pipeline, with its merged row kernel called directly so
 /// the experimental FFT dispatch cannot change the baseline. Source reads, automatic tile
@@ -212,7 +212,8 @@ fn motion_upstream_performance() {
     let mode = std::env::var("TALOS_PHOTOSHOP_MOTION_MODE").unwrap_or_else(|_| "forced_fft".into());
     assert!(matches!(mode.as_str(), "public" | "forced_fft"), "TALOS_PHOTOSHOP_MOTION_MODE must be public or forced_fft");
     let forced = mode == "forced_fft";
-    let variable_alpha = matches!(channels, 2 | 4 | 5) && std::env::var("TALOS_PHOTOSHOP_MOTION_VARIABLE_ALPHA").is_ok_and(|value| value != "0" && value != "false");
+    let variable_alpha =
+        matches!(channels, 2 | 4 | 5) && std::env::var("TALOS_PHOTOSHOP_MOTION_VARIABLE_ALPHA").is_ok_and(|value| value != "0" && value != "false");
     println!(
         "{}",
         json!({"event":"motion_upstream_config", "width":width, "height":height, "channels":channels, "runs":runs, "mode":if forced {"forced_fft"} else {"public"}, "variable_alpha":variable_alpha, "rayon_workers":rayon::current_num_threads(), "os":std::env::consts::OS, "arch":std::env::consts::ARCH, "baseline":"merged upstream PR902 motion_rows plus current upstream tiled pipeline", "timing_scope":"source decode/halo reads, filtering, writes, pruning; excludes construction/comparison/UI"})

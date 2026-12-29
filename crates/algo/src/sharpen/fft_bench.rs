@@ -1,10 +1,10 @@
 //! Opt-in benchmark of the adaptive production path against the frozen original.
 use super::tests::{apply_reference, source};
 use crate::FilterParams;
+use std::time::Instant;
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use std::time::Instant;
 #[test]
 #[ignore = "adaptive large-radius full-operation quality and performance; run alone"]
 fn unsharp_fft_performance() {

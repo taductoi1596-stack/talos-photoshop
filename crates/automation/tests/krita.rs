@@ -1,8 +1,8 @@
 //! Krita documents through the agent surface (`doc.open`, `engine.execute`, `doc.save`, as MCP
 //! and the CLI use it): open a .kra with its layers, edit it, and save it as OpenRaster.
 
-use talos_photoshop_automation::Headless;
 use serde_json::json;
+use talos_photoshop_automation::Headless;
 
 /// A tiled pixel file with one raw 64x64 tile of `bgra` at (0, 0).
 fn tiles(bgra: [u8; 4]) -> Vec<u8> {

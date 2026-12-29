@@ -1,9 +1,9 @@
 //! Clipboard copies carry only the linked smart-object records their layers reference.
+use serde_json::json;
+use std::sync::Arc;
 use talos_photoshop_doc::{Document, LayerContent, LayerId, SmartSource};
 use talos_photoshop_engine::{Session, smart_cmds::source_bytes};
 use talos_photoshop_geom::Rect;
-use serde_json::json;
-use std::sync::Arc;
 
 fn fixture(depth: u64) -> Document {
     let mut s = Session::new();
@@ -191,8 +191,11 @@ fn copy_excludes_unselected_linked_records_from_native_save() {
     }
     let private_bytes = talos_photoshop_io::export(&private_child, "psb", &Default::default()).unwrap().bytes;
     assert_ne!(hash(&expected), hash(&private_bytes));
-    let private_source =
-        talos_photoshop_io::linked::LinkedFile { uuid: "unselected-private-source".into(), file_name: "private-synthetic.psb".into(), bytes: private_bytes.clone() };
+    let private_source = talos_photoshop_io::linked::LinkedFile {
+        uuid: "unselected-private-source".into(),
+        file_name: "private-synthetic.psb".into(),
+        bytes: private_bytes.clone(),
+    };
     // Files may put both selected and unselected entries in one global linked-layer block.
     let (_, _, block) = doc.metadata.psd_global_blocks.iter_mut().find(|(_, k, _)| matches!(k, b"lnk2" | b"lnk3" | b"lnkD")).unwrap();
     let selected_record = block.clone();

@@ -40,8 +40,8 @@ pub fn pointer(app: &mut TalosPhotoshopApp, ev: ToolEvent, mods: egui::Modifiers
 #[cfg(test)]
 mod tests {
     use egui::Modifiers;
-    use talos_photoshop_geom::Rect;
     use serde_json::json;
+    use talos_photoshop_geom::Rect;
 
     use super::*;
     use crate::canvas::tool_event;

@@ -1,14 +1,14 @@
 //! Full-resolution refinement of Camera Raw's interactive proxy. Native work is off the
 //! UI thread; only one revision runs at a time, and obsolete results never replace new edits.
 use egui::{Color32, ColorImage, Context, Pos2, Rect, TextureHandle, TextureOptions, pos2, vec2};
-use talos_photoshop_algo::camera_raw::CameraRaw;
-use talos_photoshop_geom::Rect as PixelRect;
-use talos_photoshop_raster::Surface;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
     mpsc::{Receiver, TryRecvError},
 };
+use talos_photoshop_algo::camera_raw::CameraRaw;
+use talos_photoshop_geom::Rect as PixelRect;
+use talos_photoshop_raster::Surface;
 
 #[derive(Clone)]
 pub(crate) enum Coverage {
@@ -455,8 +455,12 @@ mod tests {
                 let dark = preview.sample([0.0, 0.0], 1, false, &params).unwrap();
                 let light = preview.sample([1.0 / 40.0, 0.0], 1, false, &params).unwrap();
                 assert!(light[0] - dark[0] > 0.5, "native alternating pixels survive: {mode:?}/{depth:?}");
-                let mut doc =
-                    talos_photoshop_doc::Document::new("test", talos_photoshop_geom::Size::new(40, 30), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::U8);
+                let mut doc = talos_photoshop_doc::Document::new(
+                    "test",
+                    talos_photoshop_geom::Size::new(40, 30),
+                    talos_photoshop_doc::ColorMode::Rgb,
+                    talos_photoshop_doc::SampleType::U8,
+                );
                 doc.icc_profile = Some(talos_photoshop_cms::Builtin::Srgb.profile().to_bytes());
                 let display = talos_photoshop_engine::color_cmds::ColorState::default().canvas_display(&doc).unwrap();
                 assert_eq!(crop_image(&expected, PixelRect::new(-12, 8, -10, 9), &display).size, [2, 1]);
@@ -469,10 +473,18 @@ mod tests {
     #[test]
     fn refined_crop_uses_linear_document_display_encoding() {
         let area = PixelRect::new(0, 0, 1, 1);
-        let mut source =
-            Surface::new(talos_photoshop_color::PixelFormat { mode: talos_photoshop_color::ColorMode::Rgb, sample: talos_photoshop_color::SampleType::F32, alpha: true });
+        let mut source = Surface::new(talos_photoshop_color::PixelFormat {
+            mode: talos_photoshop_color::ColorMode::Rgb,
+            sample: talos_photoshop_color::SampleType::F32,
+            alpha: true,
+        });
         source.write_region(area, &[0.25, 0.25, 0.25, 1.0]);
-        let mut doc = talos_photoshop_doc::Document::new("test", talos_photoshop_geom::Size::new(1, 1), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::F32);
+        let mut doc = talos_photoshop_doc::Document::new(
+            "test",
+            talos_photoshop_geom::Size::new(1, 1),
+            talos_photoshop_doc::ColorMode::Rgb,
+            talos_photoshop_doc::SampleType::F32,
+        );
         doc.icc_profile = Some(talos_photoshop_cms::Builtin::LinearSrgb.profile().to_bytes());
         let mut color = talos_photoshop_engine::color_cmds::ColorState::default();
         color.settings.monitor_profile = "srgb".into();
@@ -512,8 +524,12 @@ mod tests {
         let px: Vec<f32> = (0..n).flat_map(|i| [(i % 251) as f32 / 255.0, (i % 241) as f32 / 255.0, (i % 239) as f32 / 255.0, (i % 7) as f32 / 6.0]).collect();
         source.write_region(area, &px);
         for profile in [talos_photoshop_cms::Builtin::AdobeRgbCompat, talos_photoshop_cms::Builtin::Srgb] {
-            let mut doc =
-                talos_photoshop_doc::Document::new("test", talos_photoshop_geom::Size::new(1024, 1024), talos_photoshop_doc::ColorMode::Rgb, talos_photoshop_doc::SampleType::U8);
+            let mut doc = talos_photoshop_doc::Document::new(
+                "test",
+                talos_photoshop_geom::Size::new(1024, 1024),
+                talos_photoshop_doc::ColorMode::Rgb,
+                talos_photoshop_doc::SampleType::U8,
+            );
             doc.icc_profile = Some(profile.profile().to_bytes());
             let mut color = talos_photoshop_engine::color_cmds::ColorState::default();
             color.settings.monitor_profile = "srgb".into();

@@ -191,7 +191,7 @@ fn empty_font_list_ignores_navigation() {
 
 #[test]
 fn font_cycle_in_options_bar_edits_the_layer_and_can_be_undone() {
-    use crate::{TalosPhotoshopApp, Services};
+    use crate::{Services, TalosPhotoshopApp};
     use serde_json::json;
     let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
@@ -229,7 +229,7 @@ fn font_cycle_in_options_bar_edits_the_layer_and_can_be_undone() {
 
 #[test]
 fn hovering_a_font_does_not_pollute_history_and_clears_on_close() {
-    use crate::{TalosPhotoshopApp, Services};
+    use crate::{Services, TalosPhotoshopApp};
     use serde_json::json;
 
     let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), Services::default());
@@ -272,9 +272,9 @@ fn hovering_a_font_does_not_pollute_history_and_clears_on_close() {
 
 #[test]
 fn options_bar_hover_previews_on_canvas_without_committing() {
-    use crate::{TalosPhotoshopApp, Services};
-    use talos_photoshop_doc::LayerContent;
+    use crate::{Services, TalosPhotoshopApp};
     use serde_json::json;
+    use talos_photoshop_doc::LayerContent;
 
     struct PreviewApp {
         app: TalosPhotoshopApp,
@@ -351,7 +351,7 @@ fn options_bar_hover_previews_on_canvas_without_committing() {
 
 #[test]
 fn hovering_a_font_previews_only_the_selected_characters() {
-    use crate::{TalosPhotoshopApp, Services};
+    use crate::{Services, TalosPhotoshopApp};
     use serde_json::json;
 
     let mut app = TalosPhotoshopApp::new(talos_photoshop_engine::Session::new(), Services::default());
@@ -495,9 +495,9 @@ fn wheel_family_index_clamps_to_the_ends() {
 /// after the options bar; hovering a font in the options bar still previews it on the canvas.
 #[test]
 fn options_bar_hover_previews_with_the_character_picker_also_shown() {
-    use crate::{TalosPhotoshopApp, Services};
-    use talos_photoshop_doc::LayerContent;
+    use crate::{Services, TalosPhotoshopApp};
     use serde_json::json;
+    use talos_photoshop_doc::LayerContent;
 
     let theme = crate::theme::ThemeKind::Pro;
     let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_max_steps(64).build_eframe(move |cc| {

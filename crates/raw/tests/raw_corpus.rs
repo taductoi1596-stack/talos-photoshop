@@ -4,8 +4,8 @@
 //! `cargo xtask corpus --pixls` fetches, `cargo xtask test-corpus` runs.
 #![cfg(feature = "corpus")]
 
-use talos_photoshop_raw::{Limits, RawError, RawFormat};
 use std::path::PathBuf;
+use talos_photoshop_raw::{Limits, RawError, RawFormat};
 
 fn pixls(name: &str) -> PathBuf {
     let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../corpus/pixls").join(name);

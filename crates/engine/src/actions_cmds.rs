@@ -285,7 +285,9 @@ pub fn pending_steps(s: &Session, action: usize) -> impl Iterator<Item = &(Strin
 /// Prepares a recorded journal step to be document-independent.
 /// Numeric layer IDs are stripped so commands implicitly target the active layer during playback.
 pub fn sanitize_step_for_recording(id: &str, mut params: Value) -> (String, Value) {
-    if id != "layer.select" && let Value::Object(ref mut map) = params {
+    if id != "layer.select"
+        && let Value::Object(ref mut map) = params
+    {
         if map.get("layer").is_some_and(Value::is_number) {
             map.remove("layer");
         }
@@ -363,7 +365,9 @@ fn merge_type_edit_params(last: &mut Value, next: &Value) {
 
 /// Appends a step to an action's step list, merging consecutive `type.edit` keystrokes.
 pub fn append_action_step(steps: &mut Vec<(String, Value)>, (id, params): (String, Value)) {
-    if id == "type.edit" && let Some((_, last_params)) = steps.last_mut().filter(|(lid, _)| lid == "type.edit") {
+    if id == "type.edit"
+        && let Some((_, last_params)) = steps.last_mut().filter(|(lid, _)| lid == "type.edit")
+    {
         merge_type_edit_params(last_params, &params);
         return;
     }

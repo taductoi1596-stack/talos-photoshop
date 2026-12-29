@@ -21,9 +21,9 @@
 //! and document-tab menus that are outside the document-coordinate control pointer.
 //! `--click-at X,Y` opens a screen-space menu (for example the top Select menu) after the script.
 
-use talos_photoshop_ui_egui::control::{ControlRequest, Outcome, handle};
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, Services};
 use serde_json::Value;
+use talos_photoshop_ui_egui::control::{ControlRequest, Outcome, handle};
+use talos_photoshop_ui_egui::{Services, TalosPhotoshopApp};
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())

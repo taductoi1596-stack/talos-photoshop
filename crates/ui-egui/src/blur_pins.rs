@@ -32,6 +32,7 @@ pub const COMMAND: &str = "filter.blurGallery.fieldBlur";
 pub const IRIS: &str = "filter.blurGallery.irisBlur";
 pub const SPIN: &str = "filter.blurGallery.spinBlur";
 pub const TILT: &str = "filter.blurGallery.tiltShift";
+pub const PATH: &str = "filter.blurGallery.pathBlur";
 /// The blur range, in pixels.
 const MAX_BLUR: f64 = 500.0;
 /// Spin Blur's blur angle range, in degrees.
@@ -59,6 +60,7 @@ enum Kind {
     Iris,
     Spin,
     Tilt,
+    Path,
 }
 
 impl Kind {
@@ -69,7 +71,11 @@ impl Kind {
 
     /// The dialog field the selected pin's amount is mirrored to (remembered for next time).
     fn amount_key(self) -> &'static str {
-        if self == Kind::Spin { "blurAngle" } else { "blur" }
+        match self {
+            Kind::Spin => "blurAngle",
+            Kind::Path => "speed",
+            _ => "blur",
+        }
     }
 }
 
@@ -79,6 +85,7 @@ fn kind(fields: &Map<String, Value>) -> Option<Kind> {
         Some(IRIS) => Some(Kind::Iris),
         Some(SPIN) => Some(Kind::Spin),
         Some(TILT) => Some(Kind::Tilt),
+        Some(PATH) => Some(Kind::Path),
         _ => None,
     }
 }
@@ -89,7 +96,7 @@ pub fn owns(fields: &Map<String, Value>) -> bool {
 
 /// The Blur Gallery filters that open as this workspace.
 pub fn handles(command: &str) -> bool {
-    matches!(command, COMMAND | IRIS | SPIN | TILT)
+    matches!(command, COMMAND | IRIS | SPIN | TILT | PATH)
 }
 
 /// An Iris or Spin pin's shape, as the command takes it.
@@ -177,11 +184,97 @@ pub fn init(app: &mut TalosPhotoshopApp, fields: &mut Map<String, Value>) {
     }
 }
 
+/// One Path Blur motion curve: normalized points `[0..=1, 0..=1]` in filter bounds,
+/// speed in pixels (`0..=500`), and endpoint taper percentage (`0..=100`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct BlurPathPin {
+    pub points: Vec<[f64; 2]>,
+    pub speed: f64,
+    pub taper: f64,
+}
+
+impl BlurPathPin {
+    fn clean(mut self) -> Self {
+        let f = |v: f64, d: f64| if v.is_finite() { v } else { d };
+        for pt in &mut self.points {
+            pt[0] = f(pt[0], 0.5).clamp(0.0, 1.0);
+            pt[1] = f(pt[1], 0.5).clamp(0.0, 1.0);
+        }
+        if self.points.is_empty() {
+            self.points = vec![[0.2, 0.5], [0.8, 0.5]];
+        } else if self.points.len() == 1 {
+            let p0 = self.points[0];
+            self.points.push([(p0[0] + 0.15).min(1.0), p0[1]]);
+        }
+        self.speed = f(self.speed, 50.0).clamp(0.0, MAX_BLUR);
+        self.taper = f(self.taper, 0.0).clamp(0.0, 100.0);
+        self
+    }
+
+    fn midpoint(&self) -> [f64; 2] {
+        let (Some(a), Some(b)) = (self.points.first(), self.points.last()) else {
+            return [0.5, 0.5];
+        };
+        [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]
+    }
+}
+
+/// The paths in `fields` when editing Path Blur, cleaned (finite, clamped, at most [`MAX_PINS`]).
+pub fn blur_paths(fields: &Map<String, Value>) -> Vec<BlurPathPin> {
+    if kind(fields) != Some(Kind::Path) {
+        return Vec::new();
+    }
+    let Some(list) = fields.get("paths").and_then(Value::as_array) else { return Vec::new() };
+    list.iter()
+        .take(MAX_PINS)
+        .map(|v| {
+            let pts: Vec<[f64; 2]> = v
+                .get("points")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .take(32)
+                        .filter_map(|p| {
+                            let pa = p.as_array()?;
+                            Some([pa.first()?.as_f64()?, pa.get(1)?.as_f64()?])
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let speed = v.get("speed").and_then(Value::as_f64).unwrap_or(50.0);
+            let taper = v.get("taper").and_then(Value::as_f64).unwrap_or(0.0);
+            BlurPathPin { points: pts, speed, taper }.clean()
+        })
+        .collect()
+}
+
+fn set_blur_paths(fields: &mut Map<String, Value>, paths: &[BlurPathPin]) {
+    let list: Vec<Value> = paths
+        .iter()
+        .map(|p| {
+            let pts: Vec<Value> = p.points.iter().map(|pt| json!([pt[0], pt[1]])).collect();
+            json!({"points": pts, "speed": p.speed, "taper": p.taper})
+        })
+        .collect();
+    fields.insert("paths".into(), Value::Array(list));
+}
+
 /// One pin in the middle with the dialog's settings, selected. Alt+Cancel (Reset) runs this
 /// alone, so the bounds captured on opening stay.
 pub fn reset(fields: &mut Map<String, Value>) {
     let Some(k) = kind(fields) else { return };
     let num = |key: &str, d: f64| fields.get(key).and_then(Value::as_f64).filter(|v| v.is_finite()).unwrap_or(d);
+    if k == Kind::Path {
+        let p0 = [num("startX", 0.2).clamp(0.0, 1.0), num("startY", 0.5).clamp(0.0, 1.0)];
+        let p1 = [num("endX", 0.8).clamp(0.0, 1.0), num("endY", 0.5).clamp(0.0, 1.0)];
+        let path = BlurPathPin { points: vec![p0, p1], speed: num("speed", 50.0).clamp(0.0, MAX_BLUR), taper: num("taper", 0.0).clamp(0.0, 100.0) }.clean();
+        for key in ["startX", "startY", "endX", "endY"] {
+            fields.remove(key);
+        }
+        set_blur_paths(fields, &[path]);
+        select(fields, Some(0));
+        return;
+    }
     let amount = num(k.amount_key(), DEFAULT_BLUR).clamp(0.0, k.max());
     let shape = |d: Iris| Iris { rx: num("radiusX", d.rx), ry: num("radiusY", d.ry), angle: num("angle", d.angle), ..d };
     let pin = match k {
@@ -195,6 +288,7 @@ pub fn reset(fields: &mut Map<String, Value>) {
             let tilt = Tilt { angle: num("angle", 0.0), focus: num("focus", 0.1), transition: num("transition", 0.15) }.clean();
             Pin { x: num("centerX", 0.5).clamp(0.0, 1.0), y: num("centerY", 0.5).clamp(0.0, 1.0), blur: amount, iris: None, tilt: Some(tilt) }
         }
+        Kind::Path => return,
     };
     // The pins replace a single shape's params (Tilt-Shift keeps its own).
     if k != Kind::Tilt {
@@ -285,13 +379,20 @@ fn set_pins(fields: &mut Map<String, Value>, pins: &[Pin]) {
 
 /// The selected pin's index, if it exists.
 pub fn selected(fields: &Map<String, Value>) -> Option<usize> {
-    let n = pins(fields).len();
+    let n = if kind(fields) == Some(Kind::Path) { blur_paths(fields).len() } else { pins(fields).len() };
     fields.get("__selected").and_then(Value::as_u64).map(|i| i as usize).filter(|i| *i < n)
 }
 
 fn select(fields: &mut Map<String, Value>, i: Option<usize>) {
     fields.insert("__selected".into(), i.map_or(Value::Null, |i| json!(i)));
     // The dialog's amount (remembered for the next time) follows the selected pin.
+    if kind(fields) == Some(Kind::Path) {
+        if let Some(bp) = i.and_then(|idx| blur_paths(fields).get(idx).cloned()) {
+            fields.insert("speed".into(), json!(bp.speed));
+            fields.insert("taper".into(), json!(bp.taper));
+        }
+        return;
+    }
     if let (Some(k), Some(p)) = (kind(fields), i.and_then(|i| pins(fields).get(i).copied())) {
         fields.insert(k.amount_key().into(), json!(p.blur));
     }
@@ -310,8 +411,23 @@ fn short_side(b: [f64; 4]) -> f64 {
     (b[2] - b[0]).min(b[3] - b[1]).max(1.0)
 }
 
+fn pt_to_doc(b: [f64; 4], pt: [f64; 2]) -> [f64; 2] {
+    [b[0] + pt[0] * (b[2] - b[0]), b[1] + pt[1] * (b[3] - b[1])]
+}
+
 fn to_doc(b: [f64; 4], p: Pin) -> [f64; 2] {
-    [b[0] + p.x * (b[2] - b[0]), b[1] + p.y * (b[3] - b[1])]
+    pt_to_doc(b, [p.x, p.y])
+}
+
+/// Distance in screen points from `at` to the finite line segment `a`..`b`.
+fn segment_distance(at: Pos2, a: Pos2, b: Pos2) -> f32 {
+    let d = b - a;
+    let len_sq = d.length_sq();
+    if len_sq <= f32::EPSILON {
+        return at.distance(a);
+    }
+    let t = ((at - a).dot(d) / len_sq).clamp(0.0, 1.0);
+    at.distance(a + d * t)
 }
 
 fn from_doc(b: [f64; 4], d: [f64; 2]) -> (f64, f64) {
@@ -383,10 +499,21 @@ pub fn tilt_turn_handle(b: [f64; 4], p: Pin, t: Tilt, xf: &ViewXform, side: f64)
 /// Remove the selected pin; the one before it (or the new first) is selected. Tilt-Shift's one
 /// band stays.
 pub fn remove_selected(fields: &mut Map<String, Value>) -> bool {
-    if kind(fields) == Some(Kind::Tilt) {
+    let k = kind(fields);
+    if k == Some(Kind::Tilt) {
         return false;
     }
     let Some(i) = selected(fields) else { return false };
+    if k == Some(Kind::Path) {
+        let mut paths = blur_paths(fields);
+        if i >= paths.len() {
+            return false;
+        }
+        paths.remove(i);
+        set_blur_paths(fields, &paths);
+        select(fields, if paths.is_empty() { None } else { Some(i.saturating_sub(1)) });
+        return true;
+    }
     let mut list = pins(fields);
     list.remove(i);
     set_pins(fields, &list);
@@ -398,26 +525,56 @@ pub fn remove_selected(fields: &mut Map<String, Value>) -> bool {
 pub fn body(ui: &mut egui::Ui, f: &mut Map<String, Value>) {
     let t = crate::theme::Tokens::get(ui.ctx());
     let k = kind(f).unwrap_or(Kind::Field);
-    match selected(f) {
-        Some(i) => {
-            let mut list = pins(f);
-            if let Some(pin) = list.get_mut(i) {
-                let mut v = pin.blur as f32;
-                let (label, unit) = if k == Kind::Spin { (tl!("Blur Angle"), "°") } else { (tl!("Blur"), "px") };
-                if crate::widgets::slider_row(ui, label, &mut v, 0.0..=k.max() as f32, unit, None).changed() {
-                    pin.blur = f64::from(v.round()).clamp(0.0, k.max());
-                    set_pins(f, &list);
-                    select(f, Some(i));
+    if k == Kind::Path {
+        match selected(f) {
+            Some(i) => {
+                let mut paths = blur_paths(f);
+                if let Some(bp) = paths.get_mut(i) {
+                    let mut speed = bp.speed as f32;
+                    let mut taper = bp.taper as f32;
+                    let changed_speed = crate::widgets::slider_row(ui, tl!("Speed"), &mut speed, 0.0..=MAX_BLUR as f32, "px", None).changed();
+                    let changed_taper = crate::widgets::slider_row(ui, tl!("Taper"), &mut taper, 0.0..=100.0, "%", None).changed();
+                    if changed_speed || changed_taper {
+                        bp.speed = f64::from(speed.round()).clamp(0.0, MAX_BLUR);
+                        bp.taper = f64::from(taper.round()).clamp(0.0, 100.0);
+                        set_blur_paths(f, &paths);
+                        select(f, Some(i));
+                    }
                 }
             }
+            None => {
+                ui.label(egui::RichText::new(tl!("No path selected")).color(t.text_dim));
+            }
         }
-        None => {
-            ui.label(egui::RichText::new(tl!("No pin selected")).color(t.text_dim));
+    } else {
+        match selected(f) {
+            Some(i) => {
+                let mut list = pins(f);
+                if let Some(pin) = list.get_mut(i) {
+                    let mut v = pin.blur as f32;
+                    let (label, unit) = if k == Kind::Spin { (tl!("Blur Angle"), "°") } else { (tl!("Blur"), "px") };
+                    if crate::widgets::slider_row(ui, label, &mut v, 0.0..=k.max() as f32, unit, None).changed() {
+                        pin.blur = f64::from(v.round()).clamp(0.0, k.max());
+                        set_pins(f, &list);
+                        select(f, Some(i));
+                    }
+                }
+            }
+            None => {
+                ui.label(egui::RichText::new(tl!("No pin selected")).color(t.text_dim));
+            }
         }
     }
     ui.add_space(4.0);
     let hint = |ui: &mut egui::Ui, text: &str| ui.add(egui::Label::new(egui::RichText::new(text).color(t.text_dim).size(11.5)).wrap());
-    if k == Kind::Tilt {
+    if k == Kind::Path {
+        hint(
+            ui,
+            tl!(
+                "Click and drag on the image to add a motion path; drag endpoints to reshape, the line to move, or the ring to adjust Speed. Delete removes the selected path."
+            ),
+        );
+    } else if k == Kind::Tilt {
         hint(
             ui,
             tl!(
@@ -459,6 +616,7 @@ enum Grab {
     Turn(usize, i8),
     Focus(usize),
     Transition(usize),
+    PathPoint(usize, usize),
     Ring(usize),
     Pin(usize),
     New,
@@ -474,9 +632,37 @@ fn line_distance(at: Pos2, a: Pos2, b: Pos2) -> f32 {
 fn grab(fields: &Map<String, Value>, xf: &ViewXform, at: Pos2) -> Grab {
     let Some(b) = bounds(fields) else { return Grab::New };
     let k = kind(fields);
-    let list = pins(fields);
     let screen = |d: [f64; 2]| xf.to_screen(d[0] as f32, d[1] as f32);
     let near = |d: [f64; 2]| screen(d).distance(at) <= GRAB;
+    if k == Some(Kind::Path) {
+        let paths = blur_paths(fields);
+        if let Some(i) = selected(fields)
+            && let Some(bp) = paths.get(i)
+        {
+            for (pt_idx, pt) in bp.points.iter().enumerate() {
+                if near(pt_to_doc(b, *pt)) {
+                    return Grab::PathPoint(i, pt_idx);
+                }
+            }
+            if (screen(pt_to_doc(b, bp.midpoint())).distance(at) - RING).abs() <= RING_BAND {
+                return Grab::Ring(i);
+            }
+        }
+        return paths
+            .iter()
+            .enumerate()
+            .filter_map(|(i, bp)| {
+                bp.points
+                    .windows(2)
+                    .map(|w| segment_distance(at, screen(pt_to_doc(b, w[0])), screen(pt_to_doc(b, w[1]))))
+                    .min_by(f32::total_cmp)
+                    .map(|d| (i, d))
+            })
+            .filter(|(_, d)| *d <= LINE_GRAB + 3.0)
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map_or(Grab::New, |(i, _)| Grab::Pin(i));
+    }
+    let list = pins(fields);
     if let Some(i) = selected(fields)
         && let Some(p) = list.get(i).copied()
     {
@@ -527,6 +713,100 @@ fn grab(fields: &Map<String, Value>, xf: &ViewXform, at: Pos2) -> Grab {
         .map_or(Grab::New, |(i, _)| Grab::Pin(i))
 }
 
+fn canvas_path(f: &mut Map<String, Value>, ctx: &egui::Context, xf: &ViewXform, b: [f64; 4], over: Pos2, press: Option<Pos2>) -> bool {
+    let (start, down) = ctx.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down()));
+    ctx.set_cursor_icon(match grab(f, xf, over) {
+        Grab::Ring(_) => egui::CursorIcon::Alias,
+        Grab::PathPoint(..) => egui::CursorIcon::Move,
+        Grab::Pin(_) => egui::CursorIcon::Grab,
+        _ => egui::CursorIcon::Crosshair,
+    });
+    if !down && press.is_none() {
+        f.remove("__drag");
+        return true;
+    }
+    let Some(at) = press else { return true };
+    let doc = xf.to_doc(at);
+    let mut paths = blur_paths(f);
+    if start {
+        let drag = match grab(f, xf, at) {
+            Grab::PathPoint(i, pt_idx) => {
+                select(f, Some(i));
+                json!({"path_point": i, "pt": pt_idx})
+            }
+            Grab::Ring(i) => {
+                let mid = paths.get(i).map(|bp| pt_to_doc(b, bp.midpoint())).unwrap_or(doc);
+                json!({"ring": i, "angle": (doc[1] - mid[1]).atan2(doc[0] - mid[0])})
+            }
+            Grab::Pin(i) => {
+                select(f, Some(i));
+                let mid = paths.get(i).map(|bp| pt_to_doc(b, bp.midpoint())).unwrap_or(doc);
+                json!({"path_move": i, "dx": mid[0] - doc[0], "dy": mid[1] - doc[1]})
+            }
+            _ if paths.len() < MAX_PINS && (b[0]..=b[2]).contains(&doc[0]) && (b[1]..=b[3]).contains(&doc[1]) => {
+                let speed = f.get("speed").and_then(Value::as_f64).filter(|v| v.is_finite()).unwrap_or(50.0).clamp(0.0, MAX_BLUR);
+                let taper = f.get("taper").and_then(Value::as_f64).filter(|v| v.is_finite()).unwrap_or(0.0).clamp(0.0, 100.0);
+                let (x, y) = from_doc(b, doc);
+                paths.push(BlurPathPin { points: vec![[x, y], [x, y]], speed, taper });
+                let idx = paths.len() - 1;
+                set_blur_paths(f, &paths);
+                select(f, Some(idx));
+                json!({"path_point": idx, "pt": 1})
+            }
+            _ => return true,
+        };
+        f.insert("__drag".into(), drag);
+        ctx.request_repaint();
+        return true;
+    }
+    let Some(drag) = f.get("__drag").cloned() else { return true };
+    let index = |key: &str| drag.get(key).and_then(Value::as_u64).map(|i| i as usize);
+    if let Some(i) = index("path_point")
+        && let Some(bp) = paths.get_mut(i)
+    {
+        let pt_idx = index("pt").unwrap_or(1);
+        let (x, y) = from_doc(b, doc);
+        if let Some(slot) = bp.points.get_mut(pt_idx) {
+            *slot = [x, y];
+        }
+        set_blur_paths(f, &paths);
+        select(f, Some(i));
+    } else if let Some(i) = index("path_move")
+        && let Some(bp) = paths.get_mut(i)
+    {
+        let num = |key: &str| drag.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+        let old_mid = pt_to_doc(b, bp.midpoint());
+        let new_mid = [doc[0] + num("dx"), doc[1] + num("dy")];
+        let bw = (b[2] - b[0]).max(1.0);
+        let bh = (b[3] - b[1]).max(1.0);
+        let mut dn = [(new_mid[0] - old_mid[0]) / bw, (new_mid[1] - old_mid[1]) / bh];
+        // Clamp translation so all points remain inside [0, 1] without collapsing path geometry.
+        for pt in &bp.points {
+            dn[0] = dn[0].clamp(-pt[0], 1.0 - pt[0]);
+            dn[1] = dn[1].clamp(-pt[1], 1.0 - pt[1]);
+        }
+        for pt in &mut bp.points {
+            pt[0] = (pt[0] + dn[0]).clamp(0.0, 1.0);
+            pt[1] = (pt[1] + dn[1]).clamp(0.0, 1.0);
+        }
+        set_blur_paths(f, &paths);
+        select(f, Some(i));
+    } else if let Some(i) = index("ring")
+        && let Some(bp) = paths.get_mut(i)
+    {
+        let c = pt_to_doc(b, bp.midpoint());
+        let a = (doc[1] - c[1]).atan2(doc[0] - c[0]);
+        let last = drag.get("angle").and_then(Value::as_f64).unwrap_or(a);
+        let turn = (a - last + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI;
+        bp.speed = (bp.speed + turn / std::f64::consts::TAU * MAX_BLUR).clamp(0.0, MAX_BLUR);
+        f.insert("__drag".into(), json!({"ring": i, "angle": a}));
+        set_blur_paths(f, &paths);
+        select(f, Some(i));
+    }
+    ctx.request_repaint();
+    true
+}
+
 /// The pointer on the free image under the dialog: `over` is where it is, `press` where the
 /// primary button is held (`dialogs::free_press`), both in screen points. Returns whether the
 /// workspace took it.
@@ -535,10 +815,13 @@ pub fn canvas(app: &mut TalosPhotoshopApp, ctx: &egui::Context, xf: &ViewXform, 
     let f = &mut d.fields;
     let Some(b) = bounds(f) else { return false };
     let Some(k) = kind(f) else { return false };
+    if k == Kind::Path {
+        return canvas_path(f, ctx, xf, b, over, press);
+    }
     let (start, down) = ctx.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down()));
     ctx.set_cursor_icon(match grab(f, xf, over) {
         Grab::Ring(_) | Grab::Round(_) | Grab::Turn(..) => egui::CursorIcon::Alias,
-        Grab::Axis(..) | Grab::Feather(_) => egui::CursorIcon::Move,
+        Grab::Axis(..) | Grab::Feather(_) | Grab::PathPoint(..) => egui::CursorIcon::Move,
         Grab::Focus(_) | Grab::Transition(_) => egui::CursorIcon::ResizeVertical,
         Grab::Pin(_) => egui::CursorIcon::Grab,
         Grab::New if k == Kind::Tilt => egui::CursorIcon::Default,
@@ -581,6 +864,7 @@ pub fn canvas(app: &mut TalosPhotoshopApp, ctx: &egui::Context, xf: &ViewXform, 
                 json!({"pin": list.len() - 1, "dx": 0.0, "dy": 0.0})
             }
             Grab::New => return true,
+            Grab::PathPoint(..) => return true,
         };
         f.insert("__drag".into(), drag);
         ctx.request_repaint();
@@ -683,6 +967,72 @@ fn draw_line(painter: &egui::Painter, a: Pos2, b: Pos2, dash: bool) {
     }
 }
 
+fn draw_arrow_head(painter: &egui::Painter, from: Pos2, tip: Pos2, dark: Stroke, light: Stroke) {
+    let dir = tip - from;
+    let len = dir.length();
+    if len <= 2.0 {
+        return;
+    }
+    let u = dir / len;
+    let n = vec2(-u.y, u.x);
+    let head = 9.0;
+    let wing = 4.5;
+    let p1 = tip - u * head + n * wing;
+    let p2 = tip - u * head - n * wing;
+    painter.line_segment([p1, tip], dark);
+    painter.line_segment([p2, tip], dark);
+    painter.line_segment([p1, tip], light);
+    painter.line_segment([p2, tip], light);
+}
+
+fn draw_paths(painter: &egui::Painter, xf: &ViewXform, b: [f64; 4], fields: &Map<String, Value>) {
+    let sel = selected(fields);
+    let screen = |p: [f64; 2]| xf.to_screen(p[0] as f32, p[1] as f32);
+    let dark = Stroke::new(3.5, Color32::from_black_alpha(165));
+    let unselected_light = Stroke::new(1.5, Color32::from_white_alpha(200));
+    let selected_light = Stroke::new(2.0, Color32::from_rgb(76, 166, 255));
+    let handle_stroke = Stroke::new(1.0, Color32::from_black_alpha(180));
+    for (i, bp) in blur_paths(fields).into_iter().enumerate() {
+        let pts: Vec<Pos2> = bp.points.iter().map(|pt| screen(pt_to_doc(b, *pt))).collect();
+        if pts.len() < 2 {
+            continue;
+        }
+        let is_sel = sel == Some(i);
+        let light = if is_sel { selected_light } else { unselected_light };
+        painter.add(egui::Shape::line(pts.clone(), dark));
+        painter.add(egui::Shape::line(pts.clone(), light));
+        if let (Some(&prev), Some(&tip)) = (pts.get(pts.len() - 2), pts.last()) {
+            draw_arrow_head(painter, prev, tip, dark, light);
+        }
+        if !is_sel {
+            if let Some(&p0) = pts.first() {
+                painter.circle_stroke(p0, DOT * 0.8, dark);
+                painter.circle_stroke(p0, DOT * 0.8, unselected_light);
+            }
+            continue;
+        }
+        for &pt in &pts {
+            painter.circle(pt, HANDLE + 0.5, Color32::WHITE, handle_stroke);
+        }
+        let c = screen(pt_to_doc(b, bp.midpoint()));
+        painter.circle_stroke(c, RING, dark);
+        painter.circle_stroke(c, RING, Stroke::new(1.0, Color32::from_white_alpha(140)));
+        let frac = (bp.speed / MAX_BLUR) as f32;
+        let steps = (frac * 64.0).ceil().max(1.0) as usize;
+        let arc: Vec<Pos2> = (0..=steps)
+            .map(|n| {
+                let a = -std::f32::consts::FRAC_PI_2 + std::f32::consts::TAU * frac * n as f32 / steps as f32;
+                c + vec2(a.cos(), a.sin()) * RING
+            })
+            .collect();
+        if frac > 0.0 {
+            painter.add(egui::Shape::line(arc.clone(), Stroke::new(4.5, Color32::from_black_alpha(150))));
+            painter.add(egui::Shape::line(arc, Stroke::new(2.5, Color32::WHITE)));
+        }
+        painter.circle(c, DOT * 0.7, Color32::WHITE, handle_stroke);
+    }
+}
+
 /// Draw the pins over the image while the workspace is open: a dot per pin (filled when
 /// selected) and, round the selected one, its ring with the amount as an arc from the top, and
 /// its outline and handles or Tilt-Shift's lines.
@@ -690,6 +1040,10 @@ pub fn draw(app: &TalosPhotoshopApp, painter: &egui::Painter, xf: &ViewXform) {
     let Some(d) = app.ui.dialogs.last().filter(|d| owns(&d.fields)) else { return };
     let Some(b) = bounds(&d.fields) else { return };
     let Some(k) = kind(&d.fields) else { return };
+    if k == Kind::Path {
+        draw_paths(painter, xf, b, &d.fields);
+        return;
+    }
     let sel = selected(&d.fields);
     let (dark, light) = (Stroke::new(3.0, Color32::from_black_alpha(150)), Stroke::new(1.5, Color32::from_white_alpha(235)));
     let screen = |p: [f64; 2]| xf.to_screen(p[0] as f32, p[1] as f32);
@@ -759,16 +1113,24 @@ pub fn draw(app: &TalosPhotoshopApp, painter: &egui::Painter, xf: &ViewXform) {
     }
 }
 
-/// Preview proxies run at 1/`k` of the document: the pins' pixel blur scales with them, as the
-/// top-level pixel params (Tilt-Shift's `blur`) already do. Spin's blur angle doesn't.
+/// Preview proxies run at 1/`k` of the document: the pins' pixel blur (and Path Blur speeds)
+/// scale with them, as top-level pixel params already do. Spin's blur angle doesn't.
 pub fn scale_for_proxy(params: &mut Value, k: u32) {
     if k <= 1 {
         return;
     }
-    let Some(list) = params.get_mut("pins").and_then(Value::as_array_mut) else { return };
-    for pin in list {
-        if let Some(b) = pin.get("blur").and_then(Value::as_f64) {
-            pin["blur"] = json!(b / f64::from(k));
+    if let Some(list) = params.get_mut("pins").and_then(Value::as_array_mut) {
+        for pin in list {
+            if let Some(b) = pin.get("blur").and_then(Value::as_f64) {
+                pin["blur"] = json!(b / f64::from(k));
+            }
+        }
+    }
+    if let Some(paths) = params.get_mut("paths").and_then(Value::as_array_mut) {
+        for path in paths {
+            if let Some(sp) = path.get("speed").and_then(Value::as_f64) {
+                path["speed"] = json!(sp / f64::from(k));
+            }
         }
     }
 }

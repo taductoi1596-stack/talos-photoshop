@@ -5,8 +5,8 @@
 //! turns into an internal-error panic. The command must clamp like the scalar
 //! path does and blur normally.
 
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 fn path_blur(speed: f64) -> Result<serde_json::Value, talos_photoshop_engine::EngineError> {
     let mut s = Session::new();

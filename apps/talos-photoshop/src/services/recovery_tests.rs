@@ -1,7 +1,7 @@
 use super::*;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use talos_photoshop_color::Color;
 use talos_photoshop_format::{Autosaver, RecoveryEntry, SaveOptions, list_recovery};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn snapshot(tag: &str) -> (PathBuf, Document, RecoveryEntry) {
     static NEXT: AtomicUsize = AtomicUsize::new(0);

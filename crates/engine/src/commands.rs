@@ -1,10 +1,10 @@
 //! The command registry. Ids follow Photoshop's menu structure (see the parity checklist).
 
+use serde_json::{Map, Value, json};
 use talos_photoshop_color::{BlendMode, Color, ColorMode, SampleType};
 use talos_photoshop_doc::{Adjustment, Document, Fill, Layer, LayerContent, LayerId, LayerMask, Size};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::{Map, Value, json};
 
 use crate::{EngineError, Result, Session, inspect, pixels};
 
@@ -1358,6 +1358,8 @@ fn build() -> Vec<CommandSpec> {
     v.extend(crate::gallery_cmds::specs());
     v.extend(crate::neural_cmds::specs());
     v.extend(crate::generative_cmds::specs());
+    v.extend(crate::generative_decompose::specs());
+    v.extend(crate::libraries_cmds::specs());
     v.extend(crate::upscale_sky_cmds::specs());
     v.extend(crate::gradient_fill_cmds::specs());
     v.extend(crate::solid_fill_cmds::specs());

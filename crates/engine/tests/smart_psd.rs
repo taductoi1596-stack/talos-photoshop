@@ -4,11 +4,11 @@
 //!
 //! Set `TALOS_PHOTOSHOP_SMART_PSD_OUT=<dir>` to keep the exported files (for opening in Photoshop).
 
+use serde_json::json;
 use talos_photoshop_doc::{Document, LayerContent, SmartObject, SmartSource};
 use talos_photoshop_engine::Session;
 use talos_photoshop_engine::smart_cmds::{decode_source, refresh_layer, source_bytes};
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 const W: i32 = 96;
 const H: i32 = 64;
@@ -292,7 +292,8 @@ fn smart_filters_survive_psd_in_every_colour_model() {
         assert_eq!(b.smart_filters[0].command, a.smart_filters[0].command);
         // The cache's unfiltered planes decode back to the unfiltered rendering.
         let f = talos_photoshop_psd::PsdFile::from_bytes(&out.bytes).unwrap();
-        let fx = f.global_blocks.iter().find(|g| &g.key == b"FEid").map(|g| talos_photoshop_psd::filter_effects::FilterEffects::parse(&g.data).unwrap()).unwrap();
+        let fx =
+            f.global_blocks.iter().find(|g| &g.key == b"FEid").map(|g| talos_photoshop_psd::filter_effects::FilterEffects::parse(&g.data).unwrap()).unwrap();
         let item = &fx.items[0];
         let (w, h) = item.rect.size().unwrap();
         let bits = u16::try_from(item.depth).unwrap();

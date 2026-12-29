@@ -16,10 +16,10 @@
 use std::time::Instant;
 
 use eframe::wgpu;
+use serde_json::json;
 use talos_photoshop_color::{BlendMode, Color};
 use talos_photoshop_doc::{Bevel, BevelStyle, BevelTechnique, Contour, Document, Effect, FxCommon, LayerContent};
 use talos_photoshop_geom::Rect;
-use serde_json::json;
 
 const SIZES: [u32; 3] = [8, 50, 250];
 

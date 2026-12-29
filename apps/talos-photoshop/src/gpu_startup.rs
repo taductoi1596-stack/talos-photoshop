@@ -26,8 +26,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use eframe::{egui_wgpu, wgpu};
-use talos_photoshop_engine::prefs::{GpuBackend, RenderingMode};
 use serde_json::{Value, json};
+use talos_photoshop_engine::prefs::{GpuBackend, RenderingMode};
 
 /// The marker's file name in the config directory.
 pub const MARKER_FILE: &str = "gpu-starting.json";

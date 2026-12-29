@@ -1,5 +1,5 @@
-use talos_photoshop_engine::Session;
 use serde_json::json;
+use talos_photoshop_engine::Session;
 
 fn live_line_info(s: &mut Session, layer: u64) -> serde_json::Value {
     s.execute("shape.info", json!({"layer": layer})).unwrap()

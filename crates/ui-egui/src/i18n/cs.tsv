@@ -3923,3 +3923,15 @@ navigator	Zoom	Zvětšení
 	Send Support Email	Odeslat e-mail podpoře
 	Talos Photoshop — image editor by Talos-photoshop.	Talos Photoshop — editor obrázků od Talos-photoshop.
 	Visit Website	Navštívit web
+	+ Color	+ Barva
+	+ Image…	+ Obrázek…
+	+ Layer	+ Vrstva
+	+ Pattern	+ Vzorek
+	Brand / Campaign...	Značka / Kampaň...
+	Click and drag on the image to add a motion path; drag endpoints to reshape, the line to move, or the ring to adjust Speed. Delete removes the selected path.	Kliknutím a tažením po obrázku přidáte dráhu pohybu; tažením koncových bodů upravíte tvar, tažením čáry ji přesunete a kroužkem nastavíte rychlost. Delete odstraní vybranou dráhu.
+	Empty library. Capture a color, active layer, pattern, or import an image above.	Knihovna je prázdná. Uložte výše barvu, aktivní vrstvu, vzorek nebo importujte obrázek.
+	Extract Editable Content (Text & Layers)	Extrahovat upravitelný obsah (Text a vrstvy)
+	New Name:	Nový název:
+	No path selected	Není vybrána žádná cesta
+	Split baked text, foreground subject & clean background into editable layers	Rozdělit vložený text, objekt v popředí a čisté pozadí do upravitelných vrstev
+	Sync Linked	Synchronizovat propojené

@@ -16,6 +16,7 @@
 //! Every edit re-renders the shape layer's cache with `talos-photoshop-vector` in one undoable step.
 //! PSD blocks stay byte-identical while they still decode to the model (see `talos-photoshop-io`).
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::selection::{self as sel, SelectionMode};
 use talos_photoshop_color::{BlendMode, Color};
 use talos_photoshop_doc::{
@@ -24,7 +25,6 @@ use talos_photoshop_doc::{
 };
 use talos_photoshop_geom::{Affine, Point, Rect};
 use talos_photoshop_vector as vector;
-use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, blend_from_str};
 use crate::{EngineError, Result, Session};
@@ -455,8 +455,9 @@ fn live_kind(l: &LiveShape) -> &'static str {
 /// Re-renders a shape layer's cache for `doc` (canvas-clipped, document pixel format).
 pub fn refresh_shape(doc: &Document, sh: &mut ShapeLayer) -> Result<()> {
     let surface = vector::render_shape(sh, doc.pixel_format(), doc.bounds());
-    let surface = talos_photoshop_compose::masks::feather_surface(&surface, talos_photoshop_compose::shape_bounds(sh).unwrap_or(Rect::EMPTY), doc.bounds(), sh.feather)
-        .map_err(|e| EngineError::Other(format!("could not feather shape: {e}")))?;
+    let surface =
+        talos_photoshop_compose::masks::feather_surface(&surface, talos_photoshop_compose::shape_bounds(sh).unwrap_or(Rect::EMPTY), doc.bounds(), sh.feather)
+            .map_err(|e| EngineError::Other(format!("could not feather shape: {e}")))?;
     sh.cache = Some(surface);
     Ok(())
 }
@@ -584,7 +585,11 @@ pub(crate) fn map_path(path: &Path, h: Option<&talos_photoshop_algo::transform::
 /// Distort, Perspective or Warp of a shape layer (#3009): the shape stays a shape, its path
 /// mapped ([`map_path`]), as in Photoshop. A live rectangle, ellipse, polygon or line becomes a
 /// plain path, as its parameters can't describe the distorted outline.
-pub(crate) fn map_shape(sh: &mut ShapeLayer, h: Option<&talos_photoshop_algo::transform::Homography>, warp: Option<&talos_photoshop_geom::warp::Warp>) -> Result<()> {
+pub(crate) fn map_shape(
+    sh: &mut ShapeLayer,
+    h: Option<&talos_photoshop_algo::transform::Homography>,
+    warp: Option<&talos_photoshop_geom::warp::Warp>,
+) -> Result<()> {
     sh.path = map_path(&sh.path, h, warp)?;
     sh.live = None;
     sh.psd_raw = None;
@@ -1501,8 +1506,10 @@ fn vector_mask_rasterize(s: &mut Session, p: &Value) -> Result<Value> {
         let vm = l.vector_mask.take().ok_or_else(|| EngineError::Other("layer has no vector mask".into()))?;
         let mut mask = l.mask.take().unwrap_or_else(|| {
             let mut m = talos_photoshop_doc::LayerMask::reveal_all();
-            m.surface =
-                talos_photoshop_raster::Surface::with_default(talos_photoshop_color::PixelFormat::new(talos_photoshop_color::ColorMode::Grayscale, depth, false), &[1.0]);
+            m.surface = talos_photoshop_raster::Surface::with_default(
+                talos_photoshop_color::PixelFormat::new(talos_photoshop_color::ColorMode::Grayscale, depth, false),
+                &[1.0],
+            );
             m
         });
         if let Some(shown) = shown {

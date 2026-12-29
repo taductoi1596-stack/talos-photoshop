@@ -57,7 +57,8 @@ fn hash_bytes(b: &[u8]) -> Hash {
 fn png(img: &Rgba8Image) -> Result<Vec<u8>> {
     let image = talos_photoshop_codecs::Image::from_u8(img.width, img.height, talos_photoshop_codecs::ChannelLayout::Rgba, img.pixels.clone())
         .map_err(|e| FormatError::Unsupported(format!("preview: {e}")))?;
-    talos_photoshop_codecs::encode(&image, talos_photoshop_codecs::Format::Png, &Default::default()).map_err(|e| FormatError::Unsupported(format!("preview: {e}")))
+    talos_photoshop_codecs::encode(&image, talos_photoshop_codecs::Format::Png, &Default::default())
+        .map_err(|e| FormatError::Unsupported(format!("preview: {e}")))
 }
 
 // ---------------------------------------------------------------------------

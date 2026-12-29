@@ -8,9 +8,9 @@
 //! shader stopped multiplying back would change the measured size. They skip when no wgpu
 //! adapter is available (like `checker_canvas.rs`).
 
+use serde_json::{Value, json};
 use talos_photoshop_ui_egui::TalosPhotoshopApp;
 use talos_photoshop_ui_egui::control::{ControlRequest, handle};
-use serde_json::{Value, json};
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

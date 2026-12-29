@@ -7,8 +7,8 @@
 //! history, channels and `filter.lastFilter` all work. The foreground/background colours the
 //! Sketch filters read are recorded as explicit params, so smart filters re-render identically.
 
-use talos_photoshop_algo::{FilterParams, GalleryEffect, GalleryFilter, GalleryParamKind};
 use serde_json::{Map, Value, json};
+use talos_photoshop_algo::{FilterParams, GalleryEffect, GalleryFilter, GalleryParamKind};
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};

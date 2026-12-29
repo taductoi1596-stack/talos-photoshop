@@ -2,8 +2,8 @@
 //! it): save a layered document as .ora, reopen it with its layers, edit it and save it back in
 //! place.
 
-use talos_photoshop_automation::Headless;
 use serde_json::json;
+use talos_photoshop_automation::Headless;
 
 fn tmp(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!(

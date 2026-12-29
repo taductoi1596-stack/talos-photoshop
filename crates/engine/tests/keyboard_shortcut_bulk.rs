@@ -1,8 +1,8 @@
 //! Regression tests for issue #719: a bulk `edit.keyboardShortcuts` set that
 //! assigns the same key to two commands must not silently unbind both; the
 //! clash inside the call must be reported in `conflicts`.
-use talos_photoshop_engine::Session;
 use serde_json::{Value, json};
+use talos_photoshop_engine::Session;
 
 fn shortcut_of(v: &Value, id: &str) -> Option<String> {
     v["commands"].as_array()?.iter().find(|c| c["id"].as_str() == Some(id))?.get("shortcut").and_then(|s| s.as_str()).map(str::to_string)

@@ -1,10 +1,10 @@
 use super::*;
 use crate::{Recoverable, Services};
-use talos_photoshop_doc::{Color, ColorMode, Document, SampleType, Size};
-use talos_photoshop_engine::Session;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
+use talos_photoshop_doc::{Color, ColorMode, Document, SampleType, Size};
+use talos_photoshop_engine::Session;
 
 fn document(name: &str) -> Document {
     Document::with_background(name, Size::new(4, 3), ColorMode::Rgb, SampleType::U16, Color::WHITE)

@@ -1,7 +1,7 @@
 use super::*;
+use serde_json::json;
 use talos_photoshop_psd::atn::{AtnAction, AtnEvent, AtnFile, AtnItem};
 use talos_photoshop_psd::descriptor::{Descriptor, Id, ReferenceItem, UnicodeString, Value as D};
-use serde_json::json;
 
 fn item(event: &str, label: &str, d: Option<Descriptor>) -> AtnItem {
     let event = match event.as_bytes() {

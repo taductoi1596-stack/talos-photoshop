@@ -12,10 +12,10 @@
 
 use egui::{Key, Modifiers, PointerButton, Pos2, pos2, vec2};
 use egui_kittest::kittest::Queryable;
+use serde_json::{Value, json};
 use talos_photoshop_ui_egui::TalosPhotoshopApp;
 use talos_photoshop_ui_egui::canvas::ViewXform;
 use talos_photoshop_ui_egui::control::{ControlRequest, handle};
-use serde_json::{Value, json};
 
 type Harness = egui_kittest::Harness<'static, TalosPhotoshopApp>;
 

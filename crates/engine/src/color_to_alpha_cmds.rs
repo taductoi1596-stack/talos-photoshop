@@ -9,9 +9,9 @@
 //! hold transparency. A layer whose transparency is locked is refused rather than silently
 //! getting its old alpha back.
 
+use serde_json::Value;
 use talos_photoshop_algo::FilterParams;
 use talos_photoshop_color::ColorMode;
-use serde_json::Value;
 
 use crate::commands::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -120,8 +120,8 @@ pub fn specs() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use talos_photoshop_geom::Rect;
     use serde_json::json;
+    use talos_photoshop_geom::Rect;
 
     const W: i32 = 24;
     const H: i32 = 16;

@@ -9,8 +9,8 @@
 
 use std::time::Instant;
 
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, Services};
 use serde_json::json;
+use talos_photoshop_ui_egui::{Services, TalosPhotoshopApp};
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())

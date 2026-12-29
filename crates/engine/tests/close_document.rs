@@ -1,7 +1,7 @@
 //! Closing a background tab must preserve the active document, not its old index.
+use serde_json::json;
 use talos_photoshop_doc::DocId;
 use talos_photoshop_engine::Session;
-use serde_json::json;
 
 fn session_with_documents(count: usize) -> (Session, Vec<DocId>) {
     let mut session = Session::new();

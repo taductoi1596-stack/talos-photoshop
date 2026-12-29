@@ -20,12 +20,12 @@ use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::mpsc::Sender;
 
 use egui::{Color32, Rect, RichText, Sense, Stroke, vec2};
+use serde_json::{Value, json};
 use talos_photoshop_doc::DocId;
 use talos_photoshop_engine::jobs::{JobCtx, JobEvent, JobId, JobInfo, JobOutcome, OPEN_JOB, OpenSource, Started};
-use serde_json::{Value, json};
 
 use crate::theme::Tokens;
-use crate::{ControlResponse, ExportSettings, TalosPhotoshopApp, SaveFileFn, notices};
+use crate::{ControlResponse, ExportSettings, SaveFileFn, TalosPhotoshopApp, notices};
 
 /// Delay before the modal progress dialog appears (quick jobs finish without it).
 pub const DIALOG_DELAY_MS: f64 = 250.0;
@@ -386,11 +386,20 @@ pub fn tick(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
 /// unapplied on an otherwise idle event loop (notably Wayland): its document would remain locked,
 /// making Undo and Redo appear unavailable.
 pub fn keep_polling(app: &TalosPhotoshopApp, ctx: &egui::Context) -> bool {
-    if !app.session.has_jobs() {
+    let jobs = app.session.jobs();
+    if jobs.is_empty() {
         return false;
     }
-    // Animate progress and poll for results at display rate; the UI thread only draws.
-    ctx.request_repaint_after(std::time::Duration::from_millis(16));
+    // Generative / local-AI jobs can run alongside CUDA on the same GPU; pace UI polling to
+    // ~12.5 FPS so egui_wgpu doesn't flood the graphics queue while diffusion executes.
+    let has_ai_job = jobs.iter().any(|j| {
+        j.command.starts_with("edit.generative")
+            || j.command == "image.generativeRecompose"
+            || j.command == "image.generativeUpscale"
+            || j.command.starts_with("ai.")
+    });
+    let interval_ms = if has_ai_job { 80 } else { 16 };
+    ctx.request_repaint_after(std::time::Duration::from_millis(interval_ms));
     true
 }
 

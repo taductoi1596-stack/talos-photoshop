@@ -1,12 +1,12 @@
 //! Per-document painting symmetry: straight presets or a sampled Bézier path.
 //! Path samples reflect across their nearest segment, including curved paths.
 
+use serde_json::{Value, json};
 use talos_photoshop_doc::{LayerContent, vector::Path};
 use talos_photoshop_paint::{
     StrokePoint,
     symmetry::{PresetSymmetry, SymmetryMode},
 };
-use serde_json::{Value, json};
 
 use crate::{EngineError, Result, Session, commands::CommandSpec};
 

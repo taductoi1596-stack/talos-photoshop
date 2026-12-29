@@ -3,11 +3,11 @@
 //! Same contract as the other acceptance files: only MCP tools (`doc_*`, `command_run`), checked
 //! through `doc_inspect`, `document.pixel` and exported/saved files.
 
-use talos_photoshop_automation::{AuthorizedWorkspace, TalosPhotoshopMcp};
 use rmcp::model::{CallToolRequestParams, CallToolResult, ClientConfig};
 use rmcp::service::RunningService;
 use rmcp::{ClientHandler, RoleClient, ServiceExt};
 use serde_json::{Value, json};
+use talos_photoshop_automation::{AuthorizedWorkspace, TalosPhotoshopMcp};
 
 #[derive(Clone, Default)]
 struct Client;

@@ -1,12 +1,12 @@
 //! #3778: Flatten Image, Merge Visible and Merge Down keep a CMYK document's ink values instead
 //! of round-tripping them through RGB.
 
+use serde_json::json;
 use talos_photoshop_cms::synth::{CmykParams, cmyk_profile};
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, Layer, LayerContent, Size};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
-use serde_json::json;
 
 use crate::Session;
 
@@ -158,7 +158,9 @@ fn compositor_flatten_separates_through_the_documents_profile() {
     let d = &s.active().unwrap().doc;
     let space = talos_photoshop_compose::cmyk_space(d);
     let shown = |v: &[f32]| -> Vec<[f32; 3]> {
-        talos_photoshop_color::convert::with_cmyk_space(space.as_ref(), || v.as_chunks::<4>().0.iter().map(|p| talos_photoshop_color::convert::cmyk_to_rgb(*p)).collect())
+        talos_photoshop_color::convert::with_cmyk_space(space.as_ref(), || {
+            v.as_chunks::<4>().0.iter().map(|p| talos_photoshop_color::convert::cmyk_to_rgb(*p)).collect()
+        })
     };
     let (a, b) = (shown(&pixels(&s)), shown(&before));
     let diffs: Vec<f32> = a.iter().zip(&b).flat_map(|(p, q)| (0..3).map(move |c| (p[c] - q[c]).abs())).collect();

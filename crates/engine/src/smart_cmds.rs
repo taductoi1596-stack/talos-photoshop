@@ -25,14 +25,14 @@
 
 use std::sync::{Arc, Mutex};
 
+use serde_json::{Value, json};
+use stack_cache::{Stage, StageKey};
 use talos_photoshop_algo::resample::translate_surface;
 use talos_photoshop_algo::transform::Homography;
 use talos_photoshop_color::{BlendMode, PixelFormat};
 use talos_photoshop_doc::{DocId, Document, Layer, LayerContent, LayerId, LayerMask, Metadata, SmartContentsId, SmartFilter, SmartObject, SmartSource};
 use talos_photoshop_geom::{Affine, Rect, Size};
 use talos_photoshop_raster::Surface;
-use serde_json::{Value, json};
-use stack_cache::{Stage, StageKey};
 
 use crate::commands::{CommandSpec, blend_from_str, layer_param};
 use crate::jobs::JobCtx;
@@ -884,7 +884,8 @@ fn export_contents(s: &mut Session, p: &Value) -> Result<Value> {
         return Ok(json!({"path": path, "fileName": name, "bytes": bytes.len(), "converted": false}));
     }
     let contents = decode_source(&name, &bytes)?;
-    let r = talos_photoshop_io::export(&contents, path, &Default::default()).map_err(|e| other(format!("can't export the contents as {}: {e}", base_name(path))))?;
+    let r = talos_photoshop_io::export(&contents, path, &Default::default())
+        .map_err(|e| other(format!("can't export the contents as {}: {e}", base_name(path))))?;
     crate::file_cmds::write_file(path, &r.bytes)?;
     Ok(json!({"path": path, "fileName": name, "bytes": r.bytes.len(), "converted": true, "warnings": r.warnings}))
 }
@@ -1172,13 +1173,8 @@ fn set_smart_filters_expanded(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => Some(st.active_layer.ok_or_else(|| bad(CMD, "no layer given and no active layer"))?),
         Some(v) => Some(LayerId(v.as_u64().ok_or_else(|| bad(CMD, "`layer` must be a layer id"))?)),
     };
-    let with_sf: Vec<LayerId> = st
-        .doc
-        .walk()
-        .iter()
-        .filter(|(_, _, l)| matches!(&l.content, LayerContent::Smart(sm) if !sm.smart_filters.is_empty()))
-        .map(|(_, _, l)| l.id)
-        .collect();
+    let with_sf: Vec<LayerId> =
+        st.doc.walk().iter().filter(|(_, _, l)| matches!(&l.content, LayerContent::Smart(sm) if !sm.smart_filters.is_empty())).map(|(_, _, l)| l.id).collect();
     let current = match layer {
         Some(id) => {
             let l = st.doc.layer(id).ok_or(EngineError::NoLayer(id))?;

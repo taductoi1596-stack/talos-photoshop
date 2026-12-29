@@ -3,8 +3,8 @@
 //! `edit.transform`, `layer.translate`, `layer.align.*` and selection commands.
 
 use egui::{Rect, Sense, Stroke, pos2, vec2};
-use talos_photoshop_doc::{Layer, LayerContent};
 use serde_json::{Value, json};
+use talos_photoshop_doc::{Layer, LayerContent};
 
 use crate::props_layout::{LABEL_GAP, LABEL_W, quick_actions_ui, section};
 use crate::theme::{ROW_GAP, Tokens};
@@ -201,28 +201,17 @@ fn generative_properties(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, layer: 
         return;
     }
     let t = Tokens::get(ui.ctx());
-    let default_prompt = layer
-        .generative
-        .as_ref()
-        .map(|g| g.prompt.clone())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| {
-            let p = layer.name.strip_prefix("Generative - ").unwrap_or(&layer.name);
-            if p == "Remove" { String::new() } else { p.to_string() }
-        });
+    let default_prompt = layer.generative.as_ref().map(|g| g.prompt.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| {
+        let p = layer.name.strip_prefix("Generative - ").unwrap_or(&layer.name);
+        if p == "Remove" { String::new() } else { p.to_string() }
+    });
 
     let prompt_key = ui.make_persistent_id(("gen-props-prompt", layer.id.0));
-    let mut prompt_buf = ui
-        .data(|d| d.get_temp::<String>(prompt_key))
-        .unwrap_or(default_prompt);
+    let mut prompt_buf = ui.data(|d| d.get_temp::<String>(prompt_key)).unwrap_or(default_prompt);
 
     ui.horizontal(|ui| {
         let field_w = (ui.available_width() - 128.0).max(60.0);
-        let edit = ui.add(
-            egui::TextEdit::singleline(&mut prompt_buf)
-                .hint_text(tl!("Describe what to generate..."))
-                .desired_width(field_w),
-        );
+        let edit = ui.add(egui::TextEdit::singleline(&mut prompt_buf).hint_text(tl!("Describe what to generate...")).desired_width(field_w));
         ui.data_mut(|d| d.insert_temp(prompt_key, prompt_buf.clone()));
 
         let enter_hit = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -233,6 +222,7 @@ fn generative_properties(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, layer: 
                 "engine": app.ui.contextual_taskbar.selected_engine,
                 "model": app.ui.contextual_taskbar.selected_model,
                 "newLayer": false,
+                "editExisting": !prompt_buf.trim().is_empty(),
             });
             if let Some(ref_uri) = &app.ui.contextual_taskbar.reference_image_uri {
                 params["referenceImage"] = Value::String(ref_uri.clone());
@@ -256,6 +246,17 @@ fn generative_properties(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, layer: 
             run.push(("edit.generativeRestyle".to_string(), params));
         }
     });
+
+    if matches!(layer.content, talos_photoshop_doc::LayerContent::Raster(_)) {
+        ui.add_space(4.0);
+        if ui
+            .button(tl!("Extract Editable Content (Text & Layers)"))
+            .on_hover_text(tl!("Split baked text, foreground subject & clean background into editable layers"))
+            .clicked()
+        {
+            run.push(("edit.generative.decompose".to_string(), json!({ "layerId": layer.id.0 })));
+        }
+    }
 
     if let Some(meta) = layer.generative.as_ref()
         && meta.kind.as_deref() == Some("restyle")
@@ -293,11 +294,7 @@ fn generative_properties(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, layer: 
             ui.spacing_mut().item_spacing.x = 4.0;
             let (ic_r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
             crate::icons::paint(ui, ic_r, "sparkles", 11.0, t.accent);
-            ui.label(
-                egui::RichText::new(format!("Ref: {summary}"))
-                    .size(11.0)
-                    .color(t.text_dim),
-            );
+            ui.label(egui::RichText::new(format!("Ref: {summary}")).size(11.0).color(t.text_dim));
         });
     }
 
@@ -322,15 +319,8 @@ fn generative_properties(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, layer: 
                 let handle = match cached {
                     Some((prev_sig, h)) if prev_sig == sig => h,
                     _ => {
-                        let color_img = egui::ColorImage::from_rgba_unmultiplied(
-                            [thumb.width as usize, thumb.height as usize],
-                            &thumb.rgba,
-                        );
-                        let h = ui.ctx().load_texture(
-                            format!("gen-var-{}-{}", layer.id.0, thumb.index),
-                            color_img,
-                            egui::TextureOptions::LINEAR,
-                        );
+                        let color_img = egui::ColorImage::from_rgba_unmultiplied([thumb.width as usize, thumb.height as usize], &thumb.rgba);
+                        let h = ui.ctx().load_texture(format!("gen-var-{}-{}", layer.id.0, thumb.index), color_img, egui::TextureOptions::LINEAR);
                         ui.ctx().data_mut(|d| d.insert_temp(tex_id, (sig, h.clone())));
                         h
                     }
@@ -355,11 +345,7 @@ fn generative_properties(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, layer: 
 
                 // Small index pill in top-left corner
                 let num_bg = Rect::from_min_size(rect.min + vec2(3.0, 3.0), vec2(15.0, 14.0));
-                ui.painter().rect_filled(
-                    num_bg,
-                    3.0,
-                    if is_active { t.accent } else { egui::Color32::from_black_alpha(165) },
-                );
+                ui.painter().rect_filled(num_bg, 3.0, if is_active { t.accent } else { egui::Color32::from_black_alpha(165) });
                 ui.painter().text(
                     num_bg.center(),
                     egui::Align2::CENTER_CENTER,
@@ -371,10 +357,7 @@ fn generative_properties(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, layer: 
                 if resp.on_hover_text(format!("Variation {}", thumb.index + 1)).clicked() {
                     app.ui.contextual_taskbar.active_variation = thumb.index;
                     app.ui.contextual_taskbar.layer_active_variation.insert(layer.id.0, thumb.index);
-                    run.push((
-                        "edit.generative.selectVariation".to_string(),
-                        json!({ "layerId": layer.id.0, "variationIndex": thumb.index }),
-                    ));
+                    run.push(("edit.generative.selectVariation".to_string(), json!({ "layerId": layer.id.0, "variationIndex": thumb.index })));
                 }
             }
         });

@@ -572,25 +572,12 @@ fn apply_engine_data(layer: &mut TextLayer, e: &E, txt: Option<&str>, k: f32) {
                         let o = arr_f(k.get("out"));
                         let sm = k.get("smooth").and_then(E::as_bool).unwrap_or(false);
                         if a.len() == 2 && i.len() == 2 && o.len() == 2 {
-                            knots.push(Knot {
-                                anchor: Point::new(a[0], a[1]),
-                                in_ctrl: Point::new(i[0], i[1]),
-                                out_ctrl: Point::new(o[0], o[1]),
-                                smooth: sm,
-                            });
+                            knots.push(Knot { anchor: Point::new(a[0], a[1]), in_ctrl: Point::new(i[0], i[1]), out_ctrl: Point::new(o[0], o[1]), smooth: sm });
                         }
                     }
                 }
                 if knots.len() >= 2 {
-                    layer.shape = TextShape::Path {
-                        path: Subpath {
-                            closed,
-                            knots,
-                            op: PathOp::Combine,
-                        },
-                        start,
-                        flip,
-                    };
+                    layer.shape = TextShape::Path { path: Subpath { closed, knots, op: PathOp::Combine }, start, flip };
                 }
             }
         }

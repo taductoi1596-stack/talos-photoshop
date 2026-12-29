@@ -3,11 +3,11 @@
 
 use std::time::{Duration, Instant};
 
+use serde_json::json;
 use talos_photoshop_color::{PixelFormat, SampleType};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_plugins::{Error, Limits, Plugin};
 use talos_photoshop_raster::Surface;
-use serde_json::json;
 
 const INVERT: &[u8] = include_bytes!("fixtures/invert.wasm");
 

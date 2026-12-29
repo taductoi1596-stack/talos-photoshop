@@ -1,8 +1,8 @@
 //! Camera Raw labels and language changes through the real shared native/WASM shell.
 use egui::{accesskit::Role, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, camera_raw_ui, control, i18n, theme::ThemeKind};
 use serde_json::json;
+use talos_photoshop_ui_egui::{TalosPhotoshopApp, camera_raw_ui, control, i18n, theme::ThemeKind};
 
 #[test]
 fn all_seven_languages_render_camera_raw_and_switch_without_resetting_view_or_filter() {

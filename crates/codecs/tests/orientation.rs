@@ -3,8 +3,8 @@
 
 mod common;
 use common::*;
-use talos_photoshop_codecs::*;
 use proptest::prelude::{any, prop_assert, prop_assert_eq, proptest};
+use talos_photoshop_codecs::*;
 
 /// A minimal EXIF (TIFF-structured) block: a filler tag, then Orientation.
 fn exif(o: u32, big: bool, long: bool) -> Vec<u8> {

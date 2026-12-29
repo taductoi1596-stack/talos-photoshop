@@ -1,10 +1,10 @@
 //! A native document and its PSD must quantize the same later mask edit alike.
 
+use serde_json::json;
 use talos_photoshop_color::{ColorMode, PixelFormat, SampleType};
 use talos_photoshop_doc::{Document, LayerMask};
 use talos_photoshop_engine::Session;
 use talos_photoshop_raster::Surface;
-use serde_json::json;
 
 fn session(depth: u64, mode: &str) -> Session {
     let mut s = Session::new();
@@ -106,7 +106,11 @@ fn soft_mask_edits_match_after_native_and_psd_reopen() {
         let changed = a.iter().zip(&b).filter(|(a, b)| a != b).count();
         let worst = a.iter().zip(&b).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
         assert_eq!(changed, 0, "{depth}-bit mask edit depends on the save format (worst coverage difference {worst})");
-        assert_eq!(talos_photoshop_compose::flatten(&branches[0]), talos_photoshop_compose::flatten(&branches[1]), "{depth}-bit composite depends on the save format");
+        assert_eq!(
+            talos_photoshop_compose::flatten(&branches[0]),
+            talos_photoshop_compose::flatten(&branches[1]),
+            "{depth}-bit composite depends on the save format"
+        );
         if depth > 8 {
             assert!(a.iter().any(|v| (v * 255.0 - (v * 255.0).round()).abs() > 0.01), "{depth}-bit mask edits retain sub-8-bit coverage");
         }

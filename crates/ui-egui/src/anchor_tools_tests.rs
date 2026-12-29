@@ -2,9 +2,9 @@
 //! paths Direct Selection edits, one history step per click.
 
 use egui::Modifiers;
+use serde_json::json;
 use talos_photoshop_doc::vector::Path;
 use talos_photoshop_geom::Point;
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, tool_event};

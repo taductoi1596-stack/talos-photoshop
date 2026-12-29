@@ -6,8 +6,8 @@
 
 use std::sync::Arc;
 
-use talos_photoshop_doc::Document;
 use serde_json::{Map, Value, json};
+use talos_photoshop_doc::Document;
 
 use crate::TalosPhotoshopApp;
 use crate::theme::Tokens;
@@ -425,8 +425,11 @@ pub fn reset_fields(app: &TalosPhotoshopApp, fields: &mut Map<String, Value>) {
         return;
     }
     let Some(command) = fields.get("__command").and_then(Value::as_str).map(str::to_owned) else { return };
-    let spec =
-        fields.get("__spec").and_then(Value::as_str).map(str::to_owned).or_else(|| talos_photoshop_engine::commands::find(&command).map(|c| c.params.to_owned()));
+    let spec = fields
+        .get("__spec")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .or_else(|| talos_photoshop_engine::commands::find(&command).map(|c| c.params.to_owned()));
     let Some(spec) = spec else { return };
     // Drop user params; keep private `__` chrome (and fixed keys outside the schema for `__spec`).
     let schema_keys: std::collections::HashSet<String> = parse_spec(&spec).into_iter().map(|p| p.key).collect();
@@ -969,7 +972,14 @@ pub(crate) fn preview_document_for_target(
 /// pointing at another open document found nothing there: Match Color's preview with a Source
 /// document failed, or matched the image to itself (#4851). Add each referenced document (as a
 /// proxy at the same factor) and point the param at its index in the preview session.
-fn add_source_documents(s: &mut talos_photoshop_engine::Session, doc_id: talos_photoshop_doc::DocId, command: &str, p: &mut Value, documents: &[Arc<Document>], k: u32) {
+fn add_source_documents(
+    s: &mut talos_photoshop_engine::Session,
+    doc_id: talos_photoshop_doc::DocId,
+    command: &str,
+    p: &mut Value,
+    documents: &[Arc<Document>],
+    k: u32,
+) {
     let Some(spec) = talos_photoshop_engine::commands::find(command) else { return };
     let Some(o) = p.as_object_mut() else { return };
     let mut added: Vec<(usize, usize)> = Vec::new();
@@ -1744,8 +1754,13 @@ mod tests {
     fn preview_stays_inside_the_selection_at_every_proxy_factor() {
         use talos_photoshop_doc::SampleType;
         for depth in [SampleType::U8, SampleType::U16, SampleType::F32] {
-            let mut doc =
-                Document::with_background("p", talos_photoshop_doc::Size::new(64, 64), talos_photoshop_doc::ColorMode::Rgb, depth, talos_photoshop_doc::Color::gray(0.5));
+            let mut doc = Document::with_background(
+                "p",
+                talos_photoshop_doc::Size::new(64, 64),
+                talos_photoshop_doc::ColorMode::Rgb,
+                depth,
+                talos_photoshop_doc::Color::gray(0.5),
+            );
             let bg = doc.layers[0].id;
             let mut sel = talos_photoshop_raster::Surface::new(talos_photoshop_doc::PixelFormat::GRAY8);
             sel.fill_rect(talos_photoshop_geom::Rect::new(0, 0, 32, 64), &[1.0]);
@@ -2013,7 +2028,8 @@ mod tests {
         assert_eq!(preview_factor("no.such.command", &json!({"cellSize": 1.0}), 4), 4);
         assert_eq!(preview_factor("filter.pixelate.pointillize", &json!({"cellSize": 5.0}), 0), 1);
         // Every previewed command, at each pixel-sized param's minimum, default and in between.
-        let previewed = talos_photoshop_engine::command_specs().iter().filter(|c| has_dialog(c.id) && (c.id.starts_with("filter.") || PREVIEWED.contains(&c.id)));
+        let previewed =
+            talos_photoshop_engine::command_specs().iter().filter(|c| has_dialog(c.id) && (c.id.starts_with("filter.") || PREVIEWED.contains(&c.id)));
         for c in previewed {
             for p in parse_spec(c.params) {
                 let Kind::Range { min, default, .. } = p.kind else { continue };

@@ -4,8 +4,8 @@ use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
-use talos_photoshop_ui_egui::{TalosPhotoshopApp, camera_raw_ui, control, theme::ThemeKind};
 use serde_json::{Value, json};
+use talos_photoshop_ui_egui::{TalosPhotoshopApp, camera_raw_ui, control, theme::ThemeKind};
 
 fn invoke(h: &mut Harness<'_, TalosPhotoshopApp>, params: Value) -> Value {
     let ctx = h.ctx.clone();

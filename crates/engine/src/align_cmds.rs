@@ -21,13 +21,13 @@
 //! from focus ([`talos_photoshop_algo::dff`]): black = the bottom layer, white = the top, so that once
 //! on a layer mask it drives Lens Blur's depth map.
 
+use serde_json::{Value, json};
 use talos_photoshop_algo::panorama::Layout;
 use talos_photoshop_algo::pyramid;
 use talos_photoshop_algo::transform::Interp;
 use talos_photoshop_doc::{Document, Layer, LayerContent, LayerId, LayerMask};
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::{Surface, to_rgba};
-use serde_json::{Value, json};
 
 use crate::commands::CommandSpec;
 use crate::photo_cmds::{NO_DETAIL, plane_matrix, register, register_direct, seam_blend, seam_order, warp_placed};

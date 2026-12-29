@@ -19,10 +19,10 @@
 //! The rule under test throughout: hostile input returns `Err`, never a panic and never an
 //! unbounded allocation.
 
+use std::panic::{RefUnwindSafe, UnwindSafe, catch_unwind};
 use talos_photoshop_psd::aco::{AcoColor, AcoSwatch};
 use talos_photoshop_psd::grd::{GrdColor, GrdGradient, GrdStop};
 use talos_photoshop_psd::{PsdError, aco, ase, grd};
-use std::panic::{RefUnwindSafe, UnwindSafe, catch_unwind};
 
 fn sample_ase() -> Vec<u8> {
     use talos_photoshop_psd::ase::{AseColor, AseEntry, AseFile, AseKind, AseSwatch as Sw, write};
@@ -789,7 +789,10 @@ fn grd_every_colour_model_is_clamped_and_finite() {
         }
         let stop = Descriptor::new("Clrt")
             .with("Clr ", Value::Descriptor(colour))
-            .with("Type", Value::Enumerated { type_id: talos_photoshop_psd::descriptor::Id::new("Clry"), value: talos_photoshop_psd::descriptor::Id::new("UsrS") })
+            .with(
+                "Type",
+                Value::Enumerated { type_id: talos_photoshop_psd::descriptor::Id::new("Clry"), value: talos_photoshop_psd::descriptor::Id::new("UsrS") },
+            )
             .with("Lctn", Value::Integer(0))
             .with("Mdpn", Value::Integer(50));
         let grad = Descriptor::new("Grdn").with("Clrs", Value::List(vec![Value::Descriptor(stop)]));

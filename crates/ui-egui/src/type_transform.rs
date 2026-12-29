@@ -6,9 +6,9 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 
 use egui::{CursorIcon, Modifiers, Pos2, Stroke, vec2};
+use serde_json::json;
 use talos_photoshop_doc::{DocId, Document, LayerContent, LayerId, text::TextShape};
 use talos_photoshop_geom::{Affine, Point, Rect};
-use serde_json::json;
 
 use crate::TalosPhotoshopApp;
 use crate::canvas::{ToolEvent, ViewXform};

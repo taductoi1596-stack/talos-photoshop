@@ -7,8 +7,8 @@
 //! point reads one composite pixel (no averaging); its values match the Info panel's pointer
 //! readout (RGB 0–255 and the naive device CMYK percentages, without an ICC profile).
 
-use talos_photoshop_doc::Document;
 use serde_json::{Value, json};
+use talos_photoshop_doc::Document;
 
 use crate::commands::CommandSpec;
 use crate::{DocState, EngineError, Result, Session};
