@@ -29,6 +29,7 @@ pub fn sink(feed: StylusFeed) -> impl Fn(Option<Sample>) + Send + 'static {
 }
 
 /// Writes Windows tablet samples into `feed`.
+#[cfg(test)]
 pub fn windows_sink(feed: StylusFeed) -> impl FnMut(&talos_photoshop_tablet::windows::RawPenInfo) + Send + 'static {
     let mut state = talos_photoshop_tablet::windows::State::new();
     move |info| {
