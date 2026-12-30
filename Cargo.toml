@@ -99,15 +99,19 @@ strip = "debuginfo"
 [profile.wasm-release.package."*"]
 opt-level = "s"
 
-# Decoding and rasterizing keep their speed.
+# Decoding and rasterizing optimize for size while keeping fast core pixel paths.
+[profile.wasm-release.package.talos-photoshop-geom]
+opt-level = "z"
 [profile.wasm-release.package.talos-photoshop-codecs]
 opt-level = "s"
 [profile.wasm-release.package.talos-photoshop-raw]
-opt-level = "s"
+opt-level = "z"
 [profile.wasm-release.package.talos-photoshop-heif]
-opt-level = "s"
+opt-level = "z"
 [profile.wasm-release.package.talos-photoshop-vector]
-opt-level = "s"
+opt-level = "z"
+[profile.wasm-release.package.talos-photoshop-algo]
+opt-level = "z"
 
 # Large crates off the per-frame and per-pixel paths: the document model, file parsers run once
 # per open/save, JSON (settings, presets, control channel), SVG parsing, and shader translation
@@ -120,24 +124,94 @@ opt-level = "z"
 opt-level = "z"
 [profile.wasm-release.package.talos-photoshop-affinity]
 opt-level = "z"
+[profile.wasm-release.package.talos-photoshop-io]
+opt-level = "z"
+[profile.wasm-release.package.talos-photoshop-engine]
+opt-level = "z"
+[profile.wasm-release.package.talos-photoshop-ui-egui]
+opt-level = "z"
+[profile.wasm-release.package.talos-photoshop-ops]
+opt-level = "z"
+[profile.wasm-release.package.talos-photoshop-plugins]
+opt-level = "z"
+[profile.wasm-release.package.talos-photoshop-gpu]
+opt-level = "z"
+[profile.wasm-release.package.talos-photoshop-text]
+opt-level = "z"
 [profile.wasm-release.package.serde_json]
 opt-level = "z"
 [profile.wasm-release.package.usvg]
 opt-level = "z"
 [profile.wasm-release.package.naga]
 opt-level = "z"
-
-# Pixel processing keeps its speed-oriented optimization level.
-[profile.wasm-release.package.talos-photoshop-raster]
-opt-level = 3
-[profile.wasm-release.package.talos-photoshop-color]
-opt-level = 3
+[profile.wasm-release.package.wasmi]
+opt-level = "z"
+[profile.wasm-release.package.wasmi_ir]
+opt-level = "z"
+[profile.wasm-release.package.wasmparser]
+opt-level = "z"
+[profile.wasm-release.package.harfrust]
+opt-level = "z"
+[profile.wasm-release.package.read-fonts]
+opt-level = "z"
+[profile.wasm-release.package.skrifa]
+opt-level = "z"
+[profile.wasm-release.package.tiny-skia]
+opt-level = "z"
+[profile.wasm-release.package.rustybuzz]
+opt-level = "z"
+[profile.wasm-release.package.ttf-parser]
+opt-level = "z"
+[profile.wasm-release.package.heic-rs]
+opt-level = "z"
+[profile.wasm-release.package.exr]
+opt-level = "z"
+[profile.wasm-release.package.image-webp]
+opt-level = "z"
+[profile.wasm-release.package.tiff]
+opt-level = "z"
+[profile.wasm-release.package.wgpu-core]
+opt-level = "z"
+[profile.wasm-release.package.wgpu]
+opt-level = "z"
+[profile.wasm-release.package.egui]
+opt-level = "z"
+[profile.wasm-release.package.epaint]
+opt-level = "z"
+[profile.wasm-release.package.eframe]
+opt-level = "z"
+[profile.wasm-release.package.craft-ui]
+opt-level = "z"
+[profile.wasm-release.package.parley]
+opt-level = "z"
+[profile.wasm-release.package.kurbo]
+opt-level = "z"
+[profile.wasm-release.package.png]
+opt-level = "z"
+[profile.wasm-release.package.image]
+opt-level = "z"
+[profile.wasm-release.package.jpeg-encoder]
+opt-level = "z"
 [profile.wasm-release.package.talos-photoshop-cms]
-opt-level = 3
+opt-level = "z"
+
+# SIMD / rasterizer / JPEG / SVG crates stay at "s" (at "z" vello_cpu + fearless_simd grow >1 MB).
+[profile.wasm-release.package.vello_cpu]
+opt-level = "s"
+[profile.wasm-release.package.fearless_simd]
+opt-level = "s"
+[profile.wasm-release.package.resvg]
+opt-level = "s"
+[profile.wasm-release.package.zune-jpeg]
+opt-level = "s"
+
+# Core pixel compositing and paint paths keep balanced speed optimization without -O3 code bloat.
+[profile.wasm-release.package.talos-photoshop-raster]
+opt-level = "s"
+[profile.wasm-release.package.talos-photoshop-color]
+opt-level = "s"
 [profile.wasm-release.package.talos-photoshop-compose]
-opt-level = 3
-[profile.wasm-release.package.talos-photoshop-algo]
-opt-level = 3
+opt-level = "s"
 [profile.wasm-release.package.talos-photoshop-paint]
-opt-level = 3
+opt-level = "s"
 
