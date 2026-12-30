@@ -152,10 +152,8 @@ fn url_file() -> std::result::Result<PathBuf, String> {
 }
 
 pub fn configured_url() -> Option<(String, ConfigSource)> {
-    for var in [URL_ENV] {
-        if let Some(u) = std::env::var(var).ok().and_then(|v| valid_local_url(&v).ok()) {
-            return Some((u, ConfigSource::Env));
-        }
+    if let Some(u) = std::env::var(URL_ENV).ok().and_then(|v| valid_local_url(&v).ok()) {
+        return Some((u, ConfigSource::Env));
     }
     let text = std::fs::read_to_string(url_file().ok()?).ok()?;
     valid_local_url(&text).ok().map(|u| (u, ConfigSource::File))
@@ -435,10 +433,9 @@ fn flux_krea_plan(caps: &ComfyCaps, turbo_lora: Option<String>, redux: Option<Fl
         (u, false)
     } else if let Some(u) = pick_matching(&caps.unets_gguf, &["krea"], &[]) {
         (u, true)
-    } else if let Some(ckpt) = pick_matching(&caps.checkpoints, &["flux", "krea"], &[]) {
-        return Some(ComfyModelPlan::FluxCheckpoint { ckpt, turbo_lora, redux });
     } else {
-        return None;
+        let ckpt = pick_matching(&caps.checkpoints, &["flux", "krea"], &[])?;
+        return Some(ComfyModelPlan::FluxCheckpoint { ckpt, turbo_lora, redux });
     };
     let clip_vae = flux_clip_vae(caps)?;
     Some(ComfyModelPlan::FluxKreaUnet { unet, is_gguf, clip_vae, turbo_lora, redux })
@@ -448,10 +445,9 @@ fn qwen_edit_plan(caps: &ComfyCaps) -> Option<ComfyModelPlan> {
     let (unet, is_gguf) =
         if let Some(u) = pick_matching(&caps.unets_gguf, &["qwen", "edit"], &[]).or_else(|| pick_matching(&caps.unets_gguf_kj, &["qwen", "edit"], &[])) {
             (u, true)
-        } else if let Some(u) = pick_matching(&caps.unets, &["qwen", "edit"], &[]) {
-            (u, false)
         } else {
-            return None;
+            let u = pick_matching(&caps.unets, &["qwen", "edit"], &[])?;
+            (u, false)
         };
     let clip_qwen = pick_matching(&caps.single_clips, &["qwen_2.5_vl"], &[])
         .or_else(|| pick_matching(&caps.single_clips, &["qwen2.5"], &[]))
@@ -464,10 +460,9 @@ fn qwen_edit_plan(caps: &ComfyCaps) -> Option<ComfyModelPlan> {
 fn flux2_klein_plan(caps: &ComfyCaps) -> Option<ComfyModelPlan> {
     let (unet, is_gguf) = if let Some(u) = pick_matching(&caps.unets, &["flux", "klein"], &[]).or_else(|| pick_matching(&caps.unets, &["klein"], &[])) {
         (u, false)
-    } else if let Some(u) = pick_matching(&caps.unets_gguf, &["klein"], &[]) {
-        (u, true)
     } else {
-        return None;
+        let u = pick_matching(&caps.unets_gguf, &["klein"], &[])?;
+        (u, true)
     };
     let clip_qwen3 = pick_matching(&caps.single_clips, &["qwen_3_8b"], &[])
         .or_else(|| pick_matching(&caps.single_clips, &["qwen3"], &[]))

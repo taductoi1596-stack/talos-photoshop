@@ -99,7 +99,7 @@ fn surface_from_rgba(fmt: PixelFormat, w: u32, h: u32, rgba: &[f32]) -> Result<S
         return Err(EngineError::Other("RGBA buffer shorter than canvas dimensions".into()));
     }
     let mut out_px = Vec::with_capacity((w as usize).saturating_mul(h as usize).saturating_mul(ch));
-    for px in rgba.chunks_exact(4).take((w as usize).saturating_mul(h as usize)) {
+    for px in rgba.as_chunks::<4>().0.iter().take((w as usize).saturating_mul(h as usize)) {
         match fmt.mode {
             ColorMode::Grayscale => {
                 let luma = (0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]).clamp(0.0, 1.0);

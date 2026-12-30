@@ -69,10 +69,10 @@ fn video_layer_frames_roundtrip_through_psd() {
     assert_eq!(origs.len(), 3);
 
     // Verify individual frame pixels survived
-    for f in 0..3 {
+    for (f, frame) in v_back.frames.iter().enumerate().take(3) {
         let r_exp = (f as f32 + 1.0) / 4.0;
         let mut px = [[0.0f32; 4]; 1];
-        v_back.frames[f].read_rgba_into(Rect::from_xywh(1, 1, 1, 1), &mut px);
+        frame.read_rgba_into(Rect::from_xywh(1, 1, 1, 1), &mut px);
         assert!((px[0][0] - r_exp).abs() < 0.05, "frame {f} red mismatch: got {}", px[0][0]);
     }
 }

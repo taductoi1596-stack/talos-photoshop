@@ -432,11 +432,18 @@ fn parse_pdf_raster(name: &str, bytes: &[u8], ctl: &Interrupt) -> Result<ImportR
 
                     let vals: Vec<f32> = if pixels.len() == expected_rgba {
                         pixels
-                            .chunks_exact(4)
+                            .as_chunks::<4>()
+                            .0
+                            .iter()
                             .flat_map(|px| [f32::from(px[0]) / 255.0, f32::from(px[1]) / 255.0, f32::from(px[2]) / 255.0, f32::from(px[3]) / 255.0])
                             .collect()
                     } else if pixels.len() == expected_rgb {
-                        pixels.chunks_exact(3).flat_map(|px| [f32::from(px[0]) / 255.0, f32::from(px[1]) / 255.0, f32::from(px[2]) / 255.0, 1.0f32]).collect()
+                        pixels
+                            .as_chunks::<3>()
+                            .0
+                            .iter()
+                            .flat_map(|px| [f32::from(px[0]) / 255.0, f32::from(px[1]) / 255.0, f32::from(px[2]) / 255.0, 1.0f32])
+                            .collect()
                     } else if pixels.len() == expected_gray {
                         pixels
                             .iter()

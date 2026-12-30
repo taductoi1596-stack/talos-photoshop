@@ -427,7 +427,7 @@ pub fn body(app: &TalosPhotoshopApp, ui: &mut egui::Ui, f: &mut Map<String, Valu
                             apply_neural_stack_rgba(&proxy, pw, ph, 4, Some(3), &stack).unwrap_or(proxy)
                         };
                         let mut pixels = Vec::with_capacity(pw * ph);
-                        for px in rendered.chunks_exact(4) {
+                        for px in rendered.as_chunks::<4>().0 {
                             pixels.push(Color32::from_rgba_unmultiplied(
                                 (px[0].clamp(0.0, 1.0) * 255.0).round() as u8,
                                 (px[1].clamp(0.0, 1.0) * 255.0).round() as u8,

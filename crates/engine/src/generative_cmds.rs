@@ -707,10 +707,7 @@ pub fn is_spherical_ball_prompt(prompt: &str) -> bool {
 
 pub fn is_subject_prompt(prompt: &str) -> bool {
     let trimmed = prompt.trim();
-    if trimmed.is_empty() || is_scene_or_contextual_prompt(trimmed) {
-        return false;
-    }
-    true
+    !(trimmed.is_empty() || is_scene_or_contextual_prompt(trimmed))
 }
 
 pub fn clean_prompt_safe(prompt: Option<&str>) -> std::result::Result<String, String> {

@@ -312,7 +312,7 @@ pub fn compute_sky_ambient_stats(sky_rgba: &[f32], w: usize, h: usize) -> SkyAmb
     let mut sum = [0.0f64; 3];
     let mut w_sum = 0.0f64;
     let step = ((w * h) / 4096).max(1);
-    for (idx, px) in sky_rgba.chunks_exact(4).enumerate().step_by(step) {
+    for (idx, px) in sky_rgba.as_chunks::<4>().0.iter().enumerate().step_by(step) {
         let y = idx / w;
         // Weight horizon band slightly higher for believable foreground color bounce
         let row_wt = 0.6 + 0.8 * (y as f64 / h.max(1) as f64);

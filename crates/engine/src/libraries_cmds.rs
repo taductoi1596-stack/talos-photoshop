@@ -267,7 +267,7 @@ fn decode_png_b64_to_surface(png_b64: &str, target_fmt: PixelFormat) -> Result<(
         .try_reserve_exact((w as usize).saturating_mul(h as usize).saturating_mul(dst_ch))
         .map_err(|_| EngineError::Other("out of memory placing library item".into()))?;
     let mut scratch = [0.0f32; 8];
-    for px in rgba.chunks_exact(4) {
+    for px in rgba.as_chunks::<4>().0 {
         let written = from_rgba_into(&dst_fmt, [px[0], px[1], px[2], px[3]], &mut scratch);
         dst_buf.extend_from_slice(&scratch[..written]);
     }
