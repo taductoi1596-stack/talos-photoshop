@@ -239,6 +239,7 @@ fn main() -> eframe::Result {
                      --automation-write-root <dir>    Allowed folder for automation writes\n  \
                      --safe-gpu                       Start in CPU compatibility mode\n  \
                      --in-window-menus                Draw menus inside the window bar (macOS)\n  \
+                     --uxp-panel <id:panel>           Open a UXP panel on launch (Windows)\n  \
                      --version                        Print version and exit\n  \
                      --help, -h                       Print this help and exit",
                     talos_photoshop_engine::build_info::long_version()

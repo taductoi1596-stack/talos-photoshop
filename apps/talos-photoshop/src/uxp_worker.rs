@@ -28,7 +28,7 @@ struct Bindings {
     modules: std::collections::BTreeMap<String, JsObject>,
     base: String,
     module_bytes: usize,
-    elements: Vec<(String, String, JsObject)>,
+    elements: Vec<JsObject>,
     actions: Vec<Value>,
     files: files::Files,
     timers: Vec<dom::Timer>,
@@ -109,7 +109,7 @@ fn batch(_: &JsValue, args: &[JsValue], cx: &mut Context) -> JsResult<JsValue> {
                 if !s.actions.is_empty() {
                     return Err(fail("Reading back pending edits is unsupported"));
                 }
-                let target = d.get("_target").and_then(Value::as_array).ok_or_else(|| fail("Missing target"))?;
+                let target = d.get("_target").or_else(|| d.get("null")).and_then(Value::as_array).ok_or_else(|| fail("Missing target"))?;
                 let mut src = &s.doc;
                 for r in target {
                     if r.get("_property").is_some() {
@@ -161,36 +161,176 @@ fn listen(this: &JsValue, args: &[JsValue], cx: &mut Context) -> JsResult<JsValu
     node.set(key, array, true, cx)?;
     Ok(JsValue::undefined())
 }
-fn query(selector: &str) -> Vec<JsObject> {
-    STATE.with_borrow(|s| {
-        s.elements
-            .iter()
-            .filter(|(id, class, _)| {
-                if let Some(v) = selector.strip_prefix('#') {
-                    id == v
-                } else if let Some(v) = selector.strip_prefix('.') {
-                    class.split_whitespace().any(|c| c == v)
-                } else {
-                    false
-                }
-            })
-            .map(|(_, _, o)| o.clone())
-            .collect()
-    })
-}
-fn by_id(_: &JsValue, args: &[JsValue], _: &mut Context) -> JsResult<JsValue> {
-    let id = arg(args);
-    let element = query(&format!("#{id}")).into_iter().next();
-    if element.is_none() {
-        STATE.with_borrow_mut(|s| s.missing_node = Some(id.chars().take(80).collect()));
+fn split_compound(mut term: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    while !term.is_empty() {
+        let end = if term.starts_with('[') {
+            term.find(']').map_or(term.len(), |i| i + 1)
+        } else if let Some(rest) = term.strip_prefix(['.', '#', ':']) {
+            1 + rest.find(['.', '#', '[', ':']).unwrap_or(rest.len())
+        } else {
+            term.find(['.', '#', '[', ':']).unwrap_or(term.len())
+        };
+        if end == 0 {
+            break;
+        }
+        if let Some(head) = term.get(..end) {
+            parts.push(head);
+        }
+        term = term.get(end..).unwrap_or_default();
     }
+    parts
+}
+
+fn match_compound(el: &JsObject, term: &str, cx: &mut Context) -> JsResult<bool> {
+    if term.is_empty() || term.len() > 256 {
+        return Ok(false);
+    }
+    for part in split_compound(term) {
+        if let Some(id) = part.strip_prefix('#') {
+            if id.is_empty() || string(&el.get(js_string!("id"), cx)?) != id {
+                return Ok(false);
+            }
+        } else if let Some(cls) = part.strip_prefix('.') {
+            if cls.is_empty() || !string(&el.get(js_string!("className"), cx)?).split_ascii_whitespace().any(|c| c == cls) {
+                return Ok(false);
+            }
+        } else if let Some(expr) = part.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+            let (name, expected) = match expr.split_once('=') {
+                Some((k, v)) => (k.trim(), Some(v.trim().trim_matches(['"', '\'']))),
+                None => (expr.trim(), None),
+            };
+            let Some(actual) = dom::read_attr(el, name, cx)? else {
+                return Ok(false);
+            };
+            if let Some(want) = expected
+                && actual != want
+            {
+                return Ok(false);
+            }
+        } else if let Some(pseudo) = part.strip_prefix(':') {
+            let ok = match pseudo {
+                "root" => string(&el.get(js_string!("tagName"), cx)?).eq_ignore_ascii_case("html"),
+                "disabled" => el.get(js_string!("disabled"), cx)?.to_boolean(),
+                "hidden" => el.get(js_string!("hidden"), cx)?.to_boolean(),
+                _ => false,
+            };
+            if !ok {
+                return Ok(false);
+            }
+        } else if part != "*" && !string(&el.get(js_string!("tagName"), cx)?).eq_ignore_ascii_case(part) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn is_descendant(el: &JsObject, root: &JsObject, cx: &mut Context) -> JsResult<bool> {
+    let mut cur = el.get(js_string!("parentNode"), cx)?.as_object();
+    for _ in 0..128 {
+        let Some(parent) = cur else { return Ok(false) };
+        if JsObject::equals(&parent, root) {
+            return Ok(true);
+        }
+        cur = parent.get(js_string!("parentNode"), cx)?.as_object();
+    }
+    Ok(false)
+}
+
+fn match_chain(el: &JsObject, root: Option<&JsObject>, selector: &str, cx: &mut Context) -> JsResult<bool> {
+    if let Some(scope) = root
+        && !is_descendant(el, scope, cx)?
+    {
+        return Ok(false);
+    }
+    let normalized = selector.replace('>', " > ");
+    let terms: Vec<&str> = normalized.split_ascii_whitespace().collect();
+    if terms.is_empty() || terms.len() > 32 {
+        return Ok(false);
+    }
+    let Some((&last, rest)) = terms.split_last() else {
+        return Ok(false);
+    };
+    if !match_compound(el, last, cx)? {
+        return Ok(false);
+    }
+    let mut cur = el.get(js_string!("parentNode"), cx)?.as_object();
+    let mut exact = false;
+    for &term in rest.iter().rev() {
+        if term == ">" {
+            exact = true;
+            continue;
+        }
+        let mut matched = false;
+        for _ in 0..128 {
+            let Some(parent) = cur else { return Ok(false) };
+            cur = parent.get(js_string!("parentNode"), cx)?.as_object();
+            if match_compound(&parent, term, cx)? {
+                matched = true;
+                break;
+            }
+            if exact {
+                return Ok(false);
+            }
+        }
+        if !matched {
+            return Ok(false);
+        }
+        exact = false;
+    }
+    Ok(true)
+}
+
+fn query(root: Option<&JsObject>, selector: &str, cx: &mut Context) -> JsResult<Vec<JsObject>> {
+    let candidates = STATE.with_borrow(|s| s.elements.clone());
+    let branches: Vec<&str> = selector.split(',').map(str::trim).filter(|s| !s.is_empty()).take(32).collect();
+    if branches.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut found = Vec::new();
+    for el in &candidates {
+        for &branch in &branches {
+            if match_chain(el, root, branch, cx)? {
+                found.push(el.clone());
+                break;
+            }
+        }
+    }
+    Ok(found)
+}
+fn by_id(_: &JsValue, args: &[JsValue], cx: &mut Context) -> JsResult<JsValue> {
+    let id = arg(args);
+    let element = if id.is_empty() || id.chars().any(char::is_whitespace) {
+        None
+    } else {
+        let candidates = STATE.with_borrow(|s| s.elements.clone());
+        let mut hit = None;
+        for el in candidates {
+            if string(&el.get(js_string!("id"), cx)?) == id {
+                hit = Some(el);
+                break;
+            }
+        }
+        hit
+    };
+    STATE.with_borrow_mut(|s| {
+        s.missing_node = if element.is_none() && !id.is_empty() { Some(id.chars().take(80).collect()) } else { None };
+    });
     Ok(element.map_or_else(JsValue::null, Into::into))
 }
-fn one(_: &JsValue, args: &[JsValue], _: &mut Context) -> JsResult<JsValue> {
-    Ok(query(&arg(args)).into_iter().next().map_or_else(JsValue::null, Into::into))
+fn one(_: &JsValue, args: &[JsValue], cx: &mut Context) -> JsResult<JsValue> {
+    Ok(query(None, &arg(args), cx)?.into_iter().next().map_or_else(JsValue::null, Into::into))
 }
 fn many(_: &JsValue, args: &[JsValue], cx: &mut Context) -> JsResult<JsValue> {
-    Ok(JsArray::from_iter(query(&arg(args)).into_iter().map(JsValue::from), cx).into())
+    Ok(JsArray::from_iter(query(None, &arg(args), cx)?.into_iter().map(JsValue::from), cx).into())
+}
+pub(super) fn el_one(this: &JsValue, args: &[JsValue], cx: &mut Context) -> JsResult<JsValue> {
+    let root = this.as_object().ok_or_else(|| fail("Expected DOM element"))?;
+    Ok(query(Some(&root), &arg(args), cx)?.into_iter().next().map_or_else(JsValue::null, Into::into))
+}
+pub(super) fn el_many(this: &JsValue, args: &[JsValue], cx: &mut Context) -> JsResult<JsValue> {
+    let root = this.as_object().ok_or_else(|| fail("Expected DOM element"))?;
+    Ok(JsArray::from_iter(query(Some(&root), &arg(args), cx)?.into_iter().map(JsValue::from), cx).into())
 }
 
 fn install(cx: &mut Context) -> JsResult<JsObject> {
@@ -321,7 +461,7 @@ fn mount(cx: &mut Context, pkg: &Package, main: &str, panel: &str) -> Result<(Ve
     for (idx, raw) in dom.nodes().iter().enumerate() {
         let Some(tag) = raw.as_tag() else { continue };
         let attr = |k: &str| tag.attributes().get(k).flatten().map(|a| a.as_utf8_str().into_owned()).unwrap_or_default();
-        let kind = tag.name().as_utf8_str();
+        let kind = tag.name().as_utf8_str().to_ascii_lowercase();
         if kind == "style" || (kind == "link" && attr("rel").eq_ignore_ascii_case("stylesheet")) {
             sheet_count += 1;
             if sheet_count > 32 {
@@ -347,46 +487,71 @@ fn mount(cx: &mut Context, pkg: &Package, main: &str, panel: &str) -> Result<(Ve
             scripts.push((attr("src"), tag.inner_html(parser)));
             continue;
         }
-        let control = match kind.as_ref() {
+        let input_type = attr("type").to_ascii_lowercase();
+        let control = match kind.as_str() {
             "button" | "sp-action-button" | "sp-button" => "button",
+            "input" if matches!(input_type.as_str(), "button" | "submit" | "reset") => "button",
             "img" if !attr("onclick").is_empty() => "button",
             "sp-heading" | "h1" | "h2" | "h3" => "heading",
             "sp-detail" | "sp-body" | "label" => "label",
-            "input" | "textarea" | "sp-textfield" | "sp-textarea" if attr("type") != "hidden" => "field",
+            "input" | "textarea" | "sp-textfield" | "sp-textarea" if input_type != "hidden" => "field",
             _ => "",
         };
         let id = attr("id");
         let class = attr("class");
         let style = attr("style");
         let style = visibility::inline(&style, cx);
-        let mut label = if kind == "img" {
-            attr("alt")
-        } else if !control.is_empty() && control != "field" {
+        let direct_text = if tag.children().top().iter().take(128).all(|c| c.get(parser).is_some_and(|n| n.as_tag().is_none())) {
             tag.inner_text(parser).split_whitespace().collect::<Vec<_>>().join(" ")
         } else {
             String::new()
         };
+        let mut label = if kind == "img" {
+            attr("alt")
+        } else if kind == "input" && control == "button" {
+            attr("value")
+        } else if !control.is_empty() && control != "field" {
+            tag.inner_text(parser).split_whitespace().collect::<Vec<_>>().join(" ")
+        } else {
+            direct_text
+        };
         if control == "field" {
             label = attr("placeholder")
-        } else if label.is_empty() {
+        } else if label.is_empty() && !control.is_empty() {
             label = if attr("title").is_empty() { id.clone() } else { attr("title") }
         }
-        let node = ObjectInitializer::new(cx)
-            .property(js_string!("id"), js_string!(id.as_str()), Attribute::all())
-            .property(js_string!("className"), js_string!(class.as_str()), Attribute::all())
-            .property(js_string!("style"), style, Attribute::all())
-            .property(js_string!("textContent"), js_string!(label), Attribute::all())
-            .property(js_string!("value"), js_string!(attr("value")), Attribute::all())
-            .property(js_string!("src"), js_string!(attr("src")), Attribute::all())
-            .property(js_string!("hidden"), tag.attributes().get("hidden").is_some(), Attribute::all())
-            .property(
+        let initial_value =
+            if matches!(kind.as_str(), "textarea" | "sp-textarea") && attr("value").is_empty() { tag.inner_text(parser).into_owned() } else { attr("value") };
+        let node = dom::create(&kind, cx);
+        let init_node = || -> JsResult<()> {
+            node.set(js_string!("id"), js_string!(id.as_str()), true, cx)?;
+            node.set(js_string!("className"), js_string!(class.as_str()), true, cx)?;
+            node.set(js_string!("style"), style, true, cx)?;
+            node.set(js_string!("textContent"), js_string!(label), true, cx)?;
+            node.set(js_string!("value"), js_string!(initial_value), true, cx)?;
+            node.set(js_string!("src"), js_string!(attr("src")), true, cx)?;
+            node.set(js_string!("hidden"), tag.attributes().get("hidden").is_some(), true, cx)?;
+            node.set(
                 js_string!("disabled"),
-                tag.attributes().get("disabled").is_some() || tag.attributes().get("readonly").is_some() || attr("type") == "password",
-                Attribute::all(),
-            )
-            .function(NativeFunction::from_fn_ptr(listen), js_string!("addEventListener"), 2)
-            .build();
-        STATE.with_borrow_mut(|s| s.elements.push((id, class, node.clone())));
+                tag.attributes().get("disabled").is_some() || tag.attributes().get("readonly").is_some() || input_type == "password",
+                true,
+                cx,
+            )?;
+            dom::seed_attrs(&node, tag.attributes().iter().take(64), cx)?;
+            if let Some(parent_idx) = parents.get(&idx)
+                && let Some(parent_obj) = objects.get(parent_idx)
+            {
+                dom::link_child(parent_obj, &node, cx)?;
+            }
+            if matches!(kind.as_str(), "body" | "head")
+                && let Some(doc) = cx.global_object().get(js_string!("document"), cx)?.as_object()
+            {
+                doc.set(js_string!(kind.as_str()), node.clone(), true, cx)?;
+            }
+            Ok(())
+        };
+        init_node().map_err(|e| e.to_string())?;
+        STATE.with_borrow_mut(|s| s.elements.push(node.clone()));
         objects.insert(idx, node.clone());
         scene.add(idx, parents.get(&idx).copied(), tag, parser, node.clone(), (!control.is_empty()).then_some(buttons.len()));
         for child in tag.children().top().iter() {
@@ -484,7 +649,7 @@ fn mount(cx: &mut Context, pkg: &Package, main: &str, panel: &str) -> Result<(Ve
         {
             for event in ["create", "show"] {
                 if let Some(cb) = handlers.get(js_string!(event), cx)?.as_callable() {
-                    let root = query(&format!("#{panel}")).into_iter().next().unwrap_or_else(|| JsObject::with_object_proto(cx.intrinsics()));
+                    let root = query(None, &format!("#{panel}"), cx)?.into_iter().next().unwrap_or_else(|| dom::create("div", cx));
                     let ev = ObjectInitializer::new(cx).property(js_string!("node"), root, Attribute::all()).build();
                     settle(cb.call(&handlers.clone().into(), &[ev.into()], cx)?, cx)?;
                 }
@@ -604,7 +769,22 @@ fn run() -> Result<(), String> {
             Ok(())
         })();
         STATE.with_borrow_mut(|s| s.clicking = false);
-        if let Err(e) = result { send(json!({"error":e.to_string().chars().take(512).collect::<String>()}))? } else { response(&buttons, &scene, &mut cx)? }
+        if let Err(e) = result {
+            let blocked = STATE.with_borrow_mut(|s| {
+                if s.blocked.is_some() {
+                    s.actions.clear();
+                    if s.alert.is_empty() {
+                        s.alert = e.to_string().chars().take(512).collect();
+                    }
+                    true
+                } else {
+                    false
+                }
+            });
+            if blocked { response(&buttons, &scene, &mut cx)? } else { send(json!({"error":e.to_string().chars().take(512).collect::<String>()}))? }
+        } else {
+            response(&buttons, &scene, &mut cx)?
+        }
     }
     Ok(())
 }
@@ -690,6 +870,90 @@ mod tests {
             STATE.with_borrow(|s| assert_eq!(s.actions, vec![json!({"_obj":"duplicate"})]));
             assert!(require_at("", &[js_string!("fs").into()], &mut cx).is_err());
             assert!(require_at("", &[js_string!("child_process").into()], &mut cx).is_err());
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn html_controls_textarea_uppercase_selectors_and_live_text() {
+        scoped(|| {
+            let dir = std::env::temp_dir().join(format!("photocraft-uxp-dom-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let html = r#"<html><body><div id="wrap">
+                <p id="status">Initial</p>
+                <textarea id="ta">HelloTextarea</textarea>
+                <INPUT id="runBtn" type="button" value="RunInput" data-op="blur" />
+                <button id="okBtn">Save &amp; Apply</button>
+            </div>
+            <script>
+                document.getElementById('status').textContent = 'ReadyFromJS';
+                const wrap = document.getElementById('wrap');
+                const found = wrap.querySelectorAll('button, input[type="button"]');
+                const byTag = document.querySelectorAll('button');
+                if (found.length !== 2 || byTag.length !== 1 || byTag[0].getAttribute('data-op') !== null) {
+                    throw new Error('Unexpected selector count');
+                }
+                if (wrap.querySelector('[data-op="blur"]').id !== 'runBtn') {
+                    throw new Error('Missing attribute selector');
+                }
+                document.getElementById('okBtn').classList.add('primary');
+            </script></body></html>"#;
+            std::fs::write(dir.join("index.html"), html).unwrap();
+            let pkg = Package::open(&dir).unwrap();
+            let mut cx = Context::default();
+            install(&mut cx).unwrap();
+            let (buttons, scene) = mount(&mut cx, &pkg, "index.html", "demo").unwrap();
+            let visible = controls(&buttons, &mut cx).unwrap();
+            assert_eq!(visible.as_array().unwrap().len(), 3);
+            assert_eq!(visible[0]["kind"], "field");
+            assert_eq!(visible[0]["value"], "HelloTextarea");
+            assert_eq!(visible[1]["kind"], "button");
+            assert_eq!(visible[1]["label"], "RunInput");
+            assert_eq!(visible[2]["kind"], "button");
+            assert_eq!(visible[2]["label"], "Save & Apply");
+            let snapshot = scene.snapshot(&visible, &mut cx).unwrap();
+            let text_node = snapshot["nodes"].as_array().unwrap().iter().find(|n| n["id"] == "status").unwrap();
+            assert_eq!(text_node["text"], "ReadyFromJS");
+            let ok_node = snapshot["nodes"].as_array().unwrap().iter().find(|n| n["id"] == "okBtn").unwrap();
+            assert_eq!(ok_node["class"], "primary");
+            drop(pkg);
+            std::fs::remove_file(dir.join("index.html")).unwrap();
+            std::fs::remove_dir(dir).unwrap();
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn secure_storage_click_rejection_surfaces_blocked_reply() {
+        scoped(|| {
+            let dir = std::env::temp_dir().join(format!("photocraft-uxp-sec-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let html = r#"<html><body><button id="go">Go</button><script>
+                document.getElementById('go').addEventListener('click', async () => {
+                    await require('photoshop').action.batchPlay([{ _obj: 'duplicate' }]);
+                    await require('uxp').storage.secureStorage.getItem('token');
+                });
+            </script></body></html>"#;
+            std::fs::write(dir.join("index.html"), html).unwrap();
+            let pkg = Package::open(&dir).unwrap();
+            let mut cx = Context::default();
+            let app = install(&mut cx).unwrap();
+            let (buttons, _) = mount(&mut cx, &pkg, "index.html", "demo").unwrap();
+            set_document(&mut cx, &app, json!({"id": 1, "width": 8, "height": 8})).unwrap();
+            STATE.with_borrow_mut(|s| s.clicking = true);
+            let click_res = dispatch(&buttons[0].node, "click", &mut cx);
+            STATE.with_borrow_mut(|s| s.clicking = false);
+            assert!(click_res.is_err());
+            let visible = controls(&buttons, &mut cx).unwrap();
+            let out = STATE.with_borrow(|s| reply(s, visible));
+            assert_eq!(out["blocked"], "secureStorage permission required");
+            assert_eq!(out["actions"], json!([]));
+            assert!(out["controls"].as_array().unwrap().iter().all(|c| c["disabled"] == true));
+            drop(pkg);
+            std::fs::remove_file(dir.join("index.html")).unwrap();
+            std::fs::remove_dir(dir).unwrap();
             Ok(())
         })
         .unwrap();

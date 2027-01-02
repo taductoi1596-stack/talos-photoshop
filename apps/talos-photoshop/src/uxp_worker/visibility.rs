@@ -107,7 +107,12 @@ pub(super) fn hidden(node: &JsObject, cx: &mut Context) -> JsResult<bool> {
 }
 
 pub(super) fn inline(text: &str, cx: &mut Context) -> JsObject {
-    let mut style = ObjectInitializer::new(cx);
+    let style = ObjectInitializer::new(cx).build();
+    let _ = sync_inline(&style, text, cx);
+    style
+}
+
+pub(super) fn sync_inline(style: &JsObject, text: &str, cx: &mut Context) -> JsResult<()> {
     for key in PROPS {
         let val = text
             .split(';')
@@ -116,9 +121,9 @@ pub(super) fn inline(text: &str, cx: &mut Context) -> JsObject {
             .map(|(_, v)| v.trim())
             .next_back()
             .unwrap_or("");
-        style.property(js_string!(key), js_string!(val), Attribute::all());
+        style.set(js_string!(key), js_string!(val), true, cx)?;
     }
-    style.build()
+    Ok(())
 }
 
 #[cfg(test)]

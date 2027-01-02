@@ -48,15 +48,57 @@ pub(super) fn normalize(html: String) -> Result<String, String> {
 }
 
 /// Some legacy panels ship UTF-8 labels previously interpreted as Latin-1.
-/// Repair only reversible display strings. Keep identifiers and values verbatim.
+/// Repair only reversible display strings and decode common HTML entities.
+/// Keep identifiers and values verbatim.
 pub(super) fn label(text: &str) -> String {
-    if !["Ã", "Â", "áº", "á»", "Ä", "Æ", "â€"].iter().any(|mark| text.contains(mark)) {
-        return text.to_owned();
-    }
-    let as_byte = |c: char| {
-        u8::try_from(c as u32).ok().or_else(|| "€\u{81}‚ƒ„…†‡ˆ‰Š‹Œ\u{8d}Ž\u{8f}\u{90}‘’“”•–—˜™š›œ\u{9d}žŸ".chars().position(|k| k == c).map(|n| 128 + n as u8))
+    let fixed = if ["Ã", "Â", "áº", "á»", "Ä", "Æ", "â€"].iter().any(|mark| text.contains(mark)) {
+        let as_byte = |c: char| {
+            u8::try_from(c as u32)
+                .ok()
+                .or_else(|| "€\u{81}‚ƒ„…†‡ˆ‰Š‹Œ\u{8d}Ž\u{8f}\u{90}‘’“”•–—˜™š›œ\u{9d}žŸ".chars().position(|k| k == c).map(|n| 128 + n as u8))
+        };
+        text.chars().map(as_byte).collect::<Option<Vec<_>>>().and_then(|v| String::from_utf8(v).ok()).unwrap_or_else(|| text.to_owned())
+    } else {
+        text.to_owned()
     };
-    text.chars().map(as_byte).collect::<Option<Vec<_>>>().and_then(|v| String::from_utf8(v).ok()).unwrap_or_else(|| text.to_owned())
+    decode_entities(&fixed)
+}
+
+fn decode_entities(s: &str) -> String {
+    if !s.contains('&') {
+        return s.to_owned();
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some((head, tail)) = rest.split_once('&') {
+        out.push_str(head);
+        let Some((entity, after)) = tail.split_once(';').filter(|(e, _)| !e.is_empty() && e.len() <= 10) else {
+            out.push('&');
+            rest = tail;
+            continue;
+        };
+        let ch = match entity {
+            "amp" => Some('&'),
+            "lt" => Some('<'),
+            "gt" => Some('>'),
+            "quot" => Some('"'),
+            "apos" | "#39" | "#x27" | "#X27" => Some('\''),
+            "nbsp" => Some(' '),
+            "times" => Some('×'),
+            "ndash" => Some('–'),
+            "mdash" => Some('—'),
+            _ => None,
+        };
+        if let Some(c) = ch {
+            out.push(c);
+            rest = after;
+        } else {
+            out.push('&');
+            rest = tail;
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 #[cfg(test)]
@@ -71,5 +113,6 @@ mod tests {
         assert_eq!(normalize(valid.into()).unwrap(), valid);
         assert_eq!(label("KÃ\u{AD}ch Hoáº¡t"), "Kích Hoạt");
         assert_eq!(label("Lớp ảnh"), "Lớp ảnh");
+        assert_eq!(label("Save &amp; Apply &times; 2 &ndash; OK"), "Save & Apply × 2 – OK");
     }
 }

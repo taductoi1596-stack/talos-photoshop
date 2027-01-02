@@ -17,7 +17,7 @@ struct Node {
     tag: String,
     style: String,
     asset: String,
-    text: String,
+    can_have_text: bool,
 }
 
 impl Scene {
@@ -71,22 +71,18 @@ impl Scene {
                 }
             }
         }
-        let text = if control.is_none()
+        let can_have_text = control.is_none()
             && matches!(name.as_str(), "p" | "span" | "h4" | "h5" | "h6" | "strong" | "small" | "a" | "b" | "div")
-            && tag.children().top().iter().take(128).all(|c| c.get(parser).is_some_and(|n| n.as_tag().is_none()))
-        {
-            markup::label(&tag.inner_text(parser).chars().take(300).collect::<String>()).trim().to_owned()
-        } else {
-            String::new()
-        };
+            && tag.children().top().iter().take(128).all(|c| c.get(parser).is_some_and(|n| n.as_tag().is_none()));
         self.positions.insert(idx, self.nodes.len());
-        self.nodes.push(Node { parent, control, object, tag: name, style, asset, text });
+        self.nodes.push(Node { parent, control, object, tag: name, style, asset, can_have_text });
     }
 
     pub fn snapshot(&self, controls: &Value, cx: &mut Context) -> JsResult<Value> {
         let live = controls.as_array().into_iter().flatten().filter_map(|c| c["index"].as_u64()).collect::<std::collections::HashSet<_>>();
         let mut visible = Vec::<bool>::with_capacity(self.nodes.len());
         let mut keep = vec![false; self.nodes.len()];
+        let mut texts = vec![String::new(); self.nodes.len()];
         let mut icons = HashMap::<usize, String>::new();
         let mut budget = 512 * 1024usize;
         let base = STATE.with_borrow(|s| s.base.clone());
@@ -104,9 +100,18 @@ impl Scene {
                 asset.clear()
             }
             budget = budget.saturating_sub(asset.len());
+            let live_text = if n.can_have_text {
+                let raw = string(&n.object.get(js_string!("textContent"), cx)?);
+                markup::label(raw.trim()).split_whitespace().collect::<Vec<_>>().join(" ").chars().take(300).collect::<String>()
+            } else {
+                String::new()
+            };
             let control = n.control.is_some_and(|x| live.contains(&(x as u64)));
-            if !control && n.text.is_empty() && asset.is_empty() {
+            if !control && live_text.is_empty() && asset.is_empty() {
                 continue;
+            }
+            if let Some(slot) = texts.get_mut(i) {
+                *slot = live_text;
             }
             let mut cur = n.parent;
             let mut owner = None;
@@ -167,8 +172,8 @@ impl Scene {
             if let Some(icon) = icons.remove(&i) {
                 item["src"] = Value::String(icon)
             }
-            if !n.text.is_empty() {
-                item["text"] = Value::String(n.text.clone())
+            if let Some(text) = texts.get(i).filter(|t| !t.is_empty()) {
+                item["text"] = Value::String(text.clone())
             }
             let size = item.to_string().len();
             budget = budget.checked_sub(size).ok_or_else(|| fail("Panel layout exceeds safe size"))?;

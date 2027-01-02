@@ -76,12 +76,42 @@ impl Surface {
         Ok(Plan { width, dark, height, rects, styles })
     }
 }
+fn css_tokens(value: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut depth = 0usize;
+    let mut start = None;
+    for (i, ch) in value.char_indices() {
+        if ch.is_ascii_whitespace() && depth == 0 {
+            if let Some(begin) = start.take()
+                && let Some(tok) = value.get(begin..i)
+            {
+                out.push(tok);
+            }
+        } else {
+            if start.is_none() {
+                start = Some(i);
+            }
+            if ch == '(' {
+                depth = depth.saturating_add(1);
+            } else if ch == ')' {
+                depth = depth.saturating_sub(1);
+            }
+        }
+    }
+    if let Some(begin) = start
+        && let Some(tok) = value.get(begin..)
+    {
+        out.push(tok);
+    }
+    out
+}
+
 fn border(m: &Map, default: Stroke) -> Stroke {
     let value = get(m, "border");
     if matches!(value, "0" | "none") {
         return Stroke::NONE;
     }
-    let tokens: Vec<&str> = value.split_whitespace().collect();
+    let tokens = css_tokens(value);
     let shorthand_width = tokens.iter().find_map(|tok| px(tok));
     let shorthand_color = tokens.iter().rev().find_map(|tok| color(tok));
     let width = px(get(m, "border-width")).or(shorthand_width).unwrap_or(default.width);
@@ -296,5 +326,14 @@ mod tests {
         let stroke = border(&map, Stroke::new(1.0, Color32::BLACK));
         assert_eq!(stroke.width, 4.0);
         assert_eq!(stroke.color, Color32::from_rgb(0, 255, 0));
+    }
+
+    #[test]
+    fn border_parses_rgba_color_with_spaces() {
+        let mut map = Map::new();
+        map.insert("border".into(), "2px solid rgba(255, 0, 128, 0.5)".into());
+        let stroke = border(&map, Stroke::new(1.0, Color32::BLACK));
+        assert_eq!(stroke.width, 2.0);
+        assert_eq!(stroke.color, Color32::from_rgba_unmultiplied(255, 0, 128, 128));
     }
 }
