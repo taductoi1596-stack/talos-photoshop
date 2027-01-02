@@ -2938,3 +2938,9 @@ curves	Smooth	平滑
 	Taper	錐度
 	Always Use CPU	永遠使用 CPU
 	Use CPU This Session	僅本次工作階段使用 CPU
+	Plugins	外掛程式
+	Manage UXP Plug-ins…	管理 UXP 外掛程式…
+	Open Plug-ins Folder	開啟外掛程式資料夾
+	Rescan Plug-ins	重新掃描外掛程式
+	Disabled UXP plug-ins	已停用的 UXP 外掛程式
+	UXP folder	UXP 資料夾

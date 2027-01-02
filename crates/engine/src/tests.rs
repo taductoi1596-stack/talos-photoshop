@@ -1580,3 +1580,24 @@ fn merge_down_on_a_group_merges_the_group() {
     s.execute("edit.undo", json!({})).unwrap();
     assert!(s.active().unwrap().doc.layer(talos_photoshop_doc::LayerId(group)).is_some());
 }
+
+#[test]
+fn solid_color_and_fill_reject_invalid_colors_instead_of_falling_back() {
+    let mut s = session_with_doc();
+    for (cmd, params) in [
+        ("layer.newFillLayer.solidColor", json!({"color": [30, 120, 210]})),
+        ("layer.newFillLayer.solidColor", json!({"color": "not-a-color"})),
+        ("layer.newFillLayer.solidColor", json!({"color": 42})),
+        ("layer.newFillLayer.gradient", json!({"from": [255, 0, 0]})),
+        ("edit.fill", json!({"contents": "color", "color": [2.0, 0.0, 0.0]})),
+        ("tools.setColors", json!({"foreground": "invalid-hex"})),
+        ("layer.new.artboard", json!({"width": 32, "height": 32, "color": "bad"})),
+    ] {
+        assert!(s.execute(cmd, params.clone()).is_err(), "{cmd} should reject {params}");
+    }
+    let layer = s.execute("layer.newFillLayer.solidColor", json!({"color": "#1e78d2"})).unwrap()["layer"].as_u64().unwrap();
+    assert!(s.active().unwrap().doc.layer(talos_photoshop_doc::LayerId(layer)).is_some());
+    // Empty `edit.fill` uses foreground color cleanly when `color` is omitted.
+    s.execute("layer.new.layer", json!({})).unwrap();
+    assert!(s.execute("edit.fill", json!({"contents": "color"})).is_ok());
+}

@@ -414,7 +414,7 @@ fn finish_redevelop(app: &mut TalosPhotoshopApp, params: &CameraRaw, raw: &RawOp
     }
     let warnings: Vec<String> =
         v.get("warnings").and_then(Value::as_array).map(|a| a.iter().filter_map(|w| w.as_str().map(str::to_string)).collect()).unwrap_or_default();
-    crate::notices::io_warnings(app, &format!("Opened {}", raw.name), &without_develop_note(&warnings));
+    crate::notices::io_warnings(app, &crate::i18n::fmt(tl!("Opened {name}"), &[("name", &raw.name)]), &without_develop_note(&warnings));
     let mut rest = params.clone();
     rest.exposure = 0.0;
     rest.shadows = 0.0;

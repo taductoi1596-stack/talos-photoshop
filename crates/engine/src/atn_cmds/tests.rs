@@ -304,6 +304,11 @@ fn every_mapped_command_exports_and_imports_back() {
         // The TrueGrit Texture Supply sets (Debaser, Distress Press, Halftone Zine Machine).
         ("filter.distort.ripple", json!({"amount": 50, "size": "medium"})),
         ("filter.pixelate.crystallize", json!({"cellSize": 5})),
+        ("filter.pixelate.mosaic", json!({"cellSize": 7})),
+        ("filter.pixelate.pointillize", json!({"cellSize": 8})),
+        ("filter.pixelate.facet", json!({})),
+        ("filter.pixelate.fragment", json!({})),
+        ("filter.pixelate.colorHalftone", json!({"maxRadius": 9, "channel1": 102,"channel2": 155,"channel3": 70,"channel4": 54})),
         ("filter.gallery.spatter", json!({"sprayRadius": 7, "smoothness": 15})),
         (
             "select.refineEdge",

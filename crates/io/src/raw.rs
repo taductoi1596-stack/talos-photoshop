@@ -282,21 +282,27 @@ pub fn import_raw_with(name: &str, bytes: &[u8], opts: &DevelopOptions) -> Resul
             let summary = format!("{DEVELOPED_NOTE} ({} demosaic, as-shot white balance)", opts.demosaic.id());
             developed_document(name, format, dev, &summary)
         }
-        Err(RawError::Unsupported(reason)) => match talos_photoshop_raw::embedded_preview(bytes) {
-            Some(p) => {
-                let img = upright_preview(bytes, p.jpeg)?;
+        Err(RawError::Unsupported(reason)) => {
+            // A plausible SOF header doesn't guarantee the camera finished writing
+            // the largest JPEG. Try smaller independent streams in descending order.
+            let mut previews = talos_photoshop_raw::embedded_previews(bytes);
+            previews.sort_by_key(|p| std::cmp::Reverse(u64::from(p.width) * u64::from(p.height)));
+            let mut first_error = None;
+            for p in previews.into_iter().take(4) {
+                let img = match upright_preview(bytes, p.jpeg) {
+                    Ok(i) => i,
+                    Err(e) => {
+                        first_error.get_or_insert(e);
+                        continue;
+                    }
+                };
                 let mut r = image_to_document(name, &img)?;
-                r.warnings.insert(
-                    0,
-                    format!(
-                        "{format}: {reason} is not supported yet; opened the camera's embedded {}x{} JPEG preview instead (8-bit, not the raw sensor data)",
-                        p.width, p.height
-                    ),
-                );
-                Ok(r)
+                let fallback = if first_error.is_some() { " A larger preview could not be decoded." } else { "" };
+                r.warnings.insert(0,format!("{format}: {reason} is not supported yet; opened the camera's embedded {}x{} JPEG preview instead (8-bit, not the raw sensor data){fallback}",p.width,p.height));
+                return Ok(r);
             }
-            None => Err(IoError::Raw(RawError::Unsupported(reason))),
-        },
+            Err(first_error.unwrap_or(IoError::Raw(RawError::Unsupported(reason))))
+        }
         Err(e) => Err(IoError::Raw(e)),
     }
 }

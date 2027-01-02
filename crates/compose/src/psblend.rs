@@ -109,6 +109,12 @@ pub fn with_hdr<R>(hdr: bool, f: impl FnOnce() -> R) -> R {
     f()
 }
 
+/// Advanced blending uses the same working range as the surrounding tile.
+#[inline]
+pub(crate) fn hdr_active() -> bool {
+    HDR.with(|h| h.get())
+}
+
 /// `B(Cb, Cs)` with Photoshop's variants.
 pub fn blend_rgb(mode: BlendMode, cb: [f32; 3], cs: [f32; 3]) -> [f32; 3] {
     match mode {

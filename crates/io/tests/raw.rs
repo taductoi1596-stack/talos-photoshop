@@ -401,3 +401,21 @@ fn per_camera_raw_coverage_reported() {
     rw2[..4].copy_from_slice(&[0x49, 0x49, 0x55, 0x00]);
     assert_eq!(talos_photoshop_raw::identify(&rw2).map(|f| f.name()), Some("RW2"));
 }
+
+#[test]
+fn cr3_recovers_a_smaller_upright_preview_if_the_largest_jpeg_is_broken() {
+    let good = jpeg(Image::from_u8(32, 20, ChannelLayout::Rgb, vec![160; 32 * 20 * 3]).unwrap());
+    let mut raw = talos_photoshop_raw::testgen::cr3_preview(&good, 6);
+    // A PRVW with a readable 160x80 SOF marker but no scan.
+    let broken = [0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 0, 80, 0, 160, 3];
+    raw.extend_from_slice(&((24 + broken.len()) as u32).to_be_bytes());
+    raw.extend_from_slice(b"PRVW");
+    raw.extend_from_slice(&[0; 12]);
+    raw.extend_from_slice(&(broken.len() as u32).to_be_bytes());
+    raw.extend_from_slice(&broken);
+    assert_eq!(talos_photoshop_raw::embedded_previews(&raw).len(), 2);
+    let r = import("backup.cr3", &raw).unwrap();
+    assert_eq!((r.document.size.width, r.document.size.height), (20, 32));
+    assert!(r.warnings[0].contains("larger preview"));
+    assert!(r.warnings[0].contains("not the raw sensor data"));
+}

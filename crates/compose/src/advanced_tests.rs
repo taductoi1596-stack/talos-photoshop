@@ -500,3 +500,18 @@ fn deep_knockout_reveals_a_localized_background() {
         check(&d, 2, 2, [0.0; 4], "an unlocked layer named Background");
     }
 }
+
+#[test]
+fn partial_knockout_keeps_hdr_highlights_and_negative_values() {
+    let mut d = doc(SampleType::F32, false);
+    let hdr = [2.0, -0.25, 1.75, 1.0];
+    d.layers.push(solid(&d, "HDR", d.bounds(), hdr));
+    let mut k = solid(&d, "cut", d.bounds(), [0.0, 0.0, 0.0, 0.5]);
+    k.advanced.knockout = Knockout::Deep;
+    k.fill_opacity = 0.;
+    k.opacity = 0.5;
+    d.layers.push(k);
+    check(&d, 2, 2, [2., -0.25, 1.75, 0.75], "opacity corrects alpha without clipping HDR");
+    d.layers[1].opacity = 1.;
+    check(&d, 2, 2, [2., -0.25, 1.75, 0.5], "a full-strength knockout keeps HDR");
+}

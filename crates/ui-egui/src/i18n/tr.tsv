@@ -4057,3 +4057,9 @@ cameraData	Lens	Lens
 	Sync Linked	Bağlıları Eşitle
 	Always Use CPU	Her Zaman CPU Kullan
 	Use CPU This Session	Bu Oturumda CPU Kullan
+	Plugins	Eklentiler
+	Manage UXP Plug-ins…	UXP eklentilerini yönet…
+	Open Plug-ins Folder	Eklentiler klasörünü aç
+	Rescan Plug-ins	Eklentileri yeniden tara
+	Disabled UXP plug-ins	Devre dışı UXP eklentileri
+	UXP folder	UXP klasörü

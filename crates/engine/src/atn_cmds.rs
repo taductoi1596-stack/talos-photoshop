@@ -2607,6 +2607,23 @@ const EVENTS: &[Event] = &[
         &[F("Hrzn", "horizontal", Kind::Long), F("Vrtc", "vertical", Kind::Long), F("Fl  ", "undefinedAreas", Kind::Enum("FlMd", OFFSET_FILL))]
     ),
     ev!("Rple", "ripple", "Ripple", "filter.distort.ripple", &[F("Amnt", "amount", Kind::Long), F("RplS", "size", Kind::Enum("RplS", RIPPLE_SIZE))]),
+    ev!("Msc ", "mosaic", "Mosaic", "filter.pixelate.mosaic", &[F("ClSz", "cellSize", Kind::Long)]),
+    ev!("Pntl", "pointillize", "Pointillize", "filter.pixelate.pointillize", &[F("ClSz", "cellSize", Kind::Long)]),
+    ev!("Fct ", "facet", "Facet", "filter.pixelate.facet", &[]),
+    ev!("Frgm", "fragment", "Fragment", "filter.pixelate.fragment", &[]),
+    ev!(
+        "ClrH",
+        "colorHalftone",
+        "Color Halftone",
+        "filter.pixelate.colorHalftone",
+        &[
+            F("Rds ", "maxRadius", Kind::Long),
+            F("Ang1", "channel1", Kind::Long),
+            F("Ang2", "channel2", Kind::Long),
+            F("Ang3", "channel3", Kind::Long),
+            F("Ang4", "channel4", Kind::Long)
+        ]
+    ),
     ev!("Crst", "crystallize", "Crystallize", "filter.pixelate.crystallize", &[F("ClSz", "cellSize", Kind::Long)]),
     Event { code: "GEfc", name: "filterGallery", label: "Filter Gallery", ids: GALLERY_IDS, from: gallery_from, to: gallery_to },
     // Adjustments (Image › Adjustments).

@@ -4004,3 +4004,9 @@ curves	Smooth	スムーズ
 	Sync Linked	リンクを同期
 	Always Use CPU	常にCPUを使用
 	Use CPU This Session	このセッションのみCPUを使用
+	Plugins	プラグイン
+	Manage UXP Plug-ins…	UXP プラグインを管理…
+	Open Plug-ins Folder	プラグインフォルダーを開く
+	Rescan Plug-ins	プラグインを再スキャン
+	Disabled UXP plug-ins	無効な UXP プラグイン
+	UXP folder	UXP フォルダー

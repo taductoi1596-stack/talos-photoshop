@@ -623,25 +623,26 @@ pub fn show(app: &mut TalosPhotoshopApp, ctx: &egui::Context) {
                             match &mode {
                                 TaskbarMode::Default => {
                                     // Screenshot 5: [Generate image] [Add from device] [AI Studio Tools] [...]
-                                    if taskbar_action_btn(ui, "sparkles", "Generate image", false).clicked() {
+                                    if taskbar_action_btn(ui, "sparkles", crate::i18n::t("Generate image"), false).clicked() {
                                         app.ui.contextual_taskbar.prompt_expanded = true;
                                         app.ui.contextual_taskbar.restyle_open = false;
                                     }
-                                    if taskbar_action_btn(ui, "file-plus", "Add from device", false).clicked() {
+                                    if taskbar_action_btn(ui, "file-plus", crate::i18n::t("Add from device"), false).clicked() {
                                         add_from_device_action = true;
                                     }
-                                    if taskbar_action_btn(ui, "image", "AI Studio Tools", app.ui.contextual_taskbar.preset_menu_open).clicked() {
+                                    if taskbar_action_btn(ui, "image", crate::i18n::t("AI Studio Tools"), app.ui.contextual_taskbar.preset_menu_open).clicked()
+                                    {
                                         app.ui.contextual_taskbar.preset_menu_open = !app.ui.contextual_taskbar.preset_menu_open;
                                     }
                                 }
                                 TaskbarMode::Selection => {
                                     // Screenshot 7: [Generative fill] [Remove] [Refine] [Invert] [Mask] [Edge] [Adjust] [...] [Deselect]
-                                    if taskbar_action_btn(ui, "sparkles", "Generative fill", false).clicked() {
+                                    if taskbar_action_btn(ui, "sparkles", crate::i18n::t("Generative fill"), false).clicked() {
                                         app.ui.contextual_taskbar.prompt_expanded = true;
                                         app.ui.contextual_taskbar.restyle_open = false;
                                     }
-                                    if taskbar_action_btn(ui, "bandage-sparkle", "Remove", false)
-                                        .on_hover_text("Smart Remove object and cast shadow/reflection inside selection")
+                                    if taskbar_action_btn(ui, "bandage-sparkle", crate::i18n::tr_ctx(crate::i18n::current(), "taskbar", "Remove"), false)
+                                        .on_hover_text(crate::i18n::t("Smart Remove object and cast shadow/reflection inside selection"))
                                         .clicked()
                                     {
                                         let engine_str = app.ui.contextual_taskbar.engine_param_for_selected_model().to_string();

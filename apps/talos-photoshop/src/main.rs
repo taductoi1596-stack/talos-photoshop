@@ -2,7 +2,7 @@
 //!
 //! Usage: `photocraft [--control <port>] [--control-token <64-hex> |
 //! --control-token-file <path>] [--automation-read-root <dir>]
-//! [--automation-write-root <dir>] [--safe-gpu] [--in-window-menus] [files…]`
+//! [--automation-write-root <dir>] [--safe-gpu] [--in-window-menus] [--uxp-panel id:panel] [files…]`
 //!
 //! `--safe-gpu` starts with the CPU renderer (no GPU canvas; a software adapter for the window
 //! where the platform has one) for this launch, e.g. after a graphics driver crash. A start that
@@ -38,6 +38,8 @@ mod icon_theme;
 mod mac_menu;
 #[cfg(target_os = "macos")]
 mod mac_window;
+#[cfg(windows)]
+mod uxp_worker;
 // Pure logic is tested on every platform; only Linux runs the check.
 #[cfg(any(target_os = "linux", test))]
 mod linux_libs;
@@ -168,6 +170,11 @@ mod control_port_tests {
 }
 
 fn main() -> eframe::Result {
+    #[cfg(windows)]
+    if std::env::args_os().nth(1).is_some_and(|a| a == "--uxp-worker") {
+        uxp_worker::main();
+        return Ok(());
+    }
     // First, so the panic hook and every start-up warning are recorded (`logging`).
     let logger = logging::install();
     crash_guard::install_hook();
@@ -195,11 +202,49 @@ fn main() -> eframe::Result {
     // file name on Linux, and `std::env::args()` would panic before any window opened. Paths are
     // reported in a notice once the app is up; a control token is a usage error like a bad port.
     let mut unreadable_paths: Vec<String> = Vec::new();
+    #[cfg(windows)]
+    let mut uxp_panel = None;
     let mut safe_gpu = false;
     let mut in_window_menus = std::env::var_os("TALOS_PHOTOSHOP_IN_WINDOW_MENUS").is_some_and(|v| !v.is_empty() && v != "0");
     let mut args = std::env::args_os().skip(1);
+    let mut literal_files = false;
+    let next_path = |flag: &str, args: &mut std::iter::Skip<std::env::ArgsOs>, errors: &mut Vec<String>| -> Option<std::path::PathBuf> {
+        match args.next() {
+            Some(v) => Some(std::path::PathBuf::from(v)),
+            None => {
+                errors.push(format!("{flag}: missing path value (expected `{flag} <path>`)"));
+                None
+            }
+        }
+    };
     while let Some(a) = args.next() {
+        if literal_files {
+            match a.into_string() {
+                Ok(s) => files.push(s),
+                Err(raw) => unreadable_paths.push(raw.to_string_lossy().into_owned()),
+            }
+            continue;
+        }
         match a.to_str() {
+            Some("--") => literal_files = true,
+            Some("--help" | "-h") => {
+                println!(
+                    "talos-photoshop {} — native image editor\n\n\
+                     USAGE:\n  talos-photoshop [OPTIONS] [FILE...]\n\n\
+                     OPTIONS:\n  \
+                     --control <port>                 Start loopback JSON control server (0 = ephemeral)\n  \
+                     --control-token <64-hex>         Control bearer token\n  \
+                     --control-token-file <path>      File holding control bearer token\n  \
+                     --automation-read-root <dir>     Allowed folder for automation reads\n  \
+                     --automation-write-root <dir>    Allowed folder for automation writes\n  \
+                     --safe-gpu                       Start in CPU compatibility mode\n  \
+                     --in-window-menus                Draw menus inside the window bar (macOS)\n  \
+                     --version                        Print version and exit\n  \
+                     --help, -h                       Print this help and exit",
+                    talos_photoshop_engine::build_info::long_version()
+                );
+                return Ok(());
+            }
             Some("--control") => match args.next() {
                 Some(value) => match parse_control_port(&value.to_string_lossy(), "--control") {
                     Ok(port) => control_port = Some(port),
@@ -210,11 +255,28 @@ fn main() -> eframe::Result {
             Some("--control-token") => match args.next().map(std::ffi::OsString::into_string) {
                 Some(Ok(token)) => control_token = Some(token),
                 Some(Err(raw)) => control_arg_errors.push(format!("--control-token: value is not valid Unicode (`{}`)", raw.to_string_lossy())),
-                None => control_token = None,
+                None => control_arg_errors.push("--control-token: missing token value (expected `--control-token <64-hex>`)".to_string()),
             },
-            Some("--control-token-file") => control_token_file = args.next().map(std::path::PathBuf::from),
-            Some("--automation-read-root") => automation_read_root = args.next().map(std::path::PathBuf::from),
-            Some("--automation-write-root") => automation_write_root = args.next().map(std::path::PathBuf::from),
+            Some("--control-token-file") => {
+                if let Some(p) = next_path("--control-token-file", &mut args, &mut control_arg_errors) {
+                    control_token_file = Some(p);
+                }
+            }
+            Some("--automation-read-root") => {
+                if let Some(p) = next_path("--automation-read-root", &mut args, &mut control_arg_errors) {
+                    automation_read_root = Some(p);
+                }
+            }
+            Some("--automation-write-root") => {
+                if let Some(p) = next_path("--automation-write-root", &mut args, &mut control_arg_errors) {
+                    automation_write_root = Some(p);
+                }
+            }
+            #[cfg(windows)]
+            Some("--uxp-panel") => match args.next().and_then(|a| a.into_string().ok()) {
+                Some(key) if key.len() <= 512 && key.contains(':') => uxp_panel = Some(key),
+                _ => control_arg_errors.push("--uxp-panel requires a plug-in ID and panel ID separated by a colon".into()),
+            },
             Some("--safe-gpu") => safe_gpu = true,
             Some("--in-window-menus") => in_window_menus = true,
             Some("--version") => {
@@ -223,6 +285,7 @@ fn main() -> eframe::Result {
             }
             // Old macOS passes a process serial number when launched from Finder.
             Some(s) if s.starts_with("-psn_") => {}
+            Some(s) if s.starts_with("--") => control_arg_errors.push(format!("unknown option `{s}` (use `--help` or pass `--` before file names)")),
             Some(s) => files.push(s.to_owned()),
             None => unreadable_paths.push(a.to_string_lossy().into_owned()),
         }
@@ -475,6 +538,8 @@ fn main() -> eframe::Result {
                 // recovery-dialog choice may persist it (#3483).
                 let remember = gpu_startup::backend_to_remember(&plan);
                 app.on_started(move |app| {
+                    #[cfg(windows)]
+                    talos_photoshop_ui_egui::uxp_ui::start(app, uxp_panel.as_deref());
                     if let Some(s) = started_sentinel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
                         s.finish();
                     }

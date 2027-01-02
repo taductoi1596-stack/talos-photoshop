@@ -24,7 +24,8 @@ pub fn start(port: u16, token: String, ctx: egui::Context) -> Receiver<ControlRe
             return rx;
         }
     };
-    eprintln!("talos-photoshop: control server listening on 127.0.0.1:{port}");
+    let bound_port = listener.local_addr().map_or(port, |a| a.port());
+    eprintln!("talos-photoshop: control server listening on 127.0.0.1:{bound_port}");
     std::thread::spawn(move || {
         let limiter = ConnectionLimiter::new(MAX_CONNECTIONS);
         let token = Arc::new(token);

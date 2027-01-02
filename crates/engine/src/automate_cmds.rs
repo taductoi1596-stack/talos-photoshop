@@ -24,6 +24,8 @@ fn bad(cmd: &str, msg: impl Into<String>) -> EngineError {
     EngineError::BadParams { cmd: cmd.into(), msg: msg.into() }
 }
 
+mod jsx;
+
 /// Photoshop ExtendScript / UXP script suffixes — not PhotoCraft JSON or command lists.
 fn extendscript_ext(path: &str) -> Option<&str> {
     let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
@@ -35,7 +37,7 @@ fn extendscript_ext(path: &str) -> Option<&str> {
 
 fn reject_extendscript(cmd: &str, path: &str) -> Result<()> {
     match extendscript_ext(path) {
-        Some(_) => Err(bad(cmd, "Talos Photoshop scripts are JSON or command lists (one command.id {json} per line), not Photoshop ExtendScript (.js/.jsx)")),
+        Some(_) => Err(bad(cmd, "Unsupported script type. Choose a PhotoCraft JSON or text script, or basic active-layer .jsx commands.")),
         None => Ok(()),
     }
 }
@@ -143,6 +145,10 @@ fn run_steps(s: &mut Session, steps: &[(String, Value)]) -> Vec<Value> {
 /// File › Scripts › Browse…: run a script file on the session.
 fn browse(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.scripts.browse";
+    let source = p.get("path").or_else(|| p.get("name")).and_then(Value::as_str);
+    if source.and_then(extendscript_ext).is_some_and(|ext| ext.eq_ignore_ascii_case("jsx")) {
+        return jsx::run(s, p);
+    }
     if let Some(path) = p.get("path").and_then(Value::as_str) {
         reject_extendscript(cmd, path)?;
     }
@@ -582,7 +588,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "file.scripts.browse",
             "Browse…",
             &["File", "Scripts"],
-            r##"{"path":script file | "script":text | "steps":[[id,params]…]} (JSON action, or one `command.id {json}` per line) → {steps, ok, results}"##,
+            r##"{"path":script file | "script":text | "steps":[[id,params]…]} (JSON action, one `command.id {json}` per line, or basic active-layer JSX with a .jsx path or name) → {steps, ok, results}"##,
             |_| Ok(()),
             browse
         ),

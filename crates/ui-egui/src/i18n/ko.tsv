@@ -3509,3 +3509,9 @@ curves	Smooth	매끄럽게
 	Sync Linked	연결 항목 동기화
 	Always Use CPU	항상 CPU 사용
 	Use CPU This Session	이번 세션만 CPU 사용
+	Plugins	플러그인
+	Manage UXP Plug-ins…	UXP 플러그인 관리…
+	Open Plug-ins Folder	플러그인 폴더 열기
+	Rescan Plug-ins	플러그인 다시 검색
+	Disabled UXP plug-ins	비활성화된 UXP 플러그인
+	UXP folder	UXP 폴더

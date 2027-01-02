@@ -24,6 +24,7 @@ mod apply;
 pub mod manifest;
 pub mod registry;
 mod runtime;
+pub mod uxp;
 
 pub use apply::format_code;
 pub use manifest::{Area, Kind, Manifest, ParamSpec};

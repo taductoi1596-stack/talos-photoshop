@@ -777,6 +777,9 @@ impl GuidesGridAndSlices {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct PlugIns {
+    /// Additional UXP packages are independent of the WebAssembly plug-in directory.
+    pub uxp_folder: String,
+    pub disabled_uxp: Vec<String>,
     /// Load the WebAssembly plug-ins (`*.wasm`) in `additional_plugins_folder` (native only).
     pub use_additional_plugins_folder: bool,
     pub additional_plugins_folder: String,
@@ -788,6 +791,8 @@ pub struct PlugIns {
 impl Default for PlugIns {
     fn default() -> Self {
         Self {
+            uxp_folder: String::new(),
+            disabled_uxp: Vec::new(),
             use_additional_plugins_folder: false,
             additional_plugins_folder: String::new(),
             show_extension_panels: true,

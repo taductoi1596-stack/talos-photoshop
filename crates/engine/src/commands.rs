@@ -260,6 +260,29 @@ pub(crate) fn color_param(p: &Value, key: &str, default: [f32; 4]) -> [f32; 4] {
         _ => default,
     }
 }
+
+/// Strictly parse an optional colour parameter: absent/`null` keeps `default`; otherwise require
+/// `"#rrggbb"`/`"#rrggbbaa"` or 3–4 finite channels in `0.0..=1.0`.
+pub(crate) fn checked_color_param(cmd: &str, p: &Value, key: &str, default: [f32; 4]) -> Result<[f32; 4]> {
+    let Some(v) = p.get(key).filter(|v| !v.is_null()) else {
+        return Ok(default);
+    };
+    match v {
+        Value::String(s) => parse_hex(s).ok_or_else(|| bad(cmd, format!("`{key}` must be \"#rrggbb\" or \"#rrggbbaa\""))),
+        Value::Array(a) if (3..=4).contains(&a.len()) => {
+            let channel = |i: usize| a.get(i).and_then(Value::as_f64).filter(|n| n.is_finite() && (0.0..=1.0).contains(n)).map(|n| n as f32);
+            let (Some(r), Some(g), Some(b)) = (channel(0), channel(1), channel(2)) else {
+                return Err(bad(cmd, format!("`{key}` RGB components must be finite numbers within 0..=1")));
+            };
+            let alpha = match a.get(3) {
+                Some(_) => channel(3).ok_or_else(|| bad(cmd, format!("`{key}` alpha must be a finite number within 0..=1")))?,
+                None => 1.0,
+            };
+            Ok([r, g, b, alpha])
+        }
+        _ => Err(bad(cmd, format!("`{key}` must be \"#rrggbb\" or [r, g, b, a?] (0..=1)"))),
+    }
+}
 pub(crate) fn parse_hex(s: &str) -> Option<[f32; 4]> {
     let s = s.trim_start_matches('#');
     let b = |i: usize| u8::from_str_radix(s.get(i..i + 2)?, 16).ok().map(|v| v as f32 / 255.0);
@@ -946,7 +969,7 @@ fn build() -> Vec<CommandSpec> {
             r##"{"color":"#rrggbb"=foreground,"path":"work"|saved path name|{…path}? (the active path: becomes the vector mask, making a shape; else the selection is the layer mask)}"##,
             has_doc,
             |s, p| {
-                let c = color_param(p, "color", s.tools.foreground);
+                let c = checked_color_param("layer.newFillLayer.solidColor", p, "color", s.tools.foreground)?;
                 let id = s.edit("New Color Fill Layer", |doc, active| {
                     let fill = Fill::Solid(Color::rgba(c[0], c[1], c[2], c[3])).in_mode(doc.mode);
                     let mut l = Layer::new(doc.next_layer_name("Color Fill"), LayerContent::Fill(fill));
@@ -966,8 +989,8 @@ fn build() -> Vec<CommandSpec> {
             r##"{"from":"#rrggbb","to":"#rrggbb","angle":deg=90,"style":"linear|radial|angle|reflected|diamond","reverse":bool,"path":"work"|saved path name|{…path}? (the active path: becomes the vector mask; else the selection is the layer mask)}"##,
             has_doc,
             |s, p| {
-                let a = color_param(p, "from", s.tools.foreground);
-                let b = color_param(p, "to", s.tools.background);
+                let a = checked_color_param("layer.newFillLayer.gradient", p, "from", s.tools.foreground)?;
+                let b = checked_color_param("layer.newFillLayer.gradient", p, "to", s.tools.background)?;
                 let angle = f32_or(p, "angle", 90.0);
                 let style = crate::layer_style::gradient_style(p.get("style").and_then(Value::as_str).unwrap_or("linear"));
                 let reverse = p.get("reverse").and_then(Value::as_bool).unwrap_or(false);
@@ -1098,8 +1121,10 @@ fn build() -> Vec<CommandSpec> {
                     }
                 };
                 let (fg_cmyk, bg_cmyk) = (cmyk("foregroundCmyk")?, cmyk("backgroundCmyk")?);
-                s.tools.foreground = color_param(p, "foreground", s.tools.foreground);
-                s.tools.background = color_param(p, "background", s.tools.background);
+                let fg = checked_color_param("tools.setColors", p, "foreground", s.tools.foreground)?;
+                let bg = checked_color_param("tools.setColors", p, "background", s.tools.background)?;
+                s.tools.foreground = fg;
+                s.tools.background = bg;
                 if let Some(k) = fg_cmyk {
                     let [r, g, b, _] = s.tools.foreground;
                     s.tools.remember_cmyk([r, g, b], k);
@@ -1450,6 +1475,7 @@ fn build() -> Vec<CommandSpec> {
     v.extend(crate::rasterize_style_cmds::specs());
     v.extend(crate::variables_cmds::specs());
     v.extend(crate::plugin_cmds::specs());
+    v.extend(crate::uxp_cmds::specs());
     v.extend(crate::group_view_cmds::specs());
     v.extend(crate::fx_view_cmds::specs());
     v.extend(crate::fx_visibility_cmds::specs());

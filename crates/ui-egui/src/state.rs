@@ -1129,6 +1129,13 @@ pub struct ColorPanelState {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct UiState {
+    #[serde(default, skip_deserializing)]
+    pub uxp_manager: bool,
+    #[serde(default, skip_deserializing)]
+    pub uxp_panels: Vec<String>,
+    /// Panel appearance can follow the editor or use a light/dark override.
+    #[serde(default)]
+    pub uxp_dark: Option<bool>,
     pub tool: Tool,
     /// The last tool used in each shortcut group (the tools sharing a key, [`Tool::key`]), at most
     /// one per group: the group's key brings it back, as in Photoshop (#2608).
@@ -1381,6 +1388,9 @@ pub struct UiState {
 impl Default for UiState {
     fn default() -> Self {
         Self {
+            uxp_manager: false,
+            uxp_panels: Vec::new(),
+            uxp_dark: None,
             tool: Tool::Brush,
             group_tools: Vec::new(),
             spring: None,

@@ -616,3 +616,37 @@ fn cs2_plld_only_smart_object_saves_its_new_transform() {
     }
     assert!(talos_photoshop_engine::smart_cmds::contents_of(&again, talos_photoshop_doc::LayerId(aid)).is_ok(), "the contents are available");
 }
+
+#[test]
+fn fixed_filter_stack_survives_psd_and_psb_at_all_depths() {
+    let commands = [
+        "filter.blur.blur",
+        "filter.blur.blurMore",
+        "filter.sharpen.sharpen",
+        "filter.sharpen.sharpenMore",
+        "filter.sharpen.sharpenEdges",
+        "filter.noise.despeckle",
+    ];
+    for depth in [8, 16, 32] {
+        let mut s = session(depth);
+        s.execute("layer.smartObjects.convertToSmartObject", json!({})).unwrap();
+        for cmd in commands {
+            s.execute(cmd, json!({})).unwrap();
+        }
+        s.execute("layer.smartFilter.blendingOptions", json!({"opacity":0.5,"blend":"screen"})).unwrap();
+        let doc = &s.active().unwrap().doc;
+        let before = smart(doc).1;
+        assert_eq!(before.smart_filters.len(), commands.len());
+        for ext in ["psd", "psb"] {
+            let out = talos_photoshop_io::export(doc, ext, &Default::default()).unwrap();
+            assert!(structure_errors(&out.bytes).is_empty());
+            keep(&format!("retouch-{depth}.{ext}"), &out.bytes);
+            let back = talos_photoshop_io::import(&format!("test.{ext}"), &out.bytes).unwrap().document;
+            let after = smart(&back).1;
+            assert_eq!(after.smart_filters.len(), commands.len(), "{depth}/{ext} {:?}", out.warnings);
+            for (a, b) in after.smart_filters.iter().zip(&before.smart_filters) {
+                assert_eq!((&a.command, a.blend, a.opacity, a.visible), (&b.command, b.blend, b.opacity, b.visible));
+            }
+        }
+    }
+}

@@ -3087,9 +3087,9 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
             ui.vertical(|ui| {
                 let (new_r, new_resp) = ui.allocate_exact_size(egui::vec2(146.0, 32.0), Sense::click());
                 ui.painter().rect_filled(new_r, 16.0, if new_resp.hovered() { hp.primary_blue_hover } else { hp.primary_blue });
-                let new_g = ui.painter().layout_no_wrap("New document".into(), crate::theme::semibold(12.5), Color32::WHITE);
+                let new_g = ui.painter().layout_no_wrap(crate::i18n::t("New document").into(), crate::theme::semibold(12.5), Color32::WHITE);
                 ui.painter().galley(egui::pos2(new_r.center().x - new_g.size().x * 0.5, new_r.center().y - new_g.size().y * 0.5), new_g, Color32::WHITE);
-                new_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "New document"));
+                new_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, crate::i18n::t("New document")));
                 if new_resp.on_hover_text(&new_label).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     trigger_new_dialog = true;
                 }
@@ -3099,9 +3099,9 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                 if open_resp.hovered() {
                     ui.painter().rect_filled(open_r, 14.0, t.hover);
                 }
-                let open_g = ui.painter().layout_no_wrap("Open".into(), crate::theme::semibold(12.5), hp.text_primary);
+                let open_g = ui.painter().layout_no_wrap(crate::i18n::t("Open").into(), crate::theme::semibold(12.5), hp.text_primary);
                 ui.painter().galley(egui::pos2(open_r.center().x - open_g.size().x * 0.5, open_r.center().y - open_g.size().y * 0.5), open_g, hp.text_primary);
-                open_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Open"));
+                open_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, crate::i18n::t("Open")));
                 if open_resp.on_hover_text(&open_label).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     trigger_open_dialog = true;
                 }
@@ -3124,9 +3124,10 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                 ];
 
                 for &(key, icon_name, label, section) in nav_items {
+                    let label = crate::i18n::t(label);
                     if let Some(sec) = section {
                         ui.add_space(8.0);
-                        ui.label(egui::RichText::new(sec).size(10.0).color(hp.text_muted));
+                        ui.label(egui::RichText::new(crate::i18n::t(sec)).size(10.0).color(hp.text_muted));
                         ui.add_space(2.0);
                     }
                     let active = app.ui.chrome.home_nav == key;
@@ -3168,7 +3169,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                 ui.horizontal(|ui| {
                     let (ic, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), Sense::hover());
                     crate::icons::paint(ui, ic, "cloud", 12.0, hp.text_secondary);
-                    ui.label(egui::RichText::new("Connected · AI Ready").size(11.0).color(hp.text_muted));
+                    ui.label(egui::RichText::new(crate::i18n::t("Connected · AI Ready")).size(11.0).color(hp.text_muted));
                 });
             });
         });
@@ -3201,9 +3202,9 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
             // Centered Greeting header + right-aligned Hide suggestions toggle
             ui.horizontal(|ui| {
                 let toggle_lbl = if app.ui.chrome.home_hide_suggestions {
-                    "Show suggestions"
+                    crate::i18n::t("Show suggestions")
                 } else {
-                    "Hide suggestions"
+                    crate::i18n::t("Hide suggestions")
                 };
                 let right_w = 126.0;
                 let center_avail = (content_w - right_w * 2.0).max(200.0);
@@ -3281,6 +3282,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                                 (2, "grid-2x2", "Ideate with Boards", true),
                             ];
                             for &(idx, ic_name, lbl, has_dot) in tabs {
+                                let lbl = crate::i18n::t(lbl);
                                 let on = app.ui.chrome.home_prompt_tab == idx;
                                 let fg = if on { hp.text_primary } else { hp.text_secondary };
                                 let g = ui.painter().layout_no_wrap(
@@ -3345,7 +3347,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                                     crate::icons::paint(ui, ic_r, "image", 20.0, hp.text_primary);
                                     let up_text = match &app.ui.chrome.home_upload_path {
                                         Some(p) => crate::file_open::display_name(p),
-                                        None => "Upload image".into(),
+                                        None => crate::i18n::t("Upload image").into(),
                                     };
                                     let up_g = crate::tab_strip::elided(
                                         ui,
@@ -3359,9 +3361,9 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                                         up_g,
                                         hp.text_primary,
                                     );
-                                    up_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Upload image"));
+                                    up_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, crate::i18n::t("Upload image")));
                                     if up_resp
-                                        .on_hover_text("Attach an image to edit with your prompt")
+                                        .on_hover_text(crate::i18n::t("Attach an image to edit with your prompt"))
                                         .on_hover_cursor(egui::CursorIcon::PointingHand)
                                         .clicked()
                                     {
@@ -3380,7 +3382,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                                             _ => "Describe what you want to create or edit. For example, 'change to golden hour lighting,' or 'give it a vintage instant print look.'",
                                         };
                                         let te = egui::TextEdit::multiline(&mut app.ui.chrome.home_prompt)
-                                            .hint_text(hint)
+                                            .hint_text(crate::i18n::t(hint))
                                             .desired_rows(3)
                                             .desired_width(right_w)
                                             .frame(egui::Frame::NONE);
@@ -3391,7 +3393,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
 
                                         ui.horizontal(|ui| {
                                             let active_model_lbl = app.ui.contextual_taskbar.active_model_short_label();
-                                            let model_text = format!("Model: {active_model_lbl}");
+                                            let model_text = format!("{} · {active_model_lbl}", crate::i18n::t("Model"));
                                             let mg = ui.painter().layout_no_wrap(
                                                 model_text.clone(),
                                                 egui::FontId::proportional(10.5),
@@ -3430,7 +3432,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                                             let gic = Rect::from_center_size(egui::pos2(gr.left() + 19.0, gr.center().y), egui::vec2(13.0, 13.0));
                                             crate::icons::paint(ui, gic, "sparkles", 12.0, Color32::WHITE);
                                             let gg = ui.painter().layout_no_wrap(
-                                                "Generate".into(),
+                                                crate::i18n::t("Generate").into(),
                                                 crate::theme::semibold(12.0),
                                                 Color32::WHITE,
                                             );
@@ -3439,7 +3441,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                                                 gg,
                                                 Color32::WHITE,
                                             );
-                                            gresp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Generate"));
+                                            gresp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, crate::i18n::t("Generate")));
                                             if gresp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() || ctrl_enter {
                                                 let p = if app.ui.chrome.home_prompt.trim().is_empty() {
                                                     "Cinematic golden hour studio scene with rich natural lighting".to_string()
@@ -3458,7 +3460,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
 
                         // "Try a sample:" quick prompt pills
                         ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new("Try a sample:").size(11.5).color(hp.text_secondary));
+                            ui.label(egui::RichText::new(crate::i18n::t("Try a sample:")).size(11.5).color(hp.text_secondary));
                             ui.spacing_mut().item_spacing.x = 8.0;
                             let samples: &[(&str, &str)] = &[
                                 (
@@ -3477,6 +3479,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                             let avail = ui.available_width().max(180.0);
                             let chip_w = ((avail - 16.0) / 3.0).clamp(110.0, 260.0);
                             for (idx, &(title, full_prompt)) in samples.iter().enumerate() {
+                                let title = crate::i18n::t(title);
                                 let (cr, cresp) = ui.allocate_exact_size(egui::vec2(chip_w, 38.0), Sense::click());
                                 ui.painter().rect_filled(cr, 6.0, if cresp.hovered() { hp.card_hover } else { hp.card_bg });
                                 ui.painter().rect_stroke(
@@ -3508,7 +3511,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                 ui.add_space(14.0);
 
                 // Featured 3-card row
-                ui.label(egui::RichText::new("Featured").font(crate::theme::semibold(13.5)).color(hp.text_primary));
+                ui.label(egui::RichText::new(crate::i18n::t("Featured")).font(crate::theme::semibold(13.5)).color(hp.text_primary));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 12.0;
@@ -3519,6 +3522,8 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                         ("WHAT'S NEW", "Generative Restyle", "restyle"),
                     ];
                     for (idx, &(tag, title, action_id)) in featured.iter().enumerate() {
+                        let tag = crate::i18n::t(tag);
+                        let title = crate::i18n::t(title);
                         let (fr, fresp) = ui.allocate_exact_size(egui::vec2(card_w, 72.0), Sense::click());
                         ui.painter().rect_filled(fr, 8.0, if fresp.hovered() { hp.card_hover } else { hp.card_bg });
                         ui.painter().rect_stroke(
@@ -3540,7 +3545,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                         let tag_g = crate::tab_strip::elided(ui, tag, egui::FontId::proportional(9.5), hp.text_muted, max_tw);
                         let tit_g = crate::tab_strip::elided(ui, title, crate::theme::semibold(12.0), hp.text_primary, max_tw);
                         let try_col = if fresp.hovered() { hp.primary_blue_hover } else { hp.text_secondary };
-                        let try_g = ui.painter().layout_no_wrap("Try it now".into(), crate::theme::semibold(11.0), try_col);
+                        let try_g = ui.painter().layout_no_wrap(crate::i18n::t("Try it now").into(), crate::theme::semibold(11.0), try_col);
                         ui.painter().galley(egui::pos2(tx, fr.top() + 9.0), tag_g, hp.text_muted);
                         ui.painter().galley(egui::pos2(tx, fr.top() + 23.0), tit_g, hp.text_primary);
                         ui.painter().galley(egui::pos2(tx, fr.bottom() - 19.0), try_g, try_col);
@@ -3559,6 +3564,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                 ui.label(egui::RichText::new(tl!("Recent")).font(crate::theme::semibold(13.5)).color(hp.text_primary));
                 ui.add_space(12.0);
                 for (tab_idx, ic_name, lbl) in [(0u8, "file", "Your files"), (1u8, "clock", "Generation history")] {
+                    let lbl = crate::i18n::t(lbl);
                     let on = app.ui.chrome.home_recent_tab == tab_idx;
                     let fg = if on { hp.text_primary } else { hp.text_secondary };
                     let g = ui.painter().layout_no_wrap(
@@ -3590,7 +3596,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
 
                 let view_w = 96.0;
                 ui.add_space((ui.available_width() - view_w).max(0.0));
-                let vbtn = egui::Button::new(egui::RichText::new("View all files").size(11.0).color(hp.text_primary))
+                let vbtn = egui::Button::new(egui::RichText::new(crate::i18n::t("View all files")).size(11.0).color(hp.text_primary))
                     .fill(Color32::TRANSPARENT)
                     .stroke(egui::Stroke::new(1.0, hp.card_border))
                     .corner_radius(12.0)
@@ -3605,7 +3611,7 @@ fn start_screen(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
             if app.ui.chrome.home_recent_tab == 1 {
                 if app.ui.chrome.generation_history.is_empty() {
                     ui.label(
-                        egui::RichText::new("No AI generations in this session yet — enter a prompt above and click Generate.")
+                        egui::RichText::new(crate::i18n::t("No AI generations in this session yet — enter a prompt above and click Generate."))
                             .size(12.0)
                             .color(hp.text_muted),
                     );

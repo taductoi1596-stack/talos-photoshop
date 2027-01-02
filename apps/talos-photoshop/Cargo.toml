@@ -27,8 +27,6 @@ talos-photoshop-io = { workspace = true }
 talos-photoshop-format = { workspace = true }
 talos-photoshop-automation = { workspace = true }
 talos-photoshop-ui-egui = { workspace = true }
-# Pen tablet pressure/tilt on macOS and X11 (the workspace's one isolated unsafe helper crate).
-talos-photoshop-tablet = { workspace = true }
 eframe = { workspace = true, features = ["wgpu", "accesskit", "wayland", "x11", "persistence"] }
 egui = { workspace = true }
 serde_json = { workspace = true }
@@ -40,6 +38,13 @@ arboard = { version = "3.6", features = ["wayland-data-control"] }
 open = "5"
 # Reads the saved window layout (eframe persistence) to drop values that would abort startup.
 ron = "0.12"
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+# Pen tablet pressure/tilt on macOS and X11 (the workspace's one isolated unsafe helper crate).
+talos-photoshop-tablet = { workspace = true }
+
+[dev-dependencies]
+talos-photoshop-tablet = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Safe CoreGraphics bindings, compatible with the existing macOS 11 deployment target.
@@ -87,6 +92,14 @@ winit = { version = "=0.30.13", default-features = false, features = ["x11"] }
 [target.'cfg(target_os = "windows")'.dependencies]
 # Safe Windows screen-capture bindings; Linux uses the pure-Rust X11 client/portal.
 xcap = "=0.9.8"
+# UXP interpreter runs only in a resource-limited child process.
+boa_engine = { version = "0.22", default-features = false, features = ["annex-b"] }
+win32job = "2.1"
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+sha2 = "0.10.9"
+base64 = "0.22"
+tl = "0.7.8"
+talos-photoshop-plugins = { workspace = true }
 winsafe = { version = "=0.0.29", default-features = false, features = ["user"] }
 
 # tests/mac_menu_appkit.rs: reads AppKit's menu bar back and sends it real key events.

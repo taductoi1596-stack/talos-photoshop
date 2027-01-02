@@ -271,7 +271,8 @@ pub fn authorize_engine_command(id: &str, params: &Value) -> Result<(), Automati
             | "layer.smartObjects.convertToLayers"
             | "layer.smartObjects.saveContents"
     );
-    if (id.starts_with("layer.smartObjects.") && !in_memory_smart_command)
+    if id.starts_with("uxp.")
+        || (id.starts_with("layer.smartObjects.") && !in_memory_smart_command)
         || matches!(
             id,
             "pattern.import"
@@ -776,6 +777,9 @@ mod tests {
             ("plugin.install", serde_json::json!({"path": "/outside/plugin.wasm"})),
             ("plugin.reload", serde_json::json!({"path": "/outside/plugins"})),
             ("plugin.reload", serde_json::json!({})),
+            ("uxp.scan", serde_json::json!({"path": "/outside/plugins"})),
+            ("uxp.panel.example:demo", serde_json::json!({})),
+            ("uxp.enable", serde_json::json!({"id":"example"})),
             ("plugin.install", serde_json::json!({"path": " "})),
             ("swatches.import", serde_json::json!({"path": "/outside/set.aco"})),
             ("swatches.export", serde_json::json!({"path": "/outside/set.ase"})),

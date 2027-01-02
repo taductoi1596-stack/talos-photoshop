@@ -223,6 +223,8 @@ mod tile_overlay;
 mod timeline_ui;
 mod titlebar;
 pub mod upscale_ui;
+#[cfg(windows)]
+pub mod uxp_ui;
 pub use titlebar::{Caption, CaptionFamily, CaptionIcon, CaptionIcons, CaptionStyle, RenderIconFn};
 pub mod tone;
 mod tool_cursor;
@@ -596,6 +598,8 @@ pub struct TalosPhotoshopApp {
     pub(crate) remove_trail: Option<stroke_trail::Trail>,
     /// The open menus' items, reused between frames (`menus::ItemCache`).
     pub(crate) menu_cache: Option<menus::ItemCache>,
+    #[cfg(windows)]
+    pub(crate) uxp_host: uxp_ui::Host,
     /// Move tool drag shown live (`move_ui`).
     pub(crate) move_preview: Option<move_ui::MovePreview>,
     /// Move tool › Show Highlight on Rollover: the last hover answer (`move_hover`).
@@ -860,6 +864,8 @@ impl TalosPhotoshopApp {
             remove_pending_doc: None,
             remove_trail: None,
             menu_cache: None,
+            #[cfg(windows)]
+            uxp_host: Default::default(),
             move_preview: None,
             move_hover: None,
             object_finder: None,
@@ -2070,6 +2076,8 @@ impl eframe::App for TalosPhotoshopApp {
         analysis_ui::windows(self, &ctx);
         timeline_ui::windows(self, &ctx);
         libraries_ui::window(self, &ctx);
+        #[cfg(windows)]
+        uxp_ui::show(self, &ctx);
         workspace_ui::windows(self, &ctx);
         palette::show(self, &ctx);
         dialogs::show(self, &ctx);

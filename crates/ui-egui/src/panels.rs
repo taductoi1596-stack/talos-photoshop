@@ -181,8 +181,7 @@ pub fn toolbar(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
             let ctx = ui.ctx().clone();
             let footer = (if t.pro { 8.0 } else { 14.0 })
                 + chips_height(t.pro, t.round_chips, t.round_chips && double)
-                + if t.pro { 8.0 + if double { bx } else { bx * 2.0 + 3.0 } } else { 0.0 }
-                + 6.0;
+                + if t.pro { 8.0 + if double { bx } else { bx * 2.0 + 3.0 } + 12.0 } else { 6.0 };
             // As tall as the tools, so the colour chips sit right under them (Photoshop); a column
             // taller than the window scrolls and keeps the chips at the bottom.
             egui::ScrollArea::vertical()
@@ -715,21 +714,21 @@ pub fn title_bar(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                         let share_btn = ui
                             .add_enabled(
                                 has_doc,
-                                egui::Button::new(egui::RichText::new("Share").size(11.5).strong().color(egui::Color32::WHITE))
+                                egui::Button::new(egui::RichText::new(crate::i18n::t("Share")).size(11.5).strong().color(egui::Color32::WHITE))
                                     .fill(t.accent)
                                     .corner_radius(10.0)
                                     .min_size(vec2(58.0, 22.0)),
                             )
-                            .on_hover_text("Export / Quick Share (File › Export › Export As…)");
+                            .on_hover_text(crate::i18n::t("Export / Quick Share (File › Export › Export As…)"));
                         if share_btn.clicked() {
                             pending_bar_cmd = Some("file.export.exportAs");
                         }
                         share_btn.context_menu(|ui| {
-                            if ui.button("Export As…").clicked() {
+                            if ui.button(tl!("Export As…")).clicked() {
                                 pending_bar_cmd = Some("file.export.exportAs");
                                 ui.close();
                             }
-                            if ui.button("Quick Export as PNG").clicked() {
+                            if ui.button(tl!("Quick Export as PNG")).clicked() {
                                 pending_bar_cmd = Some("file.export.quickExportAsPng");
                                 ui.close();
                             }
@@ -812,11 +811,14 @@ pub fn title_bar(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                     }
                     if show_ps2027_bar && has_doc && ui.available_width() >= 110.0 {
                         let qc = app.ui.view.quick_compare;
-                        let qc_btn =
-                            egui::Button::new(egui::RichText::new("Before | After").size(11.0).color(if qc { egui::Color32::WHITE } else { t.text_dim }))
-                                .fill(if qc { t.accent } else { t.field })
-                                .corner_radius(8.0);
-                        if ui.add(qc_btn).on_hover_text("Quick Compare split-screen Before | After").clicked() {
+                        let qc_btn = egui::Button::new(egui::RichText::new(crate::i18n::t("Before | After")).size(11.0).color(if qc {
+                            egui::Color32::WHITE
+                        } else {
+                            t.text_dim
+                        }))
+                        .fill(if qc { t.accent } else { t.field })
+                        .corner_radius(8.0);
+                        if ui.add(qc_btn).on_hover_text(crate::i18n::t("Quick Compare split-screen Before | After")).clicked() {
                             app.ui.view.quick_compare = !qc;
                         }
                     }
@@ -1096,6 +1098,7 @@ pub fn options_bar(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                         ui.add_space(4.0);
                         // Photoshop 2027 Segmented Editor Switcher: [✨ AI Assisted | ⊞ Pro Editor]
                         for (want_ai, ic_name, lbl) in [(true, "sparkles", "AI Assisted"), (false, "panels-top-left", "Pro Editor")] {
+                            let lbl=crate::i18n::t(lbl);
                             let active = app.ui.chrome.ai_assisted_mode == want_ai;
                             let fg = if active { t.text } else { t.text_dim };
                             let gal = ui.painter().layout_no_wrap(
@@ -1930,9 +1933,10 @@ pub fn status_bar(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
                         }
                         ui.add_space(4.0);
                         let qc = app.ui.view.quick_compare;
-                        let qc_btn = egui::Button::new(RichText::new("Before | After").size(11.0).color(if qc { egui::Color32::WHITE } else { t.text }))
-                            .fill(if qc { t.accent } else { t.field })
-                            .corner_radius(6.0);
+                        let qc_btn =
+                            egui::Button::new(RichText::new(crate::i18n::t("Before | After")).size(11.0).color(if qc { egui::Color32::WHITE } else { t.text }))
+                                .fill(if qc { t.accent } else { t.field })
+                                .corner_radius(6.0);
                         if ui.add_sized(vec2(88.0, control_h), qc_btn).clicked() {
                             app.ui.view.quick_compare = !qc;
                         }
@@ -6268,6 +6272,18 @@ mod compact_visual_regressions {
             let last = harness.get_by_label("Zoom Tool  (Z)").rect();
             let swap = harness.get_by_label("Swap colours (X)").rect();
             assert!(swap.top() - last.bottom() < 80.0, "{kind:?}: the chips {swap:?} sit far below the last tool {last:?}");
+        }
+    }
+
+    #[test]
+    fn pro_toolbar_footer_buttons_never_clip_below_viewport() {
+        for kind in [theme::ThemeKind::Pro, theme::ThemeKind::ProMedium] {
+            for height in [360.0_f32, 760.0, 900.0] {
+                let harness = toolbar_harness_sized(kind, 1.0, height);
+                let qm = harness.get_by_label("Edit in Quick Mask Mode  (Q)").rect();
+                let sm = harness.get_by_label("Change Screen Mode  (F)").rect();
+                assert!(qm.bottom() <= height && sm.bottom() <= height, "{kind:?} height={height}: qm={qm:?} sm={sm:?}");
+            }
         }
     }
 

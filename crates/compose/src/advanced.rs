@@ -56,6 +56,11 @@ impl Scope {
     }
 }
 
+#[inline]
+fn channel(v: f32) -> f32 {
+    if crate::psblend::hdr_active() { v } else { v.clamp(0.0, 1.0) }
+}
+
 /// Premultiplied linear interpolation between two straight-alpha pixels.
 #[inline]
 fn mix(a: [f32; 4], b: [f32; 4], k: f32) -> [f32; 4] {
@@ -63,7 +68,7 @@ fn mix(a: [f32; 4], b: [f32; 4], k: f32) -> [f32; 4] {
     if alpha <= 0.0 {
         return [0.0; 4];
     }
-    let c = |c: usize| ((a[c] * a[3] + (b[c] * b[3] - a[c] * a[3]) * k) / alpha).clamp(0.0, 1.0);
+    let c = |c: usize| channel((a[c] * a[3] + (b[c] * b[3] - a[c] * a[3]) * k) / alpha);
     [c(0), c(1), c(2), alpha.min(1.0)]
 }
 
@@ -152,8 +157,12 @@ pub(crate) fn knockout(layer: &Layer, backdrop: &mut Buffer, target: &Buffer, cl
         draw(backdrop);
         return;
     }
-    let before = backdrop.clone();
+    // Save just the premultiplied difference B - B' while both pixels are
+    // available. At full opacity no correction (and no backup tile) is needed.
+    let rest = 1.0 - layer.opacity.clamp(0.0, 1.0);
+    let mut delta = (rest > 0.0).then(|| Vec::with_capacity(shape.len()));
     for ((p, t), k) in backdrop.px.iter_mut().zip(&target.px).zip(&shape) {
+        let b = *p;
         if *k > 0.0 {
             let a = p[3];
             *p = mix(*p, *t, k.min(1.0));
@@ -161,22 +170,23 @@ pub(crate) fn knockout(layer: &Layer, backdrop: &mut Buffer, target: &Buffer, cl
                 p[3] = p[3].min(a);
             }
         }
+        if let Some(v) = &mut delta {
+            v.push([b[0] * b[3] - p[0] * p[3], b[1] * b[3] - p[1] * p[3], b[2] * b[3] - p[2] * p[3], b[3] - p[3]]);
+        }
     }
-    let knocked = (layer.opacity < 1.0).then(|| backdrop.clone());
     draw(backdrop);
-    let Some(knocked) = knocked else { return };
-    let rest = 1.0 - layer.opacity.clamp(0.0, 1.0);
-    for (((p, b), k), s) in backdrop.px.iter_mut().zip(&before.px).zip(&knocked.px).zip(&shape) {
+    let Some(delta) = delta else { return };
+    for ((p, diff), s) in backdrop.px.iter_mut().zip(delta).zip(&shape) {
         if *s <= 0.0 {
             continue;
         }
         let mut pm = [p[0] * p[3], p[1] * p[3], p[2] * p[3], p[3]];
         for c in 0..3 {
-            pm[c] += rest * (b[c] * b[3] - k[c] * k[3]);
+            pm[c] += rest * diff[c];
         }
-        pm[3] += rest * (b[3] - k[3]);
+        pm[3] += rest * diff[3];
         let a = pm[3].clamp(0.0, 1.0);
-        *p = if a > 0.0 { [(pm[0] / a).clamp(0.0, 1.0), (pm[1] / a).clamp(0.0, 1.0), (pm[2] / a).clamp(0.0, 1.0), a] } else { [0.0; 4] };
+        *p = if a > 0.0 { [channel(pm[0] / a), channel(pm[1] / a), channel(pm[2] / a), a] } else { [0.0; 4] };
     }
 }
 

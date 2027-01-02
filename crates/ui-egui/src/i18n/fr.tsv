@@ -3339,3 +3339,9 @@ curves	Smooth	Lisser
 	Taper	Effilement
 	Always Use CPU	Toujours utiliser le CPU
 	Use CPU This Session	Utiliser le CPU pour cette session
+	Plugins	Modules externes
+	Manage UXP Plug-ins…	Gérer les modules UXP…
+	Open Plug-ins Folder	Ouvrir le dossier des modules
+	Rescan Plug-ins	Rechercher les modules
+	Disabled UXP plug-ins	Modules UXP désactivés
+	UXP folder	Dossier UXP

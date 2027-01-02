@@ -237,7 +237,10 @@ pub fn status_bar_pro(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui) {
     widgets::vline(ui, 16.0);
     ui.add_space(6.0);
     let compare_on = app.ui.view.quick_compare;
-    if widgets::pill_tab(ui, "Before | After", compare_on).on_hover_text("Toggle split-screen Quick Compare on canvas").clicked() {
+    if widgets::pill_tab(ui, crate::i18n::t("Before | After"), compare_on)
+        .on_hover_text(crate::i18n::t("Toggle split-screen Quick Compare on canvas"))
+        .clicked()
+    {
         app.ui.view.quick_compare = !app.ui.view.quick_compare;
     }
     status_message(app, ui, &t);

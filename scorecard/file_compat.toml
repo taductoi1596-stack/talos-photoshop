@@ -17,7 +17,7 @@ id = "FILE-215-2"
 target = "Smart Filters survive PSD save and re-open (filterFX descriptor read and written)"
 status = "partial"
 issue = 215
-note = "smart_map.rs: 19 filters (including Crystallize, Pointillize, Color Halftone, Facet, Fragment) plus Filter Gallery, Displace, and a verified Camera Raw subset mapped both ways, others kept verbatim, mask in FEid; io tests/smart_corpus.rs. PhotoCraft-only filters (Twirl, Liquify…) and unmapped Camera Raw settings are left out of filterFX with a warning"
+note = "smart_map.rs: 25 filters (including Blur, Blur More, Sharpen, Sharpen More, Sharpen Edges, Despeckle, Crystallize, Pointillize, Color Halftone, Facet, Fragment) plus Filter Gallery, Displace, and a verified Camera Raw subset mapped both ways, others kept verbatim, mask in FEid; io tests/smart_corpus.rs. PhotoCraft-only filters (Twirl, Liquify…) and unmapped Camera Raw settings are left out of filterFX with a warning"
 
 [[item]]
 id = "FILE-215-3"
@@ -80,7 +80,7 @@ id = "FILE-215-11"
 target = "RAW: lossy DNG, highlight modes, .xmp sidecars, RAW prefs wired, per-camera corpus"
 status = "done"
 issue = 215
-note = "raw sensor.rs baseline JPEG lossy DNG tiles (34892); HighlightMode (Clip, Blend neutralisation, Reconstruct) in develop.rs; .xmp sidecars detected and applied via camera_raw_xmp and find_sidecar; raw_defaults wired end-to-end (color space, bit depth, resolution, sharpen, smart object, auto tone); per-camera coverage verified for DNG/CR2/CR3/RAF/RW2/NEF (#215)"
+note = "raw sensor.rs baseline JPEG lossy DNG tiles (34892); HighlightMode (Clip, Blend neutralisation, Reconstruct) in develop.rs; .xmp sidecars detected and applied via camera_raw_xmp and find_sidecar; raw_defaults wired end-to-end (color space, bit depth, resolution, sharpen, smart object, auto tone); per-camera coverage verified for DNG/CR2/RAF/RW2/NEF (#215), CR3 embedded JPEG previews only"
 
 [[item]]
 id = "FILE-215-12"

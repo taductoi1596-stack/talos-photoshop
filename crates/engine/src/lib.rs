@@ -135,6 +135,7 @@ pub mod type_mask_cmds;
 pub mod type_spell_cmds;
 pub mod type_styles_cmds;
 pub mod upscale_sky_cmds;
+pub mod uxp_cmds;
 mod variables_cmds;
 pub use variables_cmds::{export_data_sets_with, import_data_sets_text};
 pub mod vector_cmds;
@@ -412,6 +413,8 @@ impl Default for ToolState {
 
 #[derive(Default)]
 pub struct Session {
+    /// Metadata only. External code runs in a separate desktop process.
+    pub uxp: talos_photoshop_plugins::uxp::Catalog,
     docs: Vec<DocState>,
     active: Option<usize>,
     pub tools: ToolState,
@@ -627,6 +630,7 @@ impl Session {
             self.cancel_jobs_on(id);
             self.subject_cache.forget_doc(id);
             self.object_finder.forget_doc(id);
+            generative_cmds::forget_doc(id.0);
         }
         let d = self.docs.remove(index);
         self.active = if self.docs.is_empty() {

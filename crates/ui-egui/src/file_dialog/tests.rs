@@ -349,7 +349,7 @@ fn scripts_browse_extendscript_picks_report_the_error() {
     answer(&open, Some(FileDialogAnswer::Contents("resize.jsx".into(), b"alert('hi');".to_vec())));
     app.poll_file_dialog(&ctx, None);
     assert!(app.ui.status_error);
-    assert!(app.ui.status.contains("not Photoshop ExtendScript"), "{}", app.ui.status);
+    assert!(app.ui.status.contains("Unsupported JSX on line 1"), "{}", app.ui.status);
 }
 
 #[test]

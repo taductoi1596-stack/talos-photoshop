@@ -39,18 +39,44 @@ struct VariationEntry {
     thumb: Option<VariationThumb>,
 }
 
-static VARIATIONS_STORE: LazyLock<Mutex<HashMap<(u64, usize), VariationEntry>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+type VariationKey = (u64, u64, usize);
+type VariationMap = HashMap<VariationKey, VariationEntry>;
+type DecomposedVarMap = HashMap<VariationKey, Vec<Layer>>;
 
-type DecomposedVarMap = HashMap<(u64, usize), Vec<Layer>>;
+static VARIATIONS_STORE: LazyLock<Mutex<VariationMap>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 static DECOMPOSED_VAR_STORE: LazyLock<Mutex<DecomposedVarMap>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Evicts cached generative variations and restyle state belonging to a closed document.
+pub(crate) fn forget_doc(doc_id: u64) {
+    if let Ok(mut store) = VARIATIONS_STORE.lock() {
+        store.retain(|(did, _, _), _| *did != doc_id);
+    }
+    if let Ok(mut dstore) = DECOMPOSED_VAR_STORE.lock() {
+        dstore.retain(|(did, _, _), _| *did != doc_id);
+    }
+    if let Ok(mut rstore) = RESTYLE_STORE.lock() {
+        rstore.retain(|(did, _), _| *did != doc_id);
+    }
+}
+
+/// Returns cached variation thumbnails scoped to `(doc_id, layer_id)`, sorted by variation index.
+pub fn doc_layer_variation_thumbnails(doc_id: u64, layer_id: u64) -> Vec<VariationThumb> {
+    let Ok(store) = VARIATIONS_STORE.lock() else {
+        return Vec::new();
+    };
+    let mut thumbs: Vec<VariationThumb> =
+        store.iter().filter_map(|((did, lid, _), entry)| (*did == doc_id && *lid == layer_id).then(|| entry.thumb.clone()).flatten()).collect();
+    thumbs.sort_by_key(|t| t.index);
+    thumbs
+}
 
 /// Returns cached variation thumbnails for `layer_id`, sorted by variation index.
 pub fn layer_variation_thumbnails(layer_id: u64) -> Vec<VariationThumb> {
     let Ok(store) = VARIATIONS_STORE.lock() else {
         return Vec::new();
     };
-    let mut thumbs: Vec<VariationThumb> = store.iter().filter_map(|((lid, _), entry)| (*lid == layer_id).then(|| entry.thumb.clone()).flatten()).collect();
+    let mut thumbs: Vec<VariationThumb> = store.iter().filter_map(|((_, lid, _), entry)| (*lid == layer_id).then(|| entry.thumb.clone()).flatten()).collect();
     thumbs.sort_by_key(|t| t.index);
     thumbs
 }
@@ -101,7 +127,9 @@ struct RestyleCacheEntry {
     mask: Option<Vec<bool>>,
 }
 
-static RESTYLE_STORE: LazyLock<Mutex<HashMap<u64, RestyleCacheEntry>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+type RestyleMap = HashMap<(u64, u64), RestyleCacheEntry>;
+
+static RESTYLE_STORE: LazyLock<Mutex<RestyleMap>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 fn decode_reference_bytes(spec: &str) -> std::result::Result<Vec<u8>, String> {
     let trimmed = spec.trim();
@@ -2946,9 +2974,10 @@ fn prepare_gen_fill(doc: &Document, active_id: Option<LayerId>, stored_rect_opt:
 
 fn lookup_fill_stored_rect(doc: &Document, active_id: Option<LayerId>) -> Option<(LayerId, Rect)> {
     let store = VARIATIONS_STORE.lock().ok()?;
+    let did = doc.id.0;
     active_id
-        .and_then(|lid| store.get(&(lid.0, 0)).map(|entry| (lid, entry.rect)))
-        .or_else(|| doc.layers.iter().rev().find(|l| l.is_generative()).and_then(|l| store.get(&(l.id.0, 0)).map(|entry| (l.id, entry.rect))))
+        .and_then(|lid| store.get(&(did, lid.0, 0)).map(|entry| (lid, entry.rect)))
+        .or_else(|| doc.layers.iter().rev().find(|l| l.is_generative()).and_then(|l| store.get(&(did, l.id.0, 0)).map(|entry| (l.id, entry.rect))))
 }
 
 fn run_gen_fill_work(doc: &Document, prep: &GenFillPrep, ctx: &crate::jobs::JobCtx) -> Result<GenFillWork> {
@@ -3384,10 +3413,12 @@ fn apply_gen_fill_result(s: &mut Session, label: &str, prep: &GenFillPrep, work:
         }
     })?;
 
+    let doc_id = s.active().map_or(0, |st| st.doc.id.0);
+
     if let Some(children) = cached_decomposed
         && let Ok(mut dstore) = DECOMPOSED_VAR_STORE.lock()
     {
-        dstore.insert((target_layer_id.0, 0), children);
+        dstore.insert((doc_id, target_layer_id.0, 0), children);
     }
 
     if let Ok(mut store) = VARIATIONS_STORE.lock() {
@@ -3404,7 +3435,7 @@ fn apply_gen_fill_result(s: &mut Session, label: &str, prep: &GenFillPrep, work:
                 var_data.clone()
             };
             let thumb = build_variation_thumb(idx, win_w, win_h, n_ch, &stored_data);
-            store.insert((target_layer_id.0, idx), VariationEntry { rect: win_rect, data: stored_data, thumb });
+            store.insert((doc_id, target_layer_id.0, idx), VariationEntry { rect: win_rect, data: stored_data, thumb });
         }
     }
 
@@ -3566,14 +3597,14 @@ fn mix_restyle_with_mask(
 }
 
 /// Refreshes thumbnail entries in `VARIATIONS_STORE` for a Restyle layer when sliders change.
-fn refresh_restyle_thumbs(layer_id: u64, win_rect: Rect, entry: &RestyleCacheEntry, params: talos_photoshop_algo::restyle::RestyleParams) {
+fn refresh_restyle_thumbs(doc_id: u64, layer_id: u64, win_rect: Rect, entry: &RestyleCacheEntry, params: talos_photoshop_algo::restyle::RestyleParams) {
     let win_w = win_rect.width() as usize;
     let win_h = win_rect.height() as usize;
     if let Ok(mut vstore) = VARIATIONS_STORE.lock() {
         for (idx, styled_var) in entry.variations_styled.iter().enumerate() {
             let mixed = mix_restyle_with_mask(win_w, win_h, entry.n_ch, &entry.orig, styled_var, entry.mask.as_deref(), params);
             let thumb = build_variation_thumb(idx, win_w, win_h, entry.n_ch, &mixed);
-            vstore.insert((layer_id, idx), VariationEntry { rect: win_rect, data: mixed, thumb });
+            vstore.insert((doc_id, layer_id, idx), VariationEntry { rect: win_rect, data: mixed, thumb });
         }
     }
 }
@@ -3786,10 +3817,11 @@ fn generative_restyle(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             })?;
 
+            let doc_id = s.active().map_or(0, |st| st.doc.id.0);
             let cache_entry = RestyleCacheEntry { rect: win_rect, n_ch, orig: orig_pixels, variations_styled: styled_variations, mask: mask_opt };
-            refresh_restyle_thumbs(target_layer_id.0, win_rect, &cache_entry, styled_params);
+            refresh_restyle_thumbs(doc_id, target_layer_id.0, win_rect, &cache_entry, styled_params);
             if let Ok(mut rstore) = RESTYLE_STORE.lock() {
-                rstore.insert(target_layer_id.0, cache_entry);
+                rstore.insert((doc_id, target_layer_id.0), cache_entry);
             }
 
             if let Some(st) = s.active_mut() {
@@ -3835,10 +3867,11 @@ fn restyle_adjust(s: &mut Session, p: &Value) -> Result<Value> {
     let detail = parse_pct(p, CMD, "preserveDetail", f32::from(existing_meta.preserve_detail.unwrap_or(50)))?;
     let active_idx = existing_meta.active_variation;
 
+    let doc_id = doc.id.0;
     // Ensure cached restyle state exists (rebuild cleanly from surface if document was reopened from disk)
     let entry = {
         let guard = RESTYLE_STORE.lock().map_err(|_| EngineError::Other("restyle store lock poisoned".into()))?;
-        guard.get(&layer_id_raw).cloned()
+        guard.get(&(doc_id, layer_id_raw)).cloned()
     };
     let entry = match entry {
         Some(e) => e,
@@ -3853,7 +3886,7 @@ fn restyle_adjust(s: &mut Session, p: &Value) -> Result<Value> {
             let styled_vars = (0..existing_meta.variations_count.max(1)).map(|i| stylize_local(ww, wh, n_ch, &orig, preset, None, i)).collect();
             let rebuilt = RestyleCacheEntry { rect, n_ch, orig, variations_styled: styled_vars, mask: None };
             if let Ok(mut guard) = RESTYLE_STORE.lock() {
-                guard.insert(layer_id_raw, rebuilt.clone());
+                guard.insert((doc_id, layer_id_raw), rebuilt.clone());
             }
             rebuilt
         }
@@ -3883,7 +3916,7 @@ fn restyle_adjust(s: &mut Session, p: &Value) -> Result<Value> {
         Ok(entry.rect)
     })?;
 
-    refresh_restyle_thumbs(layer_id_raw, entry.rect, &entry, mix_params);
+    refresh_restyle_thumbs(doc_id, layer_id_raw, entry.rect, &entry, mix_params);
 
     Ok(json!({
         "layerId": layer_id_raw,
@@ -4217,12 +4250,13 @@ fn generative_recompose(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             })?;
 
+            let doc_id = s.active().map_or(0, |st| st.doc.id.0);
             if let Some(lid) = recompose_layer_id
                 && let Ok(mut store) = VARIATIONS_STORE.lock()
             {
                 for (idx, var_data) in hole_only_vars.iter().enumerate() {
                     let thumb = build_variation_thumb(idx, tw, th, n_ch, var_data);
-                    store.insert((lid.0, idx), VariationEntry { rect: target_rect, data: var_data.clone(), thumb });
+                    store.insert((doc_id, lid.0, idx), VariationEntry { rect: target_rect, data: var_data.clone(), thumb });
                 }
             }
 
@@ -4257,6 +4291,7 @@ fn select_variation(s: &mut Session, p: &Value) -> Result<Value> {
         .ok_or_else(|| EngineError::BadParams { cmd: "edit.generative.selectVariation".into(), msg: "give `layerId`".into() })?;
     let var_idx = p.get("variationIndex").and_then(Value::as_u64).unwrap_or(0) as usize;
 
+    let doc_id = active_st.doc.id.0;
     let lid = LayerId(layer_id_raw);
     let existing_layer = active_st.doc.layer(lid).ok_or(EngineError::NoLayer(lid))?;
     let is_restyle = existing_layer.generative.as_ref().and_then(|g| g.kind.as_deref()) == Some("restyle");
@@ -4270,7 +4305,7 @@ fn select_variation(s: &mut Session, p: &Value) -> Result<Value> {
 
     if is_restyle
         && let Ok(rstore) = RESTYLE_STORE.lock()
-        && let Some(entry) = rstore.get(&layer_id_raw).cloned()
+        && let Some(entry) = rstore.get(&(doc_id, layer_id_raw)).cloned()
         && let Some(styled_var) = entry.variations_styled.get(var_idx)
     {
         let mixed = mix_restyle_with_mask(
@@ -4298,8 +4333,8 @@ fn select_variation(s: &mut Session, p: &Value) -> Result<Value> {
     }
 
     if existing_layer.is_group() {
-        let cached_children = DECOMPOSED_VAR_STORE.lock().ok().and_then(|s| s.get(&(layer_id_raw, var_idx)).cloned());
-        let var_entry_opt = VARIATIONS_STORE.lock().ok().and_then(|s| s.get(&(layer_id_raw, var_idx)).cloned());
+        let cached_children = DECOMPOSED_VAR_STORE.lock().ok().and_then(|s| s.get(&(doc_id, layer_id_raw, var_idx)).cloned());
+        let var_entry_opt = VARIATIONS_STORE.lock().ok().and_then(|s| s.get(&(doc_id, layer_id_raw, var_idx)).cloned());
 
         let new_children = if let Some(c) = cached_children {
             Some(c)
@@ -4319,7 +4354,7 @@ fn select_variation(s: &mut Session, p: &Value) -> Result<Value> {
                 &ctx,
             )?;
             if let Ok(mut dstore) = DECOMPOSED_VAR_STORE.lock() {
-                dstore.insert((layer_id_raw, var_idx), bundle.children.clone());
+                dstore.insert((doc_id, layer_id_raw, var_idx), bundle.children.clone());
             }
             Some(bundle.children)
         } else {
@@ -4347,7 +4382,7 @@ fn select_variation(s: &mut Session, p: &Value) -> Result<Value> {
     // Retrieve cached variation data if available
     let variation_opt = {
         let store = VARIATIONS_STORE.lock().map_err(|_| EngineError::Other("variations store lock poisoned".into()))?;
-        store.get(&(layer_id_raw, var_idx)).cloned()
+        store.get(&(doc_id, layer_id_raw, var_idx)).cloned()
     };
 
     if let Some(var_entry) = variation_opt {

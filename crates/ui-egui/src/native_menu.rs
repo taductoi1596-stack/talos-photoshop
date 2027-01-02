@@ -748,6 +748,7 @@ pub(crate) fn state_hash(app: &TalosPhotoshopApp, input: Option<u64>) -> u64 {
     input.hash(&mut h);
     let s = &app.session;
     s.journal.len().hash(&mut h);
+    s.uxp.revision.hash(&mut h);
     s.active_index().hash(&mut h);
     for d in s.documents() {
         (d.doc.id.0, &d.doc.name).hash(&mut h);
@@ -832,7 +833,7 @@ mod tests {
         assert!(!ids(&by("Help").children).contains(&"help.about".to_string()));
         assert!(!ids(&by("Edit").children).contains(&"[Preferences]".to_string()));
         let titles: Vec<&str> = l.bar.menus.iter().map(|m| m.title.as_str()).collect();
-        assert_eq!(titles, ["Talos Photoshop", "File", "Edit", "Image", "Layer", "Type", "Select", "Filter", "View", "Window", "Help"]);
+        assert_eq!(titles, std::iter::once("Talos Photoshop").chain(crate::menus::TOP_MENUS).collect::<Vec<_>>());
     }
 
     /// PhotoCraft keeps Photoshop's ⌘H, ⌘M, ⌘W and ⌘, (Hide Layers): the system items give way.

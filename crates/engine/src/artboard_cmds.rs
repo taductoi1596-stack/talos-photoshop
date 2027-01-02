@@ -13,7 +13,7 @@ use talos_photoshop_doc::{Artboard, ArtboardBackground, Document, Layer, LayerCo
 use talos_photoshop_geom::Rect;
 use talos_photoshop_raster::Surface;
 
-use crate::commands::{CommandSpec, color_param, int, int_i32};
+use crate::commands::{CommandSpec, checked_color_param, int, int_i32};
 use crate::file_cmds::{SaveOpts, encode, f64_param, join, native_doc, sanitize, save_doc, stem, str_param, write_file};
 use crate::{EngineError, Result, Session};
 
@@ -92,10 +92,14 @@ fn preset_size(name: &str) -> Option<(u32, u32)> {
 }
 
 fn background_param(p: &Value, cmd: &str) -> Result<Option<ArtboardBackground>> {
-    let custom = p.get("color").map(|_| {
-        let c = color_param(p, "color", [1.0; 4]);
-        ArtboardBackground::Custom(Color::rgba(c[0], c[1], c[2], c[3]))
-    });
+    let custom = p
+        .get("color")
+        .filter(|v| !v.is_null())
+        .map(|_| {
+            let c = checked_color_param(cmd, p, "color", [1.0; 4])?;
+            Ok::<_, EngineError>(ArtboardBackground::Custom(Color::rgba(c[0], c[1], c[2], c[3])))
+        })
+        .transpose()?;
     Ok(match p.get("background").and_then(Value::as_str) {
         None => custom,
         Some("white") => Some(ArtboardBackground::White),

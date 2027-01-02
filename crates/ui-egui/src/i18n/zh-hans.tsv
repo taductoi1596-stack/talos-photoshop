@@ -2953,3 +2953,9 @@ curves	Smooth	平滑
 	Taper	锥度
 	Always Use CPU	始终使用 CPU
 	Use CPU This Session	仅本次会话使用 CPU
+	Plugins	插件
+	Manage UXP Plug-ins…	管理 UXP 插件…
+	Open Plug-ins Folder	打开插件文件夹
+	Rescan Plug-ins	重新扫描插件
+	Disabled UXP plug-ins	已禁用的 UXP 插件
+	UXP folder	UXP 文件夹

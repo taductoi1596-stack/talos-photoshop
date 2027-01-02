@@ -47,6 +47,11 @@ sys-locale = "=0.3.2"
 # Installed RAM for the GPU memory budget (`gpu_canvas::physical_memory`): the safe binding the
 # desktop app already uses, pinned to the same version.
 [target.'cfg(target_os = "windows")'.dependencies]
+# Native layout for unpacked UXP panels, without a browser or script engine in the UI.
+taffy = { version = "=0.9.2", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid"] }
+csscolorparser = "=0.7.2"
+png = "0.18"
+image = { workspace = true, features = ["png", "jpeg", "webp"] }
 winsafe = { version = "=0.0.29", default-features = false, features = ["kernel"] }
 
 [dev-dependencies]

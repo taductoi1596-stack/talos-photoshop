@@ -1128,6 +1128,8 @@ fn humanize(key: &str) -> String {
         "exrAcesCg" => return "Open color-less EXR as ACEScg".into(),
         "darkTheme" => return "Dark Theme".into(),
         "lightTheme" => return "Light Theme".into(),
+        "disabledUxp" => return "Disabled UXP plug-ins".into(),
+        "uxpFolder" => return "UXP folder".into(),
         "localOnnxModels" => return "Local ONNX Models".into(),
         _ => {}
     }

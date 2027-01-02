@@ -56,8 +56,7 @@ fn form(app: &mut TalosPhotoshopApp, command: &str, label: &str, fields: Value, 
 }
 
 /// File › Scripts › Browse… lists Photoshop's script types (matching its filter, #2452) plus the
-/// JSON/text/droplet files the engine parses; selecting a Photoshop script gets the engine's
-/// "not Photoshop ExtendScript" error instead of hiding those files from the picker.
+/// JSON/text/droplet files. Only literal active-layer operations are accepted for JSX.
 const SCRIPT_EXTENSIONS: &[&str] = &["psjs", "ccjs", "jsx", "js", "jsxbin", "json", "txt", "pcdroplet"];
 
 /// Menu items fronted here (dialogs before the engine command). `None` when not ours.
@@ -106,7 +105,8 @@ pub fn invoke(app: &mut TalosPhotoshopApp, ctx: &egui::Context, id: &str, params
         "file.scripts.statistics" => json!({"dialog": crate::stack_dialog::open_statistics(app)}),
         "file.scripts.browse" => {
             return Some(app.pick_file_bytes_filtered(SCRIPT_EXTENSIONS, |app, name, bytes| {
-                let r = app.run("file.scripts.browse", json!({"name": name, "script": String::from_utf8_lossy(&bytes)}));
+                let script = std::str::from_utf8(&bytes).map_err(|_| "Expected a UTF-8 script".to_string())?;
+                let r = app.run("file.scripts.browse", json!({"name": name, "script": script}));
                 if r.is_ok() {
                     let template = "Ran script {name}";
                     app.ui.status = crate::i18n::fmt(tl!(template), &[("name", &name)]);

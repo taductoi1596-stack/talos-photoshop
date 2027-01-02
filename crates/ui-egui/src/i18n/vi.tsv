@@ -3807,3 +3807,53 @@ curves	Smooth	Làm mượt
 	Running in CPU compatibility mode	Đang chạy ở chế độ tương thích CPU
 	Software rendering is active. Switch Rendering Mode back to Auto in Preferences › Performance if this PC has a GPU.	Trình kết xuất phần mềm đang bật. Hãy chuyển Chế độ kết xuất về Tự động trong Tùy chọn › Hiệu năng nếu máy này có GPU.
 	Use CPU This Session	Chỉ dùng CPU phiên này
+	Plugins	Plugins
+	Manage UXP Plug-ins…	Quản lý plug-in UXP…
+	Open Plug-ins Folder	Mở thư mục Plug-ins
+	Rescan Plug-ins	Quét lại plug-in
+	Disabled UXP plug-ins	Plug-in UXP đã tắt
+	UXP folder	Thư mục UXP
+	Learn	Hướng dẫn
+	AI STUDIO	CÔNG CỤ AI
+	Generation history	Lịch sử tạo ảnh
+	Your files	Tệp của bạn
+	FILES	TỆP
+	Projects	Dự án
+	Templates	Mẫu
+	Connected · AI Ready	Đã kết nối · AI sẵn sàng
+	Show suggestions	Hiện gợi ý
+	Hide suggestions	Ẩn gợi ý
+	Prompt to edit	Sửa theo mô tả
+	Generate canvas	Tạo ảnh
+	Ideate with Boards	Lên ý tưởng
+	Upload image	Tải ảnh lên
+	Attach an image to edit with your prompt	Đính kèm ảnh để chỉnh sửa theo mô tả
+	Describe the full scene or canvas you want to generate...	Mô tả cảnh hoặc hình ảnh bạn muốn tạo...
+	Describe moodboard concepts, lighting palettes, or visual variations...	Mô tả ý tưởng, màu sắc, ánh sáng hoặc các biến thể...
+	Describe what you want to create or edit. For example, 'change to golden hour lighting,' or 'give it a vintage instant print look.'	Mô tả ảnh bạn muốn tạo hoặc sửa. Ví dụ, đổi ánh sáng sang nắng chiều hoặc tạo hiệu ứng ảnh phim.
+	Try a sample:	Thử mẫu
+	Change the pose of a subject	Đổi tư thế
+	Shift time, weather, or season	Đổi mùa, thời tiết
+	Swap outfits	Đổi trang phục
+	Featured	Nổi bật
+	QUICK SKILL GUIDE	HƯỚNG DẪN NHANH
+	Explore Talos Photoshop	Bắt đầu
+	Share	Chia sẻ
+	Export / Quick Share (File › Export › Export As…)	Xuất / Chia sẻ nhanh (Tệp › Xuất › Xuất thành…)
+	Before | After	Trước | Sau
+	Quick Compare split-screen Before | After	So sánh nhanh Trước | Sau
+	Toggle split-screen Quick Compare on canvas	Bật/tắt chế độ so sánh nhanh Trước | Sau trên vùng vẽ
+	Generate image	Tạo ảnh
+	Add from device	Thêm từ thiết bị
+	AI Studio Tools	Công cụ AI Studio
+	Generative fill	Tô tạo sinh
+taskbar	Remove	Xóa vật thể
+	Smart Remove object and cast shadow/reflection inside selection	Xóa thông minh vật thể và bóng đổ trong vùng chọn
+	WHAT'S NEW	TÍNH NĂNG MỚI
+	Relight	Chỉnh ánh sáng
+	Generative Restyle	Đổi phong cách
+	Try it now	Thử ngay
+	View all files	Xem tất cả
+	No AI generations in this session yet — enter a prompt above and click Generate.	Chưa có ảnh trong phiên này. Nhập mô tả rồi bấm Tạo.
+	AI Assisted	Hỗ trợ AI
+	Pro Editor	Chuyên sâu

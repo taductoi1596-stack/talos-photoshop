@@ -144,7 +144,13 @@ const fn code(c: &[u8; 4]) -> i32 {
     i32::from_be_bytes(*c)
 }
 
-const KNOWN: [Known; 19] = [
+const KNOWN: [Known; 25] = [
+    Known { class: "Blr ", filter_id: code(b"Blr "), name: "Blur", command: "filter.blur.blur" },
+    Known { class: "BlrM", filter_id: code(b"BlrM"), name: "Blur More", command: "filter.blur.blurMore" },
+    Known { class: "Shrp", filter_id: code(b"Shrp"), name: "Sharpen", command: "filter.sharpen.sharpen" },
+    Known { class: "ShrM", filter_id: code(b"ShrM"), name: "Sharpen More", command: "filter.sharpen.sharpenMore" },
+    Known { class: "ShrE", filter_id: code(b"ShrE"), name: "Sharpen Edges", command: "filter.sharpen.sharpenEdges" },
+    Known { class: "Dspc", filter_id: code(b"Dspc"), name: "Despeckle", command: "filter.noise.despeckle" },
     Known { class: "GsnB", filter_id: code(b"GsnB"), name: "Gaussian Blur...", command: "filter.blur.gaussianBlur" },
     Known { class: "boxblur", filter_id: 840, name: "Box Blur...", command: "filter.blur.boxBlur" },
     Known { class: "MtnB", filter_id: code(b"MtnB"), name: "Motion Blur...", command: "filter.blur.motionBlur" },
@@ -268,9 +274,10 @@ fn curves_params(f: &Descriptor) -> Option<J> {
 fn known_params(class: &str, f: Option<&Descriptor>) -> Option<(&'static str, J)> {
     let k = KNOWN.iter().find(|k| k.class == class)?;
     let params = match (class, f) {
-        ("adaptCorrect" | "Fct " | "Frgm", None) => json!({}),
+        ("adaptCorrect" | "Fct " | "Frgm" | "Blr " | "BlrM" | "Shrp" | "ShrM" | "ShrE" | "Dspc", None) => json!({}),
         (_, None) => return None,
         ("Fct " | "Frgm", Some(_)) => json!({}),
+        ("Blr " | "BlrM" | "Shrp" | "ShrM" | "ShrE" | "Dspc", Some(f)) if f.items.is_empty() => json!({}),
         ("GsnB" | "boxblur" | "Mdn " | "HghP" | "Mxm " | "Mnm ", Some(f)) => json!({"radius": px(f, "Rds ")?}),
         ("MtnB", Some(f)) => json!({"angle": int(f, "Angl")?, "distance": px(f, "Dstn")?}),
         ("UnsM", Some(f)) => json!({"amount": px(f, "Amnt")?, "radius": px(f, "Rds ")?, "threshold": int(f, "Thsh")?}),
@@ -614,6 +621,12 @@ fn fltr_for(k: &Known, p: &J) -> Result<Option<Descriptor>, String> {
             .with("Ang3", pi(p, "channel3", 90.0))
             .with("Ang4", pi(p, "channel4", 45.0)),
         "Fct " | "Frgm" => return Ok(None),
+        "Blr " | "BlrM" | "Shrp" | "ShrM" | "ShrE" | "Dspc" => {
+            if p.as_object().is_some_and(|o| o.keys().any(|k| !is_meta(k))) {
+                return Err("unexpected parameters for a fixed filter".into());
+            }
+            return Ok(None);
+        }
         "Embs" => d.with("Angl", pi(p, "angle", 135.0)).with("Hght", pi(p, "height", 3.0)).with("Amnt", pi(p, "amount", 100.0)),
         "Lvls" => d.with("Adjs", adjustments(p, false)?),
         "Crvs" => d.with("Adjs", adjustments(p, true)?),
@@ -1033,6 +1046,12 @@ mod tests {
     #[test]
     fn modelled_filters_round_trip() {
         let filters = vec![
+            sf("filter.blur.blur", json!({})),
+            sf("filter.blur.blurMore", json!({})),
+            sf("filter.sharpen.sharpen", json!({})),
+            sf("filter.sharpen.sharpenMore", json!({})),
+            sf("filter.sharpen.sharpenEdges", json!({})),
+            sf("filter.noise.despeckle", json!({})),
             sf("filter.blur.gaussianBlur", json!({"radius": 4.0})),
             sf("filter.blur.boxBlur", json!({"radius": 5.0})),
             sf("filter.blur.motionBlur", json!({"angle": -20, "distance": 10.0})),

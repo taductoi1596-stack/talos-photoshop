@@ -1,8 +1,130 @@
-# Plug-ins: the WebAssembly plug-in API (ABI v1)
+# PhotoCraft plug-ins
 
-PhotoCraft does not host native Photoshop plug-ins (`.8BF`, CEP, UXP): that needs unsafe FFI into
-arbitrary machine code and cannot work in the browser build. Instead, plug-ins are **WebAssembly
-modules** run in a sandbox. One `.wasm` file works on macOS, Windows, Linux and the web.
+## UXP panel preview on Windows
+
+Place each unpacked plug-in folder beside the running application under
+`Plug-ins/<folder>/manifest.json`. Keep its HTML, scripts and subfolders together.
+Open **Plugins → Rescan Plug-ins** or restart PhotoCraft. **Manage UXP Plug-ins**
+can also scan one extra folder, for example a separate drive. That path is stored
+as `plugIns.uxpFolder`. The checkboxes enable or disable an entire package by ID.
+
+Use trusted folders. The scanner reads Photoshop manifest v4/v5 panel entries
+and checks HTML references without executing them. After the scan the Windows
+desktop queues enabled panels marked `runOnStartup`. A rescan also reloads
+panels open in the current session.
+Other panels start when opened. To open one at launch, use
+`--uxp-panel <manifest-id>:<panel-id>` with the panel key from `uxp.list`.
+The usual enablement and storage checks still apply.
+Set `PHOTOCRAFT_DISABLE_UXP=1` before launch
+to inspect packages with execution disabled. A rescan restarts workers.
+
+The host uses a separate process with a Rust interpreter for each running panel.
+PhotoCraft draws the supported controls in egui. A process boundary and an API
+allowlist limit access, but do not constitute a system security sandbox.
+The worker has no network, native module, shell or general file access bindings.
+It can read package files and load local CommonJS and JSON modules. The main
+HTML is limited to 2 MiB. The host accepts up to 96 MiB per script file
+and 192 MiB across the script list. For qualifying assignments and arrays,
+it binds large unescaped ASCII strings separately in memory before parsing.
+The remaining source must fit 32 MiB per script and 64 MiB in total.
+Missing or oversized files leave a read-only layout. Parse failures stop startup.
+The panel toolbar switches between the editor theme, light and dark. The panel
+draws a read-only preview while awaiting the user's storage decision. Its
+compatibility notes include missing widgets and unsupported script types.
+
+The worker tracks live controls and their visible ancestors. The native view
+supports a CSS subset with tag, class and ID selectors, child and descendant
+combinators, hover, common colors and variables, spacing, borders, rounded
+corners, flex rows, grid tracks, text fields and multiline text areas. Fixed
+bottom bars follow the content within the scrolling panel. Layout is bounded
+to 1,536 visible nodes and 48 levels. Layout CSS is limited to 256 KiB.
+The view decodes up to 128 package images off the UI thread with a shared
+six-megapixel cache per panel. Each image file is limited to 12 MiB. Static
+SVG icons and common local raster formats are supported. Large non-interlaced
+PNG artwork is downsampled a row at a time, up to 16,384 pixels on each axis
+and 40 × 1,024² total source pixels. External images are unavailable. No
+package fonts, custom browser engine or plug-in artwork ship with PhotoCraft.
+Animations, complex selectors and Spectrum-specific layout can differ.
+Session-local `localStorage` holds up to 512 entries and 256 KiB. Its contents
+are discarded when the worker exits.
+If a panel requests secure storage, interaction stops until the user grants
+permission and restarts that panel with the on-screen button. Grant access only
+to trusted code. Permission expires when the panel closes or reloads. Data
+persists in Windows Credential Manager, scoped to the package path and
+manifest (2,304 bytes including encoding and keys). This does not grant
+access to Adobe credentials or activate plug-ins. Full HTML/CSS, all Spectrum
+controls, native JSXBIN execution, CEP and native `.8bf` filters remain
+unsupported. A JSXBIN warning is based on a bounded prefix check and can
+miss embedded data.
+
+On a button click the panel receives a snapshot of the active document and
+layer metadata. Supported calls include parts of `executeAsModal` and
+`batchPlay`. Actions include limited reads, new or duplicate layer, visibility,
+name, opacity, fill opacity, twelve blend modes, invert, Gaussian blur, add
+noise and sixteen additional blur, sharpen, noise, high-pass and pixelation
+actions. A click can submit up to
+32 edits for the active layer. The engine rejects stale snapshots, ambiguous
+targets and unsupported descriptors. It commits successful edits together as
+one undo step. The panel cannot read back edits still queued for that click.
+
+The local engine commands are `uxp.scan`, `uxp.list`, `uxp.inspect`,
+`uxp.diagnostics`, `uxp.enable`, `uxp.disable` and `uxp.invoke`.
+Remote automation cannot invoke these commands. Scanning from the CLI does
+not start the desktop interpreter.
+
+### Panel files and script requests
+
+The Windows worker exposes part of UXP's `storage.localFileSystem` API.
+`getPluginFolder` returns a read-only package. The data and temporary
+folders are UTF-8 files in memory and both disappear when the panel closes
+or reloads. They share a limit of 128 files, 96 MiB per file and 128 MiB
+in total. File handles and session tokens only resolve inside the current
+worker. A virtual `nativePath` is never a host filesystem path. Persistent
+file tokens, file pickers and arbitrary disk paths are unavailable.
+
+A panel button can request a local `.jsx` or `.jsxbin` file through a single
+`AdobeScriptAutomation Scripts` or `runJavaScript` descriptor using a
+`javaScript` file reference. The host captures the source before cleanup.
+Mixing a script with edits in one click discards both. The worker returns
+a pending error result (-128) to the caller. The panel cannot synchronously
+consume the script's return value. The user must confirm locally, with
+the same document, revision and layer still active.
+
+**Run in PhotoCraft** tries the literal JSX reader described below.
+**Prepare copy for Photoshop** saves the script as `Panel Action.jsx`
+in the new PSD copy folder. It opens only `Copy.psd` in the installed
+Photoshop. Select that copy and use **File → Scripts → Browse…** there
+if you trust the script. A script running in Photoshop can access other
+documents and files. Sibling resources, relative paths and Adobe services
+may be required and are not transferred. Save the PSD in place and
+choose **Open saved PSD** in PhotoCraft. The exported files stay on disk.
+A successful transfer does not imply that Photoshop ran the script or that
+a third-party panel is activated.
+
+### Standalone scripts and external filters
+
+File → Scripts → Browse and `file.scripts.browse` accept a small subset of
+UTF-8 `.jsx` files. The Windows manager also lists scripts at the top level of
+Plug-ins. Only direct operations on `app.activeDocument.activeLayer` or
+`activeDocument.activeLayer` are supported. Use literal values for name
+(double quotes), visibility, opacity and fill opacity, or call duplicate,
+invert or one of the supported blur, sharpen, noise and high-pass methods.
+Separate statements with newlines or semicolons. The reader accepts a
+`#target photoshop` header and whole-line comments. It rejects variables,
+file access, control flow, binary payloads and unsupported statements.
+Each script is limited to 256 KiB and 32 edits, with a single undo step.
+
+On Windows, the manager can open a **separate layered PSD copy** with
+Photoshop installed under Program Files. Use filters already installed there,
+save the copy to the same path, then choose **Open saved copy** in PhotoCraft.
+The original document stays open. Only the latest copy is linked in the
+current session. Copies remain under `%LOCALAPPDATA%\PhotoCraft\Photoshop Copies`.
+This feature neither installs plug-ins nor runs native filters inside PhotoCraft.
+
+## WebAssembly plug-in API (ABI v1)
+
+WebAssembly plug-ins run in a sandbox. One `.wasm` file works on macOS, Windows,
+Linux and the web.
 
 This page is the contract for plug-in authors and the reference for the host
 (`crates/plugins`, the `plugin.*` commands in `crates/engine/src/plugin_cmds.rs`).

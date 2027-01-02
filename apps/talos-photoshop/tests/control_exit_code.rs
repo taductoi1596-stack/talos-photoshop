@@ -73,3 +73,20 @@ fn missing_automation_write_root_exits_with_status_2() {
     assert_eq!(status.code(), Some(2), "missing write root must exit 2, stderr: {stderr}");
     assert!(stderr.contains("cannot configure automation workspace"), "stderr: {stderr}");
 }
+
+#[test]
+fn help_exits_with_status_0_without_opening_window() {
+    let (status, stderr) = run_photocraft(&["--help"]);
+    assert_eq!(status.code(), Some(0), "--help must exit 0 cleanly, stderr: {stderr}");
+}
+
+#[test]
+fn unknown_option_and_missing_token_value_exit_with_status_2() {
+    let (status, stderr) = run_photocraft(&["--unknown-qa-flag"]);
+    assert_eq!(status.code(), Some(2), "unknown flag must exit 2, stderr: {stderr}");
+    assert!(stderr.contains("unknown option"), "stderr: {stderr}");
+
+    let (status, stderr) = run_photocraft(&["--control", "0", "--control-token"]);
+    assert_eq!(status.code(), Some(2), "missing --control-token value must exit 2, stderr: {stderr}");
+    assert!(stderr.contains("missing token value"), "stderr: {stderr}");
+}

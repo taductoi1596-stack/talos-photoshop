@@ -298,7 +298,8 @@ fn generative_properties(app: &mut TalosPhotoshopApp, ui: &mut egui::Ui, layer: 
         });
     }
 
-    let thumbs = talos_photoshop_engine::generative_cmds::layer_variation_thumbnails(layer.id.0);
+    let doc_id = app.session.active().map_or(0, |st| st.doc.id.0);
+    let thumbs = talos_photoshop_engine::generative_cmds::doc_layer_variation_thumbnails(doc_id, layer.id.0);
     let active_var = layer
         .generative
         .as_ref()

@@ -17,10 +17,17 @@ pub(crate) fn modal_allows(app: &TalosPhotoshopApp, id: &str) -> bool {
 }
 
 /// Top-level menus in Photoshop order.
+#[cfg(not(windows))]
 pub const TOP_MENUS: [&str; 10] = ["File", "Edit", "Image", "Layer", "Type", "Select", "Filter", "View", "Window", "Help"];
+#[cfg(windows)]
+pub const TOP_MENUS: [&str; 11] = ["File", "Edit", "Image", "Layer", "Type", "Select", "Filter", "View", "Plugins", "Window", "Help"];
 
 /// UI-level commands (handled by the shell rather than the engine): id, label, menu, shortcut.
 pub const UI_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
+    #[cfg(windows)]
+    ("uxp.manage", "Manage UXP Plug-ins…", &["Plugins"], None),
+    #[cfg(windows)]
+    ("uxp.folder", "Open Plug-ins Folder", &["Plugins"], None),
     ("ui.symmetryTransform", "Transform Symmetry", &[], None),
     // Right-click the options bar's tool icon (#2825); `tool.resetAll` asks first.
     ("tool.reset", "Reset Tool", &[], None),
@@ -170,6 +177,10 @@ pub fn invoke(app: &mut TalosPhotoshopApp, ctx: &egui::Context, id: &str, params
 
 /// [`invoke`] without the unsaved-changes prompt, for once the user has already answered it.
 pub(crate) fn invoke_unguarded(app: &mut TalosPhotoshopApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
+    #[cfg(windows)]
+    if let Some(r) = crate::uxp_ui::menu(app, id, &params) {
+        return r;
+    }
     if let Some(tool) = crate::tool_shortcuts::tool(id) {
         crate::tool_memory::select(app, tool);
         return Ok(json!({"tool": tool}));
@@ -827,6 +838,10 @@ pub fn is_enabled(app: &TalosPhotoshopApp, id: &str) -> bool {
     if let Some(e) = crate::plugin_ui::is_enabled(app, id) {
         return e;
     }
+    #[cfg(windows)]
+    if matches!(id, "uxp.manage" | "uxp.folder") || id.starts_with("uxp.panel.") {
+        return true;
+    }
     if let Some(e) = crate::transform_tool::is_enabled(app, id) {
         return e;
     }
@@ -1136,6 +1151,8 @@ pub fn menu_items(app: &TalosPhotoshopApp) -> Vec<MenuItem> {
         }
     }
     crate::plugin_ui::insert_menu_items(app, &mut items);
+    #[cfg(windows)]
+    crate::uxp_ui::insert_items(app, &mut items);
     if let Some(mask) = app.session.active().and_then(|s| s.active_layer.and_then(|id| s.doc.layer(id))).and_then(|l| l.mask.as_ref())
         && let Some(item) = items.iter_mut().find(|i| i.id == "layer.layerMask.enabled")
     {

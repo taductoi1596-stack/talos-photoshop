@@ -3305,3 +3305,9 @@ curves	Smooth	Сгладить
 	Taper	Сужение
 	Always Use CPU	Всегда использовать CPU
 	Use CPU This Session	Использовать CPU в этом сеансе
+	Plugins	Плагины
+	Manage UXP Plug-ins…	Управление плагинами UXP…
+	Open Plug-ins Folder	Открыть папку плагинов
+	Rescan Plug-ins	Найти плагины заново
+	Disabled UXP plug-ins	Отключённые плагины UXP
+	UXP folder	Папка UXP
